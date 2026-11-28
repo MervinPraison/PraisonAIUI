@@ -81,3 +81,44 @@ pages:
 ## Installable UI Plugin Package
 
 - **[`examples/plugins/aiui-hello-plugin`](https://github.com/MervinPraison/PraisonAIUI/tree/main/examples/plugins/aiui-hello-plugin)** — Complete third-party Python + React plugin package using `praisonaiui.plugins` entry points and `@aiui/sdk`. See [UI Plugins](../features/plugins.md) for the full SDK guide.
+
+### First-Party Pure-Python Blocks Plugin: PraisonAI Ship (OpenShip)
+
+[`praisonai-code`](https://github.com/MervinPraison/PraisonAI/tree/main/products/openship) ships a zero-JS, pure-Python `kind="blocks"` plugin registered through `praisonaiui.plugins` (`praisonai_code.ship.ui_plugin`). Install the `[ui]` extra and launch it locally on loopback (`http://127.0.0.1:8765`):
+
+```bash
+pip install "praisonai-code[ui]"
+praisonai-code ship ui
+```
+
+```diagram
+type: flow
+label: "PraisonAI Ship (OpenShip) turns a feature branch into a reviewed, CI-green draft PR — any LLM or local Ollama — and leaves merge to the human."
+eyebrow: "PraisonAI Ship (OpenShip) · Any LLM or Local Ollama"
+numbered: true
+steps:
+  - title: Ship PR
+    note: "Secret guard, AI PR text, draft PR"
+    code: "praisonai-code ship --dry-run"
+  - title: Self-Review
+    note: "Lockfile-filtered diff, typed findings"
+    code: "praisonai-code ship review --dry-run"
+  - title: PR Steward
+    note: "Fix CI, conflicts & threads (3-try cap)"
+    highlight: true
+    code: "praisonai-code steward --once"
+  - title: Approvals & Merge
+    note: ".praisonai/approvals.yml; human merges"
+    fallback: true
+    code: "praisonai-code approvals"
+back: {from: 4, to: 3, label: "changes requested"}
+```
+
+| Sidebar Page | ID | Purpose |
+|---|---|---|
+| **Overview** | `openship` | PR queue, 4-step pipeline stepper, and review ledger |
+| **Self-Review** | `openship-review` | Diff viewer and AI self-review on any cloud LLM or local Ollama |
+| **PR Steward** | `openship-steward` | Failing CI checks, merge conflicts, open review threads, and 3-attempt cap |
+| **PR Policy** | `openship-policy` | Declarative `.praisonai/approvals.yml` evaluation and observe-mode audit |
+
+Built using only PraisonAIUI's `ui.*` block builders, `PageSpec`, `NavGroupSpec`, and `SettingsSectionSpec` — zero custom JS/CSS build, automatic light/dark/mobile styling, and full compatibility with every PraisonAIUI auth mode. See the [PraisonAI Ship docs](https://praison.ai/docs/features/openship).
