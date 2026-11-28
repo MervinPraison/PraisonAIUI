@@ -111,6 +111,7 @@ test('all 8 layouts compile cleanly with cycle-safe graph layering and numbered 
 test('VisualDiagram renders interactive toolbar, SVG nodes, streaming skeleton, error state, and fenceRegistry (diagram + visual + praisonai-visual)', () => {
   const html = renderToStaticMarkup(createElement(VisualDiagram, { content: OPENSHIP_YAML }))
   assert.ok(html.includes('data-aiui-visual="ready"') && html.includes('01 praisonai ship') && html.includes('03 PR Steward'))
+  assert.ok(!html.includes('aria-live='), 'VisualDiagram must not emit aria-live inside articles (breaks Radix hideOthers + Listen to page)')
   assert.ok(html.includes('aiui-v-packet'), 'animated flow packet pulses render on active paths')
   assert.ok(renderToStaticMarkup(createElement(VisualDiagram, { content: 'type: flow\nsteps:', streaming: true })).includes('data-aiui-visual="streaming"'))
   assert.ok(renderToStaticMarkup(createElement(VisualDiagram, { content: 'type: nope\nlabel: x' })).includes('data-aiui-visual="error"'))

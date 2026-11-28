@@ -237,7 +237,7 @@ function VisualDiagramInner({ scene, rawSource, onClassic }: { scene: SceneModel
                 <Icon d={playing ? ICONS.pause : ICONS.play} /><span>{playing ? 'Pause' : 'Play'}</span>
               </button>
               <button type="button" className="aiui-visual-btn" aria-label="Previous step" onClick={() => stepBy(-1)}><Icon d={ICONS.prev} /></button>
-              <span className="aiui-visual-step-counter" aria-live="polite">{selectedIdx !== null ? `${selectedIdx + 1}/${totalSteps}` : `0/${totalSteps}`}</span>
+              <span className="aiui-visual-step-counter">{selectedIdx !== null ? `${selectedIdx + 1}/${totalSteps}` : `0/${totalSteps}`}</span>
               <button type="button" className="aiui-visual-btn" aria-label="Next step" onClick={() => stepBy(1)}><Icon d={ICONS.next} /></button>
               {selectedIdx !== null && <button type="button" className="aiui-visual-btn" aria-label="Reset selection" onClick={() => { setPlaying(false); setSelectedIdx(null) }}><Icon d={ICONS.reset} /></button>}
               <span className="aiui-visual-sep" aria-hidden="true" />
