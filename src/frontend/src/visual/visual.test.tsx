@@ -176,4 +176,20 @@ test('Mermaid fidelity regressions: bidirectional A<-->B, sequence Note over B, 
     }),
   )
   assert.ok(streamingFb.includes('data-classic-fallback="streaming"'))
+
+  // 6. Frame modes (card/minimal/none) and attribution opt-out
+  const minHtml = renderToStaticMarkup(
+    createElement(VisualDiagram, { content: '%% diagram: frame=minimal\nflowchart LR\n  A[Start] --> B[End]' }),
+  )
+  assert.ok(minHtml.includes('data-frame="minimal"') && minHtml.includes('aiui-visual-bar-floating') && minHtml.includes('https://diagram.praison.ai'))
+
+  const noneHtml = renderToStaticMarkup(
+    createElement(VisualDiagram, { content: '%% diagram: frame=none\nflowchart LR\n  A[Start] --> B[End]' }),
+  )
+  assert.ok(noneHtml.includes('data-frame="none"') && !noneHtml.includes('aiui-visual-bar') && !noneHtml.includes('https://diagram.praison.ai'))
+
+  const noAttrHtml = renderToStaticMarkup(
+    createElement(VisualDiagram, { content: '%% diagram: attribution=false\nflowchart LR\n  A[Start] --> B[End]' }),
+  )
+  assert.ok(noAttrHtml.includes('data-frame="card"') && !noAttrHtml.includes('https://diagram.praison.ai'))
 })

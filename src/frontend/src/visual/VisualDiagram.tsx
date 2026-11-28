@@ -11,6 +11,8 @@ import { useThemeKey } from '@/markdown/themeStore'
 import './visual.css'
 
 const PLAY_INTERVAL_MS = 2200
+const ATTRIBUTION_URL = 'https://diagram.praison.ai'
+const ATTRIBUTION_TEXT = 'PraisonAI Diagram'
 const ICONS = {
   play: 'M6 4l14 8-14 8V4z',
   pause: 'M6 4h4v16H6zM14 4h4v16h-4z',
@@ -105,7 +107,9 @@ function renderShape(sh: SceneShape, key: number, glowCount?: number, spinCenter
   return <text key={key} className={sh.cls} x={sh.x} y={sh.y} textAnchor={sh.anchor} style={sh.fontSize ? { fontSize: `${sh.fontSize}px` } : undefined}>{sh.text}</text>
 }
 
-export default function VisualDiagram({ content, streaming, fallback }: { content: string; language?: string; streaming?: boolean; fallback?: ReactNode }): JSX.Element {
+export type FrameMode = 'card' | 'minimal' | 'none'
+
+export default function VisualDiagram({ content, streaming, fallback, frame, attribution }: { content: string; language?: string; streaming?: boolean; fallback?: ReactNode; frame?: FrameMode; attribution?: boolean }): JSX.Element {
   const [useClassic, setUseClassic] = useState(false)
   const compiled = useMemo(() => {
     if (streaming) return { ok: false as const, error: 'Streaming diagram…' }
@@ -133,10 +137,10 @@ export default function VisualDiagram({ content, streaming, fallback }: { conten
       </div>
     )
   }
-  return <VisualDiagramInner key={content} scene={compiled.scene} rawSource={content} onClassic={fallback ? () => setUseClassic(true) : undefined} />
+  return <VisualDiagramInner key={content} scene={compiled.scene} rawSource={content} frameProp={frame} attributionProp={attribution} onClassic={fallback ? () => setUseClassic(true) : undefined} />
 }
 
-function VisualDiagramInner({ scene, rawSource, onClassic }: { scene: SceneModel; rawSource: string; onClassic?: () => void }): JSX.Element {
+function VisualDiagramInner({ scene, rawSource, frameProp, attributionProp, onClassic }: { scene: SceneModel; rawSource: string; frameProp?: FrameMode; attributionProp?: boolean; onClassic?: () => void }): JSX.Element {
   const totalSteps = scene.stepMode === 'edges' ? scene.edges.length : scene.nodes.length
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null)
   const [hoverNodeId, setHoverNodeId] = useState<string | null>(null)
@@ -222,38 +226,49 @@ function VisualDiagramInner({ scene, rawSource, onClassic }: { scene: SceneModel
   }
 
   const slug = (scene.eyebrow || scene.type).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'diagram'
+  const sceneMeta = scene as SceneModel & { frame?: FrameMode; attribution?: boolean }
+  const frameMode: FrameMode = fullscreen ? 'card' : (frameProp ?? sceneMeta.frame ?? 'card')
+  const showAttribution = attributionProp ?? sceneMeta.attribution ?? (frameMode !== 'none')
 
   const diagram = (
-    <div data-aiui-visual="ready" data-visual-type={scene.type} data-fullscreen={fullscreen ? 'true' : undefined} className="aiui-visual not-prose" style={themeStyle} onKeyDown={onStageKeyDown}>
-      <div className="aiui-visual-bar">
-        <div className="aiui-visual-title">
-          <span className="aiui-visual-kind">{scene.type}</span>
-          {scene.eyebrow && <span className="aiui-visual-label" title={scene.label}>{scene.eyebrow}</span>}
-        </div>
-        <div className="aiui-visual-actions">
-          {totalSteps > 1 && (
-            <>
-              <button type="button" className="aiui-visual-btn" aria-label={playing ? 'Pause walkthrough' : 'Play walkthrough'} aria-pressed={playing} onClick={() => setPlaying((p) => { if (!p && selectedIdx === null) setSelectedIdx(0); return !p })}>
-                <Icon d={playing ? ICONS.pause : ICONS.play} /><span>{playing ? 'Pause' : 'Play'}</span>
-              </button>
-              <button type="button" className="aiui-visual-btn" aria-label="Previous step" onClick={() => stepBy(-1)}><Icon d={ICONS.prev} /></button>
-              <span className="aiui-visual-step-counter">{selectedIdx !== null ? `${selectedIdx + 1}/${totalSteps}` : `0/${totalSteps}`}</span>
-              <button type="button" className="aiui-visual-btn" aria-label="Next step" onClick={() => stepBy(1)}><Icon d={ICONS.next} /></button>
-              {selectedIdx !== null && <button type="button" className="aiui-visual-btn" aria-label="Reset selection" onClick={() => { setPlaying(false); setSelectedIdx(null) }}><Icon d={ICONS.reset} /></button>}
-              <span className="aiui-visual-sep" aria-hidden="true" />
-            </>
+    <div data-aiui-visual="ready" data-visual-type={scene.type} data-frame={frameMode} data-playing={playing ? 'true' : undefined} data-fullscreen={fullscreen ? 'true' : undefined} className="aiui-visual not-prose" style={themeStyle} onKeyDown={onStageKeyDown}>
+      {frameMode !== 'none' && (
+        <div className={frameMode === 'minimal' ? 'aiui-visual-bar aiui-visual-bar-floating' : 'aiui-visual-bar'}>
+          {frameMode === 'card' && (
+            <div className="aiui-visual-title">
+              <span className="aiui-visual-kind">{scene.type}</span>
+              {scene.eyebrow && <span className="aiui-visual-label" title={scene.label}>{scene.eyebrow}</span>}
+            </div>
           )}
-          <button type="button" className="aiui-visual-btn" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.6, Math.round((z - 0.15) * 100) / 100))}>−</button>
-          <button type="button" className="aiui-visual-btn" aria-label="Reset zoom" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
-          <button type="button" className="aiui-visual-btn" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(2, Math.round((z + 0.15) * 100) / 100))}>+</button>
-          <span className="aiui-visual-sep" aria-hidden="true" />
-          <button type="button" className="aiui-visual-btn" aria-label="Copy diagram source" onClick={() => copyWithFeedback('spec', rawSource)}><Icon d={copiedKey === 'spec' ? ICONS.check : ICONS.copy} /></button>
-          <button type="button" className="aiui-visual-btn" aria-label="Download animated SVG" onClick={() => downloadText(`${slug}.svg`, sceneToSvg(scene, isDarkDocument() ? 'dark' : 'light'), 'image/svg+xml')}><Icon d={ICONS.download} /><span>SVG</span></button>
-          <button type="button" className="aiui-visual-btn" aria-label="Download 2x PNG" onClick={() => downloadPngFromSvg(`${slug}.png`, sceneToSvg(scene, isDarkDocument() ? 'dark' : 'light'), scene.width, scene.height)}>PNG</button>
-          {onClassic && <button type="button" className="aiui-visual-btn" aria-label="Switch to classic Mermaid view" onClick={onClassic}>Classic</button>}
-          <button type="button" className="aiui-visual-btn" aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} onClick={() => setFullscreen((f) => !f)}><Icon d={fullscreen ? ICONS.close : ICONS.expand} /></button>
+          <div className="aiui-visual-actions">
+            {totalSteps > 1 && (
+              <>
+                <button type="button" className="aiui-visual-btn" aria-label={playing ? 'Pause walkthrough' : 'Play walkthrough'} aria-pressed={playing} onClick={() => setPlaying((p) => { if (!p && selectedIdx === null) setSelectedIdx(0); return !p })}>
+                  <Icon d={playing ? ICONS.pause : ICONS.play} />{frameMode === 'card' && <span>{playing ? 'Pause' : 'Play'}</span>}
+                </button>
+                <button type="button" className="aiui-visual-btn" aria-label="Previous step" onClick={() => stepBy(-1)}><Icon d={ICONS.prev} /></button>
+                <span className="aiui-visual-step-counter">{selectedIdx !== null ? `${selectedIdx + 1}/${totalSteps}` : `0/${totalSteps}`}</span>
+                <button type="button" className="aiui-visual-btn" aria-label="Next step" onClick={() => stepBy(1)}><Icon d={ICONS.next} /></button>
+                {selectedIdx !== null && <button type="button" className="aiui-visual-btn" aria-label="Reset selection" onClick={() => { setPlaying(false); setSelectedIdx(null) }}><Icon d={ICONS.reset} /></button>}
+                <span className="aiui-visual-sep" aria-hidden="true" />
+              </>
+            )}
+            {frameMode === 'card' && (
+              <>
+                <button type="button" className="aiui-visual-btn" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.6, Math.round((z - 0.15) * 100) / 100))}>−</button>
+                <button type="button" className="aiui-visual-btn" aria-label="Reset zoom" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
+                <button type="button" className="aiui-visual-btn" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(2, Math.round((z + 0.15) * 100) / 100))}>+</button>
+                <span className="aiui-visual-sep" aria-hidden="true" />
+              </>
+            )}
+            <button type="button" className="aiui-visual-btn" aria-label="Copy diagram source" onClick={() => copyWithFeedback('spec', rawSource)}><Icon d={copiedKey === 'spec' ? ICONS.check : ICONS.copy} /></button>
+            <button type="button" className="aiui-visual-btn" aria-label="Download animated SVG" onClick={() => downloadText(`${slug}.svg`, sceneToSvg(scene, isDarkDocument() ? 'dark' : 'light'), 'image/svg+xml')}><Icon d={ICONS.download} />{frameMode === 'card' && <span>SVG</span>}</button>
+            {frameMode === 'card' && <button type="button" className="aiui-visual-btn" aria-label="Download 2x PNG" onClick={() => downloadPngFromSvg(`${slug}.png`, sceneToSvg(scene, isDarkDocument() ? 'dark' : 'light'), scene.width, scene.height)}>PNG</button>}
+            {onClassic && <button type="button" className="aiui-visual-btn" aria-label="Switch to classic Mermaid view" onClick={onClassic}>Classic</button>}
+            <button type="button" className="aiui-visual-btn" aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} onClick={() => setFullscreen((f) => !f)}><Icon d={fullscreen ? ICONS.close : ICONS.expand} /></button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div
         ref={stageRef}
@@ -335,11 +350,23 @@ function VisualDiagramInner({ scene, rawSource, onClassic }: { scene: SceneModel
         </div>
       )}
 
-      {!activeNode && !activeEdge && totalSteps > 0 && (
+      {!activeNode && !activeEdge && totalSteps > 0 && frameMode === 'card' && (
         <div className="aiui-visual-hint">
           <span>Click any element to inspect · Use Play or ← / → to step through</span>
-          <span>{scene.nodes.length} nodes{scene.edges.length > 0 ? ` · ${scene.edges.length} flows` : ''}</span>
+          <span className="aiui-visual-meta">
+            <span>{scene.nodes.length} nodes{scene.edges.length > 0 ? ` · ${scene.edges.length} flows` : ''}</span>
+            {showAttribution && (
+              <>
+                <span aria-hidden="true">·</span>
+                <a className="aiui-visual-attr" href={ATTRIBUTION_URL} target="_blank" rel={EXTERNAL_LINK_REL}>{ATTRIBUTION_TEXT}</a>
+              </>
+            )}
+          </span>
         </div>
+      )}
+
+      {showAttribution && frameMode !== 'card' && (
+        <a className="aiui-visual-attr aiui-visual-attr-corner" href={ATTRIBUTION_URL} target="_blank" rel={EXTERNAL_LINK_REL}>{ATTRIBUTION_TEXT}</a>
       )}
     </div>
   )
