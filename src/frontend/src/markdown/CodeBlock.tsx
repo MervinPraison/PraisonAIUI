@@ -63,21 +63,29 @@ export function ChatCode(props: Props) {
     return block ? <CollapsibleCode {...props} /> : <DefaultCode {...props} />
 }
 
-/** Fast header check: true for Mermaid blocks eligible for the interactive diagram upgrade (unless opted out). */
-const UPGRADABLE_MERMAID = /^\s*(?:%%(?!\s*(?:visual|diagram)\s*:\s*off\b)[^\n]*\n\s*)*(?:(?:flowchart|graph)\s+(?:LR|TB|TD)\b|sequenceDiagram\b)/i
+const UPGRADABLE_MERMAID = /^\s*(?:%%[^\n]*\n\s*)*(?:(?:flowchart|graph)\s+(?:LR|TB|TD)\b|sequenceDiagram\b)/i
 const MERMAID_OPT_OUT = /^\s*%%\s*(?:visual|diagram)\s*:\s*off\b/im
 
-/** Docs code override: dispatches interactive fence viewers (`diagram`, `visual`, `sheet`, `whiteboard`) and auto-upgrades supported `mermaid` blocks with seamless fallback to Mermaid.js. */
+/** Docs code override: dispatches interactive fence viewers and upgrades supported `mermaid` blocks with Mermaid.js fallback. */
 export function DocsCode(props: Props) {
     if ('data-block' in props) {
         const lang = fenceLanguage(props)
         const text = codeText(props.children)
-        if (lang === 'mermaid' && !MERMAID_OPT_OUT.test(text) && UPGRADABLE_MERMAID.test(text)) {
-            const Diagram = getFenceViewer('diagram') ?? getFenceViewer('visual')
-            if (Diagram) return createElement(Diagram, { content: text, language: 'mermaid', fallback: <DefaultCode {...props} /> })
+        const Viewer =
+            lang === 'mermaid'
+                ? !MERMAID_OPT_OUT.test(text) && UPGRADABLE_MERMAID.test(text)
+                    ? getFenceViewer('diagram')
+                    : undefined
+                : lang
+                  ? getFenceViewer(lang)
+                  : undefined
+        if (Viewer) {
+            return createElement(Viewer, {
+                content: text,
+                language: lang,
+                fallback: lang === 'mermaid' ? <DefaultCode {...props} /> : undefined,
+            })
         }
-        const Viewer = lang ? getFenceViewer(lang) : undefined
-        if (Viewer) return createElement(Viewer, { content: text, language: lang })
     }
     return <DefaultCode {...props} />
 }

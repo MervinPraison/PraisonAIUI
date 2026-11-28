@@ -140,7 +140,7 @@ test('Mermaid fidelity regressions: bidirectional A<-->B, sequence Note over B, 
   A[Open pull request] --> B[Review changes]
   B --> C[Maintainer decides whether to merge]`
   const prHtml = renderToStaticMarkup(createElement(VisualDiagram, { content: prFlow, language: 'mermaid', fallback: createElement('div', { 'data-classic-fallback': 'yes' }) }))
-  assert.ok(prHtml.includes('data-aiui-visual="ready"') && prHtml.includes('Open pull request') && prHtml.includes('Review changes') && prHtml.includes('Classic'))
+  assert.ok(prHtml.includes('data-aiui-visual="ready"') && prHtml.includes('aria-roledescription="flowchart"') && prHtml.includes('Open pull request') && prHtml.includes('Review changes') && prHtml.includes('Classic'))
 
   // 4. Unsupported, opted-out, and truncated streaming fences fall back verbatim
   const fallbacks = [

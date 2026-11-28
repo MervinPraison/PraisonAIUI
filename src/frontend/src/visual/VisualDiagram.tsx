@@ -274,7 +274,7 @@ function VisualDiagramInner({ scene, rawSource, onClassic }: { scene: SceneModel
         onPointerCancel={() => { panRef.current = null; setPanning(false) }}
       >
         <div className="aiui-visual-canvas" style={{ width: `${Math.round(zoom * 100)}%`, maxWidth: zoom === 1 ? `${scene.width}px` : undefined }}>
-          <svg className="aiui-visual-svg" viewBox={`0 0 ${scene.width} ${scene.height}`} role="img" aria-label={scene.label} data-has-focus={focus.active ? 'true' : undefined}>
+          <svg className="aiui-visual-svg" viewBox={`0 0 ${scene.width} ${scene.height}`} role="img" aria-label={scene.label} aria-roledescription={scene.type === 'graph' ? 'flowchart' : scene.type} data-has-focus={focus.active ? 'true' : undefined}>
             {grouped.bg.map((sh, i) => renderShape(sh, i, scene.glowCount, scene.spinCenter))}
             {scene.edges.map((edge) => {
               const shapes = grouped.byEdge.get(edge.index)

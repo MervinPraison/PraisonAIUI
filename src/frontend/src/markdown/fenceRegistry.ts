@@ -64,5 +64,6 @@ export function getFenceViewer(language: string): ComponentType<FenceViewerProps
 registerLazyFenceViewer('sheet', () => import('@/studio/SheetGrid'))
 registerLazyFenceViewer('whiteboard', () => import('@/studio/Whiteboard'))
 registerLazyFenceViewer('diagram', () => import('@/visual/VisualDiagram'))
-registerLazyFenceViewer('visual', () => import('@/visual/VisualDiagram'))
-registerLazyFenceViewer('praisonai-visual', () => import('@/visual/VisualDiagram'))
+const visualViewer = getFenceViewer('diagram')!
+registerFenceViewer('visual', visualViewer)
+registerFenceViewer('praisonai-visual', visualViewer)
