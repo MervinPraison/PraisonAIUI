@@ -87,11 +87,11 @@ function renderShape(sh: SceneShape, key: number, glowCount?: number, spinCenter
       return (
         <g key={key}>
           <path className={sh.cls} d={sh.d} />
-          <circle r={3.2} className={sh.cls === 'back' ? 'aiui-v-packet back' : 'aiui-v-packet'}>
+          <circle r={3.4} className={sh.cls === 'back' ? 'aiui-v-packet back' : 'aiui-v-packet'}>
             <animateMotion dur={sh.cls === 'back' ? '2.2s' : '1.7s'} repeatCount="indefinite" path={sh.d} keyPoints={sh.cls === 'flowR' ? '1;0' : '0;1'} keyTimes="0;1" calcMode="linear" />
           </circle>
           {sh.bidirectional && (
-            <circle r={3.2} className={sh.cls === 'back' ? 'aiui-v-packet back' : 'aiui-v-packet'}>
+            <circle r={3.4} className={sh.cls === 'back' ? 'aiui-v-packet back' : 'aiui-v-packet'}>
               <animateMotion dur={sh.cls === 'back' ? '2.2s' : '1.7s'} begin="-0.85s" repeatCount="indefinite" path={sh.d} keyPoints={sh.cls === 'flowR' ? '0;1' : '1;0'} keyTimes="0;1" calcMode="linear" />
             </circle>
           )}
@@ -228,7 +228,7 @@ function VisualDiagramInner({ scene, rawSource, onClassic }: { scene: SceneModel
       <div className="aiui-visual-bar">
         <div className="aiui-visual-title">
           <span className="aiui-visual-kind">{scene.type}</span>
-          <span className="aiui-visual-label" title={scene.label}>{scene.eyebrow || scene.label}</span>
+          {scene.eyebrow && <span className="aiui-visual-label" title={scene.label}>{scene.eyebrow}</span>}
         </div>
         <div className="aiui-visual-actions">
           {totalSteps > 1 && (
