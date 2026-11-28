@@ -1135,8 +1135,7 @@ header, sidebar or search, or cover them, so there is no `fixed`, `absolute`,
 
 ## Diagrams and math
 
-A `mermaid` fence draws a diagram (loaded only on pages that have one), and
-`$$ … $$` typesets math.
+A `mermaid` fence draws a diagram (loaded only on pages that have one). Standard `flowchart` / `graph` (`LR`, `TB`, `TD`, including `subgraph` groups and bidirectional `<-->` arrows) and `sequenceDiagram` blocks (including `Note over / left of / right of`) automatically upgrade in docs to the lightweight interactive animated viewer powered by [`aidiagram-js`](https://github.com/MervinPraison/praisonai-diagram) (with **Play/Pause** walkthrough, travelling flow pulses, click-to-inspect, drag-pan, SVG/PNG export, and a **Classic** toggle). Add `%% diagram: off` (or `%% visual: off`) on the first line to force classic Mermaid.js, and unsupported Mermaid syntax (`quadrantChart`, `erDiagram`, `gantt`, `alt`/`loop`/`rect`, `RL`/`BT`, etc.) falls back automatically without altering your source. `$$ … $$` typesets math.
 
 ````markdown
 ```mermaid
@@ -1148,6 +1147,46 @@ flowchart LR
 ```mermaid
 flowchart LR
   YAML --> build["aiui build"] --> site[Static site]
+```
+
+### Interactive animated diagrams (`diagram` / `visual`)
+
+For editorial, animated and interactive architecture diagrams in both docs and chat, use a `diagram` fence (or legacy aliases `visual` / `praisonai-visual`) with the `aidiagram` YAML/JSON spec. Supported layouts: `flow`, `fan`, `loop`, `stack`, `timeline`, `map`, `graph`, and `sequence`. Readers can click any node to inspect its description, code snippet or link, step through with **Play** or `←`/`→`, zoom, expand fullscreen, or download a standalone animated SVG.
+
+````markdown
+```visual
+type: flow
+label: "YAML config compiles into manifests and renders as an interactive static site."
+eyebrow: Docs pipeline
+numbered: true
+steps:
+  - title: aiui.yaml
+    note: "Routes, theme & navigation"
+    description: "Declares site navigation, theme preset, and content sources."
+  - title: aiui build
+    note: "Compiles manifests & assets"
+    highlight: true
+    code: "aiui build --output aiui-output/"
+  - title: Static site
+    note: "Fast SPA with search & visuals"
+```
+````
+
+```visual
+type: flow
+label: "YAML config compiles into manifests and renders as an interactive static site."
+eyebrow: Docs pipeline
+numbered: true
+steps:
+  - title: aiui.yaml
+    note: "Routes, theme & navigation"
+    description: "Declares site navigation, theme preset, and content sources."
+  - title: aiui build
+    note: "Compiles manifests & assets"
+    highlight: true
+    code: "aiui build --output aiui-output/"
+  - title: Static site
+    note: "Fast SPA with search & visuals"
 ```
 
 ## Search

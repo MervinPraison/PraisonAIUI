@@ -19,7 +19,7 @@ import { SHIKI_THEMES, chatMermaidPlugin, ensureMathPlugin, getMathPlugin, lazyC
 import { getRawPlugin, loadRawPlugin, needsRaw, onRawPlugin } from './pluginLoaders'
 import { normalizeTexDelimiters } from './texDelimiters'
 import { ChatH1, ChatH2, ChatH3, ChatH4, ChatTd, ChatTh, ImageGate, ListOl, ListUl, MarkdownImage, PolicyLink } from './chatComponents'
-import { ChatCode } from './CodeBlock'
+import { ChatCode, DocsCode } from './CodeBlock'
 import { DocsH1, DocsH2, DocsH3, DocsH4, DocsLink, DocsUl } from './docsComponents'
 import { Admonition, MkdocsTab, MkdocsTabs } from './MkdocsBlocks'
 import { IMAGE_GATE_TAG, rehypeImageGate } from './urlPolicy'
@@ -56,6 +56,7 @@ const DOCS_COMPONENTS = {
     h2: DocsH2,
     h3: DocsH3,
     h4: DocsH4,
+    code: DocsCode,
     'aiui-admonition': Admonition,
     'aiui-tabs': MkdocsTabs,
     'aiui-tab': MkdocsTab,

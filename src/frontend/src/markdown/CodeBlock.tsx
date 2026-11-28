@@ -63,6 +63,25 @@ export function ChatCode(props: Props) {
     return block ? <CollapsibleCode {...props} /> : <DefaultCode {...props} />
 }
 
+/** Fast header check: true for Mermaid blocks eligible for the interactive diagram upgrade (unless opted out). */
+const UPGRADABLE_MERMAID = /^\s*(?:%%(?!\s*(?:visual|diagram)\s*:\s*off\b)[^\n]*\n\s*)*(?:(?:flowchart|graph)\s+(?:LR|TB|TD)\b|sequenceDiagram\b)/i
+const MERMAID_OPT_OUT = /^\s*%%\s*(?:visual|diagram)\s*:\s*off\b/im
+
+/** Docs code override: dispatches interactive fence viewers (`diagram`, `visual`, `sheet`, `whiteboard`) and auto-upgrades supported `mermaid` blocks with seamless fallback to Mermaid.js. */
+export function DocsCode(props: Props) {
+    if ('data-block' in props) {
+        const lang = fenceLanguage(props)
+        const text = codeText(props.children)
+        if (lang === 'mermaid' && !MERMAID_OPT_OUT.test(text) && UPGRADABLE_MERMAID.test(text)) {
+            const Diagram = getFenceViewer('diagram') ?? getFenceViewer('visual')
+            if (Diagram) return createElement(Diagram, { content: text, language: 'mermaid', fallback: <DefaultCode {...props} /> })
+        }
+        const Viewer = lang ? getFenceViewer(lang) : undefined
+        if (Viewer) return createElement(Viewer, { content: text, language: lang })
+    }
+    return <DefaultCode {...props} />
+}
+
 function CollapsibleCode(props: Props) {
     const lines = codeLineCount(codeText(props.children))
     // A layout may set another limit with --aiui-code-lines (chat-canvas: layout.options collapseLines).
