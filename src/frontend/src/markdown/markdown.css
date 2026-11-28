@@ -51,6 +51,31 @@
   border: 0;
   background: transparent;
 }
+.aiui-markdown [data-streamdown='mermaid'] svg .node {
+  cursor: pointer;
+  transition: opacity 120ms ease;
+}
+.aiui-markdown [data-streamdown='mermaid'] svg .flowchart-link {
+  transition: opacity 120ms ease, stroke-width 120ms ease;
+}
+.aiui-markdown [data-streamdown='mermaid'] svg[data-aiui-mermaid-hover='true'] .node:not([data-aiui-active='true']),
+.aiui-markdown [data-streamdown='mermaid'] svg[data-aiui-mermaid-hover='true'] .flowchart-link:not([data-aiui-active='true']) {
+  opacity: 0.35;
+}
+.aiui-markdown [data-streamdown='mermaid'] svg[data-aiui-mermaid-hover='true'] .flowchart-link[data-aiui-active='true'] {
+  stroke: var(--primary) !important;
+  stroke-width: 2.2px !important;
+  stroke-dasharray: 6 4;
+  animation: aiui-mermaid-flow 1.2s linear infinite;
+}
+@keyframes aiui-mermaid-flow {
+  to { stroke-dashoffset: -20; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aiui-markdown [data-streamdown='mermaid'] svg .flowchart-link[data-aiui-active='true'] {
+    animation: none;
+  }
+}
 
 /* Overlay controls (diagram zoom, table copy) would hide a wide chart's first
    node or a table's last header: with a pointer they show on hover; keyboard

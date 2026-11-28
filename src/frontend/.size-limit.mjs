@@ -187,7 +187,8 @@ const defaultLayoutFirstScreen = [
     // 276,400 B (+1,600 B, 2026-11-28): @aiui/sdk pageHref, pageLinkProps, and shared useLiveData hook (+Linux zlib headroom).
     // 276,600 B (+200 B, 2026-11-28): @aiui/sdk getWsTicket and openWebSocket (Linux CI zlib: 276.45 kB).
     // 277,300 B (+700 B, 2026-11-28): @aiui/sdk lazy BlockTree wrapper (+Linux CI zlib headroom).
-    limit: '277300 B',
+    // 277,400 B (+100 B, 2026-11-28): diagram/visual fence registrations + chunk hash renames (Linux CI zlib: 277.31 kB).
+    limit: '277400 B',
     gzip: true,
   },
 ]
@@ -414,7 +415,8 @@ export default [
   // 7,569 B (+1 B, exactly the overage, 2026-11-27): chunk hash rename from A2UI SurfaceHost island mount; no Try it code changed.
   // 7,578 B (+9 B, exactly the overage, 2026-11-27): chunk hash rename from <ComponentPreview> docs tag; no Try it code changed.
   // 7,579 B (+1 B, exactly the overage, 2026-11-27): chunk hash rename from SheetGrid/Whiteboard ESLint & focus fix; no Try it code changed.
-  { name: 'docs Try it chunk (lazy, minus the legacy App path)', path: abs(tryItFiles), limit: '7579 B', gzip: true },
+  // 7,590 B (+11 B, 2026-11-28): chunk hash rename from lazy VisualDiagram fence viewer (+Linux zlib headroom); no Try it code changed.
+  { name: 'docs Try it chunk (lazy, minus the legacy App path)', path: abs(tryItFiles), limit: '7590 B', gzip: true },
   // 127.8 kB measured + 10% (2026-11-22). Never on the boot path (npm run
   // check:closure fails if recharts reaches it).
   { name: 'chart block chunk (lazy, recharts; minus boot and the blocks page)', path: abs(chartFiles), limit: '140.6 kB', gzip: true },

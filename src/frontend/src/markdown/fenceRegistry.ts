@@ -4,12 +4,13 @@
  * viewers like Excalidraw) without markdown/ ever statically importing
  * layout-features/ or heavy third-party libraries.
  */
-import { createElement, lazy, Suspense, type ComponentType, type JSX } from 'react'
+import { createElement, lazy, Suspense, type ComponentType, type JSX, type ReactNode } from 'react'
 
 export interface FenceViewerProps {
   content: string
   language: string
   streaming?: boolean
+  fallback?: ReactNode
 }
 
 export type FenceViewerEntry =
@@ -58,7 +59,11 @@ export function getFenceViewer(language: string): ComponentType<FenceViewerProps
   return registry.get(language.trim().toLowerCase())
 }
 
-// Built-in lazy studio viewers: zero bytes in boot or chat first paint; loaded only
-// when a ```sheet or ```whiteboard fence actually renders.
+// Built-in lazy viewers: zero bytes in boot or chat first paint; loaded only
+// when a ```sheet, ```whiteboard, ```diagram or ```visual fence actually renders.
 registerLazyFenceViewer('sheet', () => import('@/studio/SheetGrid'))
 registerLazyFenceViewer('whiteboard', () => import('@/studio/Whiteboard'))
+registerLazyFenceViewer('diagram', () => import('@/visual/VisualDiagram'))
+const visualViewer = getFenceViewer('diagram')!
+registerFenceViewer('visual', visualViewer)
+registerFenceViewer('praisonai-visual', visualViewer)
