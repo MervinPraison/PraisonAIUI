@@ -5,7 +5,7 @@
  * Pure React JSX SVG (zero dangerouslySetInnerHTML, R9), inline 14px SVG glyphs (DESIGN.md).
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type JSX, type KeyboardEvent, type ReactNode } from 'react'
-import { compileDiagram, parseDiagramSpec, sceneToSvg, type SceneEdge, type SceneModel, type SceneNode, type SceneShape } from 'aidiagram-js'
+import { compileDiagram, parseDiagramSpec, sceneToSvg, type FrameMode, type SceneEdge, type SceneModel, type SceneNode, type SceneShape } from 'aidiagram-js'
 import { EXTERNAL_LINK_REL, isExternalHref } from '@/markdown/urlPolicy'
 import { useThemeKey } from '@/markdown/themeStore'
 import './visual.css'
@@ -107,9 +107,7 @@ function renderShape(sh: SceneShape, key: number, glowCount?: number, spinCenter
   return <text key={key} className={sh.cls} x={sh.x} y={sh.y} textAnchor={sh.anchor} style={sh.fontSize ? { fontSize: `${sh.fontSize}px` } : undefined}>{sh.text}</text>
 }
 
-export type FrameMode = 'card' | 'minimal' | 'none'
-
-export default function VisualDiagram({ content, streaming, fallback, frame, attribution }: { content: string; language?: string; streaming?: boolean; fallback?: ReactNode; frame?: FrameMode; attribution?: boolean }): JSX.Element {
+export default function VisualDiagram({ content, streaming, fallback }: { content: string; language?: string; streaming?: boolean; fallback?: ReactNode }): JSX.Element {
   const [useClassic, setUseClassic] = useState(false)
   const compiled = useMemo(() => {
     if (streaming) return { ok: false as const, error: 'Streaming diagram…' }
@@ -137,10 +135,10 @@ export default function VisualDiagram({ content, streaming, fallback, frame, att
       </div>
     )
   }
-  return <VisualDiagramInner key={content} scene={compiled.scene} rawSource={content} frameProp={frame} attributionProp={attribution} onClassic={fallback ? () => setUseClassic(true) : undefined} />
+  return <VisualDiagramInner key={content} scene={compiled.scene} rawSource={content} onClassic={fallback ? () => setUseClassic(true) : undefined} />
 }
 
-function VisualDiagramInner({ scene, rawSource, frameProp, attributionProp, onClassic }: { scene: SceneModel; rawSource: string; frameProp?: FrameMode; attributionProp?: boolean; onClassic?: () => void }): JSX.Element {
+function VisualDiagramInner({ scene, rawSource, onClassic }: { scene: SceneModel; rawSource: string; onClassic?: () => void }): JSX.Element {
   const totalSteps = scene.stepMode === 'edges' ? scene.edges.length : scene.nodes.length
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null)
   const [hoverNodeId, setHoverNodeId] = useState<string | null>(null)
@@ -226,9 +224,9 @@ function VisualDiagramInner({ scene, rawSource, frameProp, attributionProp, onCl
   }
 
   const slug = (scene.eyebrow || scene.type).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'diagram'
-  const sceneMeta = scene as SceneModel & { frame?: FrameMode; attribution?: boolean }
-  const frameMode: FrameMode = fullscreen ? 'card' : (frameProp ?? sceneMeta.frame ?? 'card')
-  const showAttribution = attributionProp ?? sceneMeta.attribution ?? (frameMode !== 'none')
+  // Frame/attribution come from the diagram source (YAML `frame:` / `%% diagram: frame=…`); fullscreen always uses the card chrome.
+  const frameMode: FrameMode = fullscreen ? 'card' : (scene.frame ?? 'card')
+  const showAttribution = scene.attribution ?? (frameMode !== 'none')
 
   const diagram = (
     <div data-aiui-visual="ready" data-visual-type={scene.type} data-frame={frameMode} data-playing={playing ? 'true' : undefined} data-fullscreen={fullscreen ? 'true' : undefined} className="aiui-visual not-prose" style={themeStyle} onKeyDown={onStageKeyDown}>
