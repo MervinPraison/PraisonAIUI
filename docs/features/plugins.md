@@ -7,13 +7,14 @@ to the React app shell (`style: app`, or
 it through the `praisonaiui.plugins` entry point.
 
 The smallest complete plugin lives in
-[`examples/plugins/aiui-hello-plugin`](https://github.com/MervinPraison/PraisonAIUI/blob/main/examples/plugins/aiui-hello-plugin/).
+[`examples/plugins/aiui-hello-plugin`](https://github.com/MervinPraison/PraisonAIUI/blob/main/examples/plugins/aiui-hello-plugin/), or scaffold a new typed, tested plugin in one command:
 
 ```bash
-pip install -e examples/plugins/aiui-hello-plugin
-aiui plugins list          # name, version, status, load error
-aiui plugins doctor        # load, SDK version, static files + SRI, shadowed ids
-aiui hello greet Ada       # a command contributed by the plugin
+aiui plugins init my-plugin            # scaffold package + aiui-sdk.d.ts + pytest contract test
+cd aiui-my-plugin && pip install -e ".[dev]" && pytest
+aiui plugins list                      # name, version, status, load error
+aiui plugins doctor                    # load, SDK version, static files + SRI, shadowed ids
+aiui plugins types --out aiui-sdk.d.ts # refresh @aiui/sdk TypeScript declarations
 aiui run app.py
 ```
 
@@ -801,10 +802,33 @@ always trusted: the `enabled` allowlist does not apply to it, so
 `AIUI_DISABLE_PLUGIN_AUTOLOAD=1` skips the entry-point group entirely (the test
 suite sets it).
 
+## Testing a plugin (`praisonaiui.testing`)
+
+Use `praisonaiui.testing.plugin_test_client` to mount your plugin inside an
+isolated `create_shell_app(..., csp="strict")` host with ASGI `lifespan`
+startup/shutdown active and a one-line contract check:
+
+```python
+from praisonaiui.testing import plugin_test_client
+from my_plugin import Plugin
+
+def test_my_plugin():
+    with plugin_test_client(Plugin()) as harness:
+        harness.assert_contract()  # manifest, pages, strict sha256 CSP, static assets, ws-ticket, /sessions 404
+        resp = harness.client.get("/api/plugins/my_plugin/status")
+        assert resp.status_code == 200
+```
+
+`praisonaiui` also ships a PEP 561 `py.typed` marker and lazy `TYPE_CHECKING`
+annotations, and `aiui plugins types` exports the matching `@aiui/sdk`
+TypeScript declarations (`aiui-sdk.d.ts`).
+
 ## CLI
 
 | Command | Does |
 |---|---|
+| `aiui plugins init <name> [--dir PATH] [--title TEXT] [--force]` | Scaffolds a complete, typed, tested plugin package (`pyproject.toml`, `AiuiPlugin` with `pages()`/`routes()`/`lifespan()`, zero-build ESM page using `<BlockTree>` + `useLiveData`, `types/aiui-sdk.d.ts`, `jsconfig.json`, and a passing `pytest` test) |
+| `aiui plugins types [--out PATH] [--stdout] [--force]` | Writes or prints the installed wheel's `@aiui/sdk` TypeScript declarations (`aiui-sdk.d.ts`) |
 | `aiui plugins list [--json] [--config aiui.yaml]` | The built-in records (`builtin.<name>`: status `ok` or `disabled`, whether the host requires part of it, its pages), then installed plugins with version, status (`ok`, `error`, `disabled`, `incompatible`, `disabled-by-default`) and load error. `--json` puts the built-ins under `builtins` |
 | `aiui plugins doctor [--config aiui.yaml] [--no-builtin]` | Loads each plugin and checks SDK version, `static_dir()`, every module file and its `sha384` (pages, blocks, tool renderers, layouts), page kinds, every `settings()`, `nav_groups()`, `themes()` and `layouts()` entry, routes, CLI name clashes and page ids shadowed by built-in pages or other plugins. A page shadowed by a built-in names the `builtin.<name>` to add to `extensions.disabled`; a `builtin.` name that matches no record is a warning. Exits 1 on any failure |
 | `aiui <plugin> …`, `aiui plugins <plugin> …` | The plugin's own commands |
