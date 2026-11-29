@@ -6,6 +6,13 @@ to the React app shell (`style: app`, or
 `AIUI_SHELL=app`). Installing the package is the whole setup: the server finds
 it through the `praisonaiui.plugins` entry point.
 
+| Dedicated Plugin SDK Guides | What it covers |
+|---|---|
+| [Scaffolding & Types](plugins/scaffolding-and-types.md) | `aiui plugins init`, `aiui plugins types`, PEP 561 `py.typed`, `jsconfig.json`/`tsconfig.json` |
+| [Browser SDK (`@aiui/sdk`)](plugins/browser-sdk.md) | `<BlockTree>`, `useLiveData`, `pageLinkProps`, `openWebSocket`, `notifications`, slots & commands |
+| [Shell Hosting & CSP](plugins/shell-hosting-and-csp.md) | `create_shell_app()`, strict sha256 CSP helpers, ASGI `lifespan(app)`, `manifest.builtins` |
+| [Testing Plugins](plugins/testing.md) | `praisonaiui.testing.plugin_test_client`, `assert_contract()`, `isolated_aiui_state()` |
+
 The smallest complete plugin lives in
 [`examples/plugins/aiui-hello-plugin`](https://github.com/MervinPraison/PraisonAIUI/blob/main/examples/plugins/aiui-hello-plugin/), or scaffold a new typed, tested plugin in one command:
 

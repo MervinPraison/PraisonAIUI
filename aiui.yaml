@@ -147,7 +147,13 @@ navigation:
             - features/theme-system
             - features/dark-mode
             - features/css-architecture
-            - features/plugins
+            - group: "Plugin SDK"
+              pages:
+                - features/plugins
+                - features/plugins/scaffolding-and-types
+                - features/plugins/browser-sdk
+                - features/plugins/shell-hosting-and-csp
+                - features/plugins/testing
             - features/marketplace
             - features/how-to-add-a-feature
         - group: "Deploy & Security"

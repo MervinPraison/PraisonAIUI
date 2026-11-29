@@ -103,13 +103,34 @@ def test_plugin_test_client_verifies_contract_lifespan_and_websocket(tmp_path: P
 def test_isolated_aiui_state_restores_globals_even_on_exception(tmp_path: Path):
     before_pages = dict(srv._pages)
     before_style = srv._style
+    before_config = srv._config_cache
+    before_theme = srv._theme
 
     with pytest.raises(RuntimeError, match="boom"):
         with isolated_aiui_state(data_dir=tmp_path):
             aiui.set_style("dashboard")
+            aiui.set_theme(preset="rose")
+            srv._config_cache = {"ephemeral": True}
             srv._pages["ephemeral"] = {"id": "ephemeral", "title": "Ephemeral"}
             raise RuntimeError("boom")
 
     assert dict(srv._pages) == before_pages
     assert srv._style == before_style
+    assert srv._config_cache == before_config
+    assert srv._theme == before_theme
     assert "ephemeral" not in srv._pages
+
+
+def test_plugin_test_client_reports_unmounted_builtins_and_isolates_config(tmp_path: Path):
+    plugin = _make_sample(tmp_path)
+    before_config = srv._config_cache
+
+    with plugin_test_client(
+        plugin,
+        config={"extensions": {"disabled": ["builtin.approvals"]}},
+    ) as harness:
+        manifest = harness.assert_contract()
+        assert "builtin.approvals" in manifest["builtins"]["disabled"]
+        assert "builtin.notifications" in manifest["builtins"]["unmounted"]
+
+    assert srv._config_cache == before_config

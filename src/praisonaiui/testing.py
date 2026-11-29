@@ -68,6 +68,12 @@ def isolated_aiui_state(*, data_dir: Optional[Path] = None) -> Iterator[Path]:
     orig_style = srv._style
     orig_eff = srv._effective_style
     orig_auth_req = srv._auth_required_by_app
+    orig_config_cache = srv._config_cache
+    orig_config_path = srv._config_path
+    orig_theme = srv._theme
+    orig_branding = dict(srv._branding)
+    orig_custom_css = srv._custom_css
+    orig_custom_js = srv._custom_js
 
     reg = get_plugin_registry()
     orig_manual = list(reg._manual)
@@ -92,9 +98,15 @@ def isolated_aiui_state(*, data_dir: Optional[Path] = None) -> Iterator[Path]:
         srv._page_actions.clear()
         srv._enabled_pages = None
         srv._style = None
+        srv._config_cache = None
+        srv._config_path = None
+        srv._theme = None
+        srv._custom_css = None
+        srv._custom_js = None
 
         reg._manual.clear()
         reg.apply_config(None)
+        reg._records = None
 
         yield resolved_dir
     finally:
@@ -112,6 +124,13 @@ def isolated_aiui_state(*, data_dir: Optional[Path] = None) -> Iterator[Path]:
         srv._style = orig_style
         srv._effective_style = orig_eff
         srv._auth_required_by_app = orig_auth_req
+        srv._config_cache = orig_config_cache
+        srv._config_path = orig_config_path
+        srv._theme = orig_theme
+        srv._branding.clear()
+        srv._branding.update(orig_branding)
+        srv._custom_css = orig_custom_css
+        srv._custom_js = orig_custom_js
 
         reg._manual.clear()
         reg._manual.extend(orig_manual)

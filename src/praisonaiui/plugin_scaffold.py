@@ -286,39 +286,24 @@ def _render_test(ident: PluginIdentity) -> str:
 
 from __future__ import annotations
 
-from starlette.testclient import TestClient
-
-import praisonaiui as aiui
+from praisonaiui.testing import plugin_test_client
 from {ident.package_name} import Plugin
 
 
 def test_{ident.package_name}_mounts_under_strict_csp():
     plugin = Plugin()
-    app = aiui.create_shell_app(plugins=[plugin], csp="strict")
-    with TestClient(app) as client:
-        # 1. Shell manifest lists the plugin and its React page.
-        manifest = client.get("/api/shell/manifest").json()
-        assert any(p["id"] == "{ident.slug}" for p in manifest["pages"])
-        assert any(p["name"] == "{ident.slug}" and p["status"] == "ok" for p in manifest["plugins"])
+    with plugin_test_client(plugin) as harness:
+        # Verifies manifest, pages, strict sha256 CSP, static assets, ws-ticket, /sessions 404.
+        harness.assert_contract()
 
-        # 2. Plugin page serves shell HTML with a strict hash-based CSP.
-        page_resp = client.get("/{ident.slug}")
-        assert page_resp.status_code == 200
-        csp = page_resp.headers["content-security-policy"]
-        assert "'sha256-" in csp
-        assert "'unsafe-inline'" not in csp.split("script-src", 1)[1].split(";", 1)[0]
-
-        # 3. Plugin backend API and ESM asset are live, and lifespan ran.
-        api_resp = client.get("/api/plugins/{ident.slug}/status")
+        # Verify plugin backend route and active ASGI lifespan.
+        api_resp = harness.client.get("/api/plugins/{ident.slug}/status")
         assert api_resp.status_code == 200
         assert api_resp.json()["started"] is True
 
-        js_resp = client.get("/_plugins/{ident.slug}/index.js")
+        js_resp = harness.client.get("/_plugins/{ident.slug}/index.js")
         assert js_resp.status_code == 200
         assert "@aiui/sdk" in js_resp.text
-
-        # 4. Unmounted agent routes return 404 in shell-only mode.
-        assert client.get("/sessions").status_code == 404
 '''
 
 
@@ -361,6 +346,7 @@ def scaffold_plugin(
     files: dict[Path, str] = {
         root / "pyproject.toml": _render_pyproject(ident),
         root / ident.package_name / "__init__.py": _render_plugin_init(ident),
+        root / ident.package_name / "py.typed": "# PEP 561 marker\n",
         root / ident.package_name / "static" / "index.js": _render_static_js(ident),
         root / "types" / "aiui-sdk.d.ts": read_sdk_types(),
         root / "jsconfig.json": _render_jsconfig(),

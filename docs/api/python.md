@@ -86,7 +86,24 @@ shell's executable inline scripts. Related helpers:
 - `aiui.shell_inline_script_hashes(html)` → sorted `'sha256-…'` tuple (skips `type="application/json"` and `src="…"`)
 - `aiui.shell_csp_header(html, *, base=None, extra=None)` → rendered `Content-Security-Policy` header value
 
-See [Build a focused app → Mount only the shell](../guides/focused-app.md#mount-only-the-shell-no-agent-endpoints).
+See [Build a focused app → Mount only the shell](../guides/focused-app.md#mount-only-the-shell-no-agent-endpoints) and [Shell Hosting & CSP](../features/plugins/shell-hosting-and-csp.md).
+
+---
+
+### `praisonaiui.testing` (`plugin_test_client`, `isolated_aiui_state`)
+
+Official test harness for mounting a plugin inside an isolated `create_shell_app(..., csp="strict")` host with ASGI `lifespan` active:
+
+```python
+from praisonaiui.testing import plugin_test_client
+from my_plugin import Plugin
+
+with plugin_test_client(Plugin()) as harness:
+    harness.assert_contract()
+    ticket = harness.ws_ticket()
+```
+
+`praisonaiui` ships a PEP 561 `py.typed` marker and lazy `TYPE_CHECKING` stubs (`from praisonaiui import AiuiPlugin, PageSpec, create_shell_app`) with sub-20 ms cold import. See [Testing Plugins](../features/plugins/testing.md).
 
 ---
 
