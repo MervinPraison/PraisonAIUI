@@ -213,4 +213,18 @@ test('Mermaid fidelity regressions: bidirectional A<-->B, sequence Note over B, 
     createElement(VisualDiagram, { content: '%% diagram: attribution=false\nflowchart LR\n  A[Start] --> B[End]' }),
   )
   assert.ok(noAttrHtml.includes('data-frame="card"') && !noAttrHtml.includes('https://diagram.praison.ai'))
+
+  // 7. Compound subgraphs: subgraph-ID edges, per-subgraph direction TB, transparent subgraphs, and non-overlapping sibling boxes
+  const compoundSrc = `flowchart LR
+    subgraph Team["AgentTeam"]
+      direction TB
+      A1[Agent 1] --> A2[Agent 2]
+      A2 --> A3[Agent 3]
+    end
+    Input[Input] --> Team
+    Team --> Output[Output]`
+  const compoundSpec = mermaidToDiagram(compoundSrc) as { nodes?: Array<{ id: string }> } | null
+  assert.ok(compoundSpec && Array.isArray(compoundSpec.nodes) && !compoundSpec.nodes.some((n) => n.id === 'Team'), 'Team subgraph must not spawn a phantom node')
+  const compoundHtml = renderToStaticMarkup(createElement(VisualDiagram, { content: compoundSrc, language: 'mermaid' }))
+  assert.ok(compoundHtml.includes('data-aiui-visual="ready"') && compoundHtml.includes('Agent 1') && compoundHtml.includes('AGENTTEAM'))
 })
