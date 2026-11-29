@@ -188,7 +188,8 @@ const defaultLayoutFirstScreen = [
     // 276,600 B (+200 B, 2026-11-28): @aiui/sdk getWsTicket and openWebSocket (Linux CI zlib: 276.45 kB).
     // 277,300 B (+700 B, 2026-11-28): @aiui/sdk lazy BlockTree wrapper (+Linux CI zlib headroom).
     // 277,400 B (+100 B, 2026-11-28): diagram/visual fence registrations + chunk hash renames (Linux CI zlib: 277.31 kB).
-    limit: '277400 B',
+    // 277,550 B (+150 B, 2026-11-29): manifest.builtins.{disabled,unmounted} R2 gating (Linux CI zlib: 277.43 kB).
+    limit: '277550 B',
     gzip: true,
   },
 ]
