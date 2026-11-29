@@ -82,6 +82,7 @@ def test_scaffold_plugin_cli_and_generated_pytest_passes(tmp_path: Path):
     root = tmp_path / "aiui-pulse-ops"
     assert (root / "pyproject.toml").is_file()
     assert (root / "aiui_pulse_ops" / "__init__.py").is_file()
+    assert (root / "aiui_pulse_ops" / "py.typed").is_file()
     assert (root / "aiui_pulse_ops" / "static" / "index.js").is_file()
     assert (root / "types" / "aiui-sdk.d.ts").read_text(encoding="utf-8") == read_sdk_types()
     assert (root / "tests" / "test_aiui_pulse_ops.py").is_file()
@@ -97,7 +98,7 @@ def test_scaffold_plugin_cli_and_generated_pytest_passes(tmp_path: Path):
     # Succeeds with --force.
     root2, files2 = scaffold_plugin("pulse-ops", directory=tmp_path, force=True)
     assert root2 == root
-    assert len(files2) == 7
+    assert len(files2) == 8
 
     # Run the scaffolded plugin's own pytest suite out of the box!
     src_dir = str(Path(__file__).resolve().parents[2] / "src")

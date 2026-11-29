@@ -256,7 +256,9 @@ opens it.
 ## Plugins
 
 ```bash
-aiui plugins list [--json] [--config FILE]       # installed UI plugins, version, status, load error
+aiui plugins init NAME [--dir DIR] [--title TITLE] [--force]  # scaffold typed, tested plugin package
+aiui plugins types [--out PATH] [--stdout] [--force]          # export bundled @aiui/sdk aiui-sdk.d.ts
+aiui plugins list [--json] [--config FILE]                    # installed UI plugins, version, status, load error
 aiui plugins doctor [--config FILE] [--no-builtin]
 ```
 
@@ -265,7 +267,8 @@ entry point, the SDK version gate, `static_dir` and SRI hashes, and (unless
 `--no-builtin`) page ids that a built-in page shadows. A plugin's own commands
 run as `aiui <plugin> ...` or `aiui plugins <plugin> ...`;
 `AIUI_DISABLE_PLUGIN_AUTOLOAD=1` turns that lookup off. See
-[UI plugins](../features/plugins.md).
+[UI plugins](../features/plugins.md) and
+[Scaffolding & Types](../features/plugins/scaffolding-and-types.md).
 
 ## Management commands
 
