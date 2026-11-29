@@ -165,8 +165,9 @@ function VisualDiagramInner({ scene, rawSource, frameProp, attributionProp, onCl
     const svg = svgRef.current
     if (!svg || typeof requestAnimationFrame !== 'function') return
     const raf = requestAnimationFrame(() => {
+      // beginElementAt keeps each packet's begin offset (e.g. the -0.85s stagger on bidirectional edges); beginElement() would reset it to 0.
       svg.querySelectorAll('animateMotion').forEach((am) => {
-        try { (am as unknown as { beginElement?: () => void }).beginElement?.() } catch { /* noop */ }
+        try { (am as unknown as { beginElementAt?: (s: number) => void }).beginElementAt?.(parseFloat(am.getAttribute('begin') ?? '') || 0) } catch { /* noop */ }
       })
     })
     return () => cancelAnimationFrame(raf)
