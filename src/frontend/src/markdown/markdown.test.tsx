@@ -20,7 +20,7 @@ import { normalizeTexDelimiters } from './texDelimiters'
 import { MAX_STREAM_INTERVAL_MS, StreamPacer } from './streamThrottle'
 import { gateMermaidSource, isAutoLoadImage, isExternalHref } from './urlPolicy'
 import { continueSplitLists } from './listNumbering'
-import { fenced } from './fence'
+import { fenced, isUpgradableMermaid } from './fence'
 import { CHAT_CONTROLS, COPY_FAILED, DOCS_CONTROLS, reportCopyError } from './controls'
 import { hastTextLength } from './chatComponents'
 
@@ -890,4 +890,41 @@ test('an unfinished tag or comment, or a tag inside a sentence, leaves the follo
     assert.equal(expandDocsTags('a {/* open\nnext line'), 'a {/* open\nnext line')
     // Text before a tag on a list item's line keeps the tag in the item.
     assert.match(expandDocsTags('- Item <Note>n</Note>'), /^- Item\n\n {2}<aiui-admonition type="note">\n\n {2}n\n\n {2}<\/aiui-admonition>/)
+})
+
+test('DocsCode Mermaid pre-filter accepts all 24 diagram types, RL/BT directions, and frontmatter while respecting opt-out', () => {
+    for (const src of [
+        'flowchart LR\n  A --> B',
+        'flowchart RL\n  A --> B',
+        'graph BT\n  A --> B',
+        'sequenceDiagram\n  A->>B: hi',
+        'pie title Traffic\n  "Docs" : 52',
+        'xychart-beta\n  bar [1, 2]',
+        'gantt\n  title Plan\n  Task :a1, 2026-01-01, 5d',
+        'quadrantChart\n  x-axis Low --> High',
+        'radar-beta\n  axis A, B, C',
+        'treemap-beta\n  "Root"',
+        'sankey-beta\n  A,B,10',
+        'venn-beta\n  set A',
+        'classDiagram\n  A <|-- B',
+        'erDiagram\n  USER ||--o{ ORDER : places',
+        'stateDiagram-v2\n  [*] --> Idle',
+        'mindmap\n  root((AI))',
+        'timeline\n  2026 : Launch',
+        'gitGraph\n  commit',
+        'journey\n  title Onboarding',
+        'kanban\n  Todo',
+        'packet-beta\n  0-7: Header',
+        'block-beta\n  a["App"]',
+        'architecture-beta\n  service api[API]',
+        'C4Context\n  Person(u, "User")',
+        'requirementDiagram\n  requirement r1 { id: 1 }',
+        'zenuml\n  A->B: hi',
+        '---\ntitle: Chart\n---\npie\n  "A" : 1',
+    ]) {
+        assert.equal(isUpgradableMermaid(src), true, `expected upgradable: ${src}`)
+    }
+    assert.equal(isUpgradableMermaid('%% diagram: off\npie\n  "A" : 1'), false)
+    assert.equal(isUpgradableMermaid('%% visual: off\nflowchart LR\n  A --> B'), false)
+    assert.equal(isUpgradableMermaid('unknownDiagram\n  A --> B'), false)
 })

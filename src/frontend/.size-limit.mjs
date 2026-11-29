@@ -584,5 +584,6 @@ export default [
   // 11,680,322 B (+22,104 B, exactly the overage, 2026-11-26): modular @aiui/sdk notifications store, NotificationBell, lazy NotificationPanel & server SSE source.
   // 11,695,329 B (+15,007 B, exactly the overage, 2026-11-26): lazy RichBlocks chunk (stepper, timeline, diff_viewer, tree_view, copy_field, rating_input).
   // 11,779,200 B (+83,871 B, 2026-11-29): upgrade lazy VisualDiagram chunk to aidiagram-js v0.2.0 (all 24 Mermaid types, 16 new layouts, arrow/animation parity, & label fix; 0 B added to boot/chat).
-  { name: 'wheel: all of dist/assets (uncompressed)', path: allAssets, limit: '11779200 B', brotli: false },
+  // 11,779,600 B (+400 B, 2026-11-29): expand DocsCode Mermaid pre-filter regex in fence.ts to accept all 24 Mermaid diagram types + RL/BT + frontmatter.
+  { name: 'wheel: all of dist/assets (uncompressed)', path: allAssets, limit: '11779600 B', brotli: false },
 ]
