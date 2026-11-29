@@ -586,5 +586,6 @@ export default [
   // 11,779,200 B (+83,871 B, 2026-11-29): upgrade lazy VisualDiagram chunk to aidiagram-js v0.2.0 (all 24 Mermaid types, 16 new layouts, arrow/animation parity, & label fix; 0 B added to boot/chat).
   // 11,779,600 B (+400 B, 2026-11-29): expand DocsCode Mermaid pre-filter regex in fence.ts to accept all 24 Mermaid diagram types + RL/BT + frontmatter.
   // 11,789,000 B (+9,400 B, 2026-11-29): upgrade lazy VisualDiagram chunk to aidiagram-js v0.2.1 (recursive compound-subgraph layout, subgraph-ID edge endpoints, nested/transparent subgraphs, node shapes; 0 B added to boot/chat).
-  { name: 'wheel: all of dist/assets (uncompressed)', path: allAssets, limit: '11789000 B', brotli: false },
+  // 11,795,000 B (+6,000 B, 2026-11-29): upgrade lazy VisualDiagram chunk to aidiagram-js v0.2.4 (paired bowed edges, backslash unescape, ER cardinality & spacing, HTML/#-entity decoding, <br/> edge cleanup, Markdown/FA strings, YAML frontmatter, v11 syntax parity, wide flat LR width; 0 B added to boot/chat).
+  { name: 'wheel: all of dist/assets (uncompressed)', path: allAssets, limit: '11795000 B', brotli: false },
 ]
