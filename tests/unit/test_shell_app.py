@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from starlette.requests import Request
 from starlette.responses import JSONResponse
-from starlette.routing import Route, WebSocketRoute
+from starlette.routing import Mount, Route, WebSocketRoute
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
@@ -433,3 +433,13 @@ def test_create_shell_app_marks_unmounted_builtin_routes_in_manifest_and_boot_ht
     assert "builtin.notifications" not in m2["builtins"].get("unmounted", [])
     assert "builtin.approvals" in m2["builtins"].get("unmounted", [])
 
+    # 4. A host Mount covering /api counts as mounted (no false "unmounted").
+    from starlette.applications import Starlette as _Host
+
+    app_with_api_mount = create_shell_app(plugins=[plugin], routes=[Mount("/api", app=_Host())])
+    html3 = TestClient(app_with_api_mount).get("/focus").text
+    b3 = re.search(r'<script id="aiui-boot" type="application/json">(.*?)</script>', html3, re.S)
+    assert b3 is not None
+    m3 = json.loads(b3.group(1))
+    assert "builtin.notifications" not in m3.get("builtins", {}).get("unmounted", [])
+    assert "builtin.approvals" not in m3.get("builtins", {}).get("unmounted", [])

@@ -454,6 +454,6 @@ def create_shell_app(
     )
     app.state.aiui_shell_only = True
     app.state.aiui_mounted_paths = frozenset(
-        str(getattr(r, "path", "")) for r in app_routes if getattr(r, "path", None)
+        str(r.path) for r in app_routes if isinstance(getattr(r, "path", None), str)
     )
     return app

@@ -1557,7 +1557,11 @@ def _builtin_manifest_state(
                     continue
                 short = rec.name.removeprefix("builtin.")
                 prefix = f"/api/{short}"
-                if not any(p == prefix or p.startswith(f"{prefix}/") for p in mounted_paths):
+                # A route under the prefix, or a Mount covering it (``/api``, root ``""``).
+                if not any(
+                    p == prefix or p.startswith(f"{prefix}/") or prefix.startswith(f"{p}/")
+                    for p in mounted_paths
+                ):
                     unmounted.append(rec.name)
             unmounted.sort()
 
