@@ -60,9 +60,11 @@ export function activateBuiltins(
   plugins: readonly BuiltinPlugin[] = BUILTIN_PLUGINS,
 ): string[] {
   const listed = new Set(manifest.pages.filter(isBuiltinPage).map((p) => p.id))
+  const disabledBuiltins = new Set(manifest.builtins?.disabled ?? [])
   const done: string[] = []
   for (const plugin of plugins) {
     if (activated.has(plugin.name)) continue
+    if (disabledBuiltins.has(plugin.name)) continue
     const pageIds = plugin.pages.filter((id) => listed.has(id))
     if (pageIds.length === 0 && !plugin.always) continue
     activated.add(plugin.name)

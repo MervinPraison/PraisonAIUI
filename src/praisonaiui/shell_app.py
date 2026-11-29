@@ -446,9 +446,14 @@ def create_shell_app(
     app_routes.append(Route("/", _serve_shell_page, methods=["GET", "HEAD"]))
     app_routes.append(Route("/{path:path}", _serve_shell_page, methods=_ALL_METHODS))
 
-    return Starlette(
+    app = Starlette(
         routes=app_routes,
         middleware=middleware,
         lifespan=registry.lifespan,
         exception_handlers=json_exception_handlers(),
     )
+    app.state.aiui_shell_only = True
+    app.state.aiui_mounted_paths = frozenset(
+        str(getattr(r, "path", "")) for r in app_routes if getattr(r, "path", None)
+    )
+    return app

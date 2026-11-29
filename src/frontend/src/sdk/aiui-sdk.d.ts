@@ -128,6 +128,8 @@ declare module '@aiui/sdk' {
       userChoice: boolean
       available: ShellLayoutSpec[]
     }
+    /** Built-ins that are disabled or whose backend routes are unmounted in a shell-only host. */
+    builtins?: { disabled?: string[]; unmounted?: string[] }
   }
 
   // ── registry ───────────────────────────────────────────────────────

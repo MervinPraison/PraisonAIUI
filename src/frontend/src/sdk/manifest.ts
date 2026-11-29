@@ -288,6 +288,8 @@ export interface ShellManifest {
   legacy: { customJs: string | null; viewsBase: string }
   /** Selectable layouts (ADR 0003). Not to be confused with `layout`, the sidebar and page settings. */
   layouts?: ShellLayouts
+  /** Built-in records that are disabled or whose backend routes are not mounted in a shell-only host. */
+  builtins?: { disabled?: string[]; unmounted?: string[] }
 }
 
 export const BOOT_ELEMENT_ID = 'aiui-boot'
@@ -391,6 +393,12 @@ export function normalizeManifest(raw: unknown): ShellManifest | null {
   }
   const layouts = normalizeLayouts(raw.layouts)
   if (layouts) manifest.layouts = layouts
+  if (isRecord(raw.builtins)) {
+    const builtins: { disabled?: string[]; unmounted?: string[] } = {}
+    if (isStringList(raw.builtins.disabled)) builtins.disabled = raw.builtins.disabled
+    if (isStringList(raw.builtins.unmounted)) builtins.unmounted = raw.builtins.unmounted
+    if (builtins.disabled || builtins.unmounted) manifest.builtins = builtins
+  }
   return manifest
 }
 

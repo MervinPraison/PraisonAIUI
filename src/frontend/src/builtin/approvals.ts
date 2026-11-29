@@ -308,6 +308,7 @@ export const approvalsBuiltin: BuiltinPlugin = {
   pages: [],
   always: true,
   activate(sdk, { manifest }) {
+    if (manifest.builtins?.unmounted?.includes('builtin.approvals')) return
     listenForApprovals(sdk, manifest.pages.some((p) => p.id === APPROVALS_PAGE))
     sdk.provideLayoutData('approvals', createApprovalsFeed(sdk))
   },
