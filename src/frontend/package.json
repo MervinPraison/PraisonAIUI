@@ -59,7 +59,7 @@
     "@fontsource-variable/source-sans-3": "5.3.1",
     "@streamdown/math": "1.0.3",
     "@tailwindcss/typography": "^0.5.19",
-    "aidiagram-js": "https://github.com/MervinPraison/PraisonAI-Diagram/releases/download/v0.2.1/aidiagram-js-0.2.1.tgz",
+    "aidiagram-js": "https://github.com/MervinPraison/PraisonAI-Diagram/releases/download/v0.2.4/aidiagram-js-0.2.4.tgz",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
