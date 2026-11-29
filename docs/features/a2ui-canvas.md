@@ -12,10 +12,11 @@ For dashboard extension patterns (views, plugins, layout JSON), see [Agent UI ho
 
 ## Quick start
 
+A2UI surfaces render natively in the default React app shell (`style: app`) as well as the legacy `dashboard` style:
+
 ```python
 import praisonaiui as aiui
 
-aiui.set_style("dashboard")
 aiui.set_chat_preview(enabled=True, surface_id="main", width="38%")
 aiui.set_pages(["chat-canvas", "chat", "canvas"])
 
