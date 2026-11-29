@@ -42,8 +42,12 @@ steps:
 back: {from: 4, to: 3, label: "needs changes"}
 `
 
-test('shared aidiagram registry exposes all 8 layouts and allows custom layout plugins', () => {
-  assert.deepEqual(listLayouts(), ['fan', 'flow', 'graph', 'loop', 'map', 'sequence', 'stack', 'timeline'])
+test('shared aidiagram registry exposes all 24 layouts and allows custom layout plugins', () => {
+  assert.deepEqual(listLayouts(), [
+    'block', 'class', 'er', 'fan', 'flow', 'gantt', 'gitgraph', 'graph',
+    'journey', 'kanban', 'loop', 'map', 'mindmap', 'packet', 'pie', 'quadrant',
+    'radar', 'sankey', 'sequence', 'stack', 'timeline', 'treemap', 'venn', 'xychart',
+  ])
   registerLayout('custom-test', (sp) => ({
     type: 'custom-test', width: 480, height: 100, label: sp.label,
     shapes: [{ kind: 'rect', x: 10, y: 10, w: 460, h: 80, rx: 10, cls: 'card', nodeId: 'c1' }],
@@ -144,15 +148,32 @@ test('Mermaid fidelity regressions: bidirectional A<-->B, sequence Note over B, 
   const prHtml = renderToStaticMarkup(createElement(VisualDiagram, { content: prFlow, language: 'mermaid', fallback: createElement('div', { 'data-classic-fallback': 'yes' }) }))
   assert.ok(prHtml.includes('data-aiui-visual="ready"') && prHtml.includes('aria-roledescription="flowchart"') && prHtml.includes('Open pull request') && prHtml.includes('Review changes') && prHtml.includes('Classic'))
 
+  // 3b. Ampersands inside node labels (film.praison.ai regression) & new Mermaid types (pie, gantt, RL, alt frame)
+  const filmFlow = `flowchart LR
+  A["1. Create Project<br/>aifilm new hello"] --> B["2. Edit film.yaml<br/>Title · Cast · Style"]
+  B --> C["3. Render MP4<br/>aifilm render"]
+  C --> D["4. Revise Fast<br/>Change 1 line & re-render"]`
+  const filmHtml = renderToStaticMarkup(createElement(VisualDiagram, { content: filmFlow, language: 'mermaid', fallback: createElement('div', { 'data-classic-fallback': 'yes' }) }))
+  assert.ok(filmHtml.includes('data-aiui-visual="ready"') && filmHtml.includes('Change 1 line &amp; re-render') && !filmHtml.includes('data-classic-fallback'))
+
+  for (const upgraded of [
+    'gantt\n  title Release\n  section Build\n  Ship :a1, 2026-11-28, 3d',
+    'pie title Mix\n  "Docs" : 60\n  "Blog" : 40',
+    'flowchart RL\n  A --> B',
+    'flowchart LR\n  A <--|pull| B',
+    'sequenceDiagram\n  A->>B: Request\n  alt ok\n    B-->>A: 200\n  end',
+  ]) {
+    assert.ok(mermaidToDiagram(upgraded) !== null, `expected upgrade for: ${upgraded}`)
+  }
+
   // 4. Unsupported, opted-out, and truncated streaming fences fall back verbatim
   const fallbacks = [
-    'gantt\n  title Release\n  section Build\n  Ship :a1, 2026-11-28, 3d',
-    'quadrantChart\n  title X',
     '%% visual: off\nflowchart LR\n  A --> B',
     '%% diagram: off\nflowchart LR\n  A --> B',
-    'flowchart RL\n  A --> B',
+    'flowchart LR\n  A --x B',
     'flowchart LR\n  A -->',
-    'sequenceDiagram\n  A->>B: Request\n  alt ok\n    B-->>A: 200\n  end',
+    'flowchart LR\n  subgraph Open\n    A --> B',
+    'sequenceDiagram\n  alt unclosed\n    A->>B: hi',
   ]
   for (const src of fallbacks) {
     assert.equal(mermaidToDiagram(src), null)
