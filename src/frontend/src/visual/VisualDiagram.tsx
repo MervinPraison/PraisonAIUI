@@ -80,21 +80,27 @@ function renderShape(sh: SceneShape, key: number, glowCount?: number, spinCenter
   if (sh.kind === 'rect') return <rect key={key} className={sh.cls} x={sh.x} y={sh.y} width={sh.w} height={sh.h} rx={sh.rx} style={delayStyle} />
   if (sh.kind === 'circle') {
     const circle = <circle className={sh.cls} cx={sh.cx} cy={sh.cy} r={sh.r} style={delayStyle} />
+    const spinRev = 'spinReverse' in sh && Boolean((sh as { spinReverse?: boolean }).spinReverse)
     return sh.spin && spinCenter
-      ? <g key={key} className="aiui-v-spin" style={{ transformOrigin: `${spinCenter.cx}px ${spinCenter.cy}px` }}>{circle}</g>
+      ? <g key={key} className={spinRev ? 'aiui-v-spinR' : 'aiui-v-spin'} style={{ transformOrigin: `${spinCenter.cx}px ${spinCenter.cy}px` }}>{circle}</g>
       : <circle key={key} className={sh.cls} cx={sh.cx} cy={sh.cy} r={sh.r} style={delayStyle} />
   }
   if (sh.kind === 'path') {
-    if (sh.cls === 'flow' || sh.cls === 'flowR' || sh.cls === 'back') {
+    const isBackPkt = sh.cls === 'back' || sh.cls === 'backR' || sh.cls === 'backBi'
+    const isBi = sh.cls === 'flowBi' || sh.cls === 'backBi' || Boolean(sh.bidirectional)
+    if (sh.cls === 'flow' || sh.cls === 'flowR' || sh.cls === 'flowBi' || sh.cls === 'back' || sh.cls === 'backR' || sh.cls === 'backBi') {
+      const isRev = sh.cls === 'flowR' || sh.cls === 'backR'
+      const dur = isBackPkt ? '2.2s' : '1.7s'
+      const pktCls = isBackPkt ? 'aiui-v-packet back' : 'aiui-v-packet'
       return (
         <g key={key}>
           <path className={sh.cls} d={sh.d} />
-          <circle r={3.4} className={sh.cls === 'back' ? 'aiui-v-packet back' : 'aiui-v-packet'}>
-            <animateMotion dur={sh.cls === 'back' ? '2.2s' : '1.7s'} repeatCount="indefinite" path={sh.d} keyPoints={sh.cls === 'flowR' ? '1;0' : '0;1'} keyTimes="0;1" calcMode="linear" />
+          <circle r={3.4} className={pktCls}>
+            <animateMotion dur={dur} repeatCount="indefinite" path={sh.d} keyPoints={isRev ? '1;0' : '0;1'} keyTimes="0;1" calcMode="linear" />
           </circle>
-          {sh.bidirectional && (
-            <circle r={3.4} className={sh.cls === 'back' ? 'aiui-v-packet back' : 'aiui-v-packet'}>
-              <animateMotion dur={sh.cls === 'back' ? '2.2s' : '1.7s'} begin="-0.85s" repeatCount="indefinite" path={sh.d} keyPoints={sh.cls === 'flowR' ? '0;1' : '1;0'} keyTimes="0;1" calcMode="linear" />
+          {isBi && (
+            <circle r={3.4} className={pktCls}>
+              <animateMotion dur={dur} begin="-0.85s" repeatCount="indefinite" path={sh.d} keyPoints={isRev ? '0;1' : '1;0'} keyTimes="0;1" calcMode="linear" />
             </circle>
           )}
         </g>
@@ -150,9 +156,21 @@ function VisualDiagramInner({ scene, rawSource, frameProp, attributionProp, onCl
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [panning, setPanning] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
   const panRef = useRef<{ x: number; y: number; left: number; top: number } | null>(null)
   // Subscribe to document theme flips so custom overrides and exports stay in sync.
   const themeKey = useThemeKey(true)
+
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg || typeof requestAnimationFrame !== 'function') return
+    const raf = requestAnimationFrame(() => {
+      svg.querySelectorAll('animateMotion').forEach((am) => {
+        try { (am as unknown as { beginElement?: () => void }).beginElement?.() } catch { /* noop */ }
+      })
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [scene])
 
   useEffect(() => {
     if (!playing || totalSteps === 0) return
@@ -289,7 +307,7 @@ function VisualDiagramInner({ scene, rawSource, frameProp, attributionProp, onCl
         onPointerCancel={() => { panRef.current = null; setPanning(false) }}
       >
         <div className="aiui-visual-canvas" style={{ width: `${Math.round(zoom * 100)}%`, maxWidth: zoom === 1 ? `${scene.width}px` : undefined }}>
-          <svg className="aiui-visual-svg" viewBox={`0 0 ${scene.width} ${scene.height}`} role="img" aria-label={scene.label} aria-roledescription={scene.type === 'graph' ? 'flowchart' : scene.type} data-has-focus={focus.active ? 'true' : undefined}>
+          <svg ref={svgRef} className="aiui-visual-svg" viewBox={`0 0 ${scene.width} ${scene.height}`} role="img" aria-label={scene.label} aria-roledescription={scene.type === 'graph' ? 'flowchart' : scene.type} data-has-focus={focus.active ? 'true' : undefined}>
             {grouped.bg.map((sh, i) => renderShape(sh, i, scene.glowCount, scene.spinCenter))}
             {scene.edges.map((edge) => {
               const shapes = grouped.byEdge.get(edge.index)

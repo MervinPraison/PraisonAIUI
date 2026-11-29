@@ -168,28 +168,62 @@
 .aiui-visual-svg .dot { fill: var(--v-acc); }
 .aiui-visual-svg .arr { fill: var(--v-acc); }
 .aiui-visual-svg .arrBack { fill: var(--v-back); }
+.aiui-visual-svg .grid { fill: none; stroke: color-mix(in oklab, var(--v-line) 55%, transparent); stroke-width: 1; stroke-dasharray: 3 4; }
+.aiui-visual-svg .axis { fill: none; stroke: var(--v-line); stroke-width: 1.4; }
+.aiui-visual-svg .divider { fill: none; stroke: var(--v-line); stroke-width: 1.1; }
+.aiui-visual-svg .frameBox { fill: color-mix(in oklab, var(--v-acc) 6%, var(--v-soft)); stroke: color-mix(in oklab, var(--v-acc) 45%, var(--v-line)); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.aiui-visual-svg .frameTab { fill: var(--v-hi); stroke: var(--v-acc); stroke-width: 1.1; }
+.aiui-visual-svg .s0 { fill: none; stroke: var(--v-acc); stroke-width: 2.2; }
+.aiui-visual-svg .s1 { fill: none; stroke: #4f7cff; stroke-width: 2.2; }
+.aiui-visual-svg .s2 { fill: none; stroke: #10b981; stroke-width: 2.2; }
+.aiui-visual-svg .s3 { fill: none; stroke: #e11d48; stroke-width: 2.2; }
+.aiui-visual-svg .s4 { fill: none; stroke: #8b5cf6; stroke-width: 2.2; }
+.aiui-visual-svg .s5 { fill: none; stroke: #06b6d4; stroke-width: 2.2; }
+.aiui-visual-svg .s0b { fill: var(--v-acc); stroke: var(--v-card); stroke-width: 1.4; }
+.aiui-visual-svg .s1b { fill: #4f7cff; stroke: var(--v-card); stroke-width: 1.4; }
+.aiui-visual-svg .s2b { fill: #10b981; stroke: var(--v-card); stroke-width: 1.4; }
+.aiui-visual-svg .s3b { fill: #e11d48; stroke: var(--v-card); stroke-width: 1.4; }
+.aiui-visual-svg .s4b { fill: #8b5cf6; stroke: var(--v-card); stroke-width: 1.4; }
+.aiui-visual-svg .s5b { fill: #06b6d4; stroke: var(--v-card); stroke-width: 1.4; }
+.aiui-visual-svg .s0f { fill: color-mix(in oklab, var(--v-acc) 22%, var(--v-card)); stroke: var(--v-acc); stroke-width: 1.4; }
+.aiui-visual-svg .s1f { fill: color-mix(in oklab, #4f7cff 20%, var(--v-card)); stroke: #4f7cff; stroke-width: 1.4; }
+.aiui-visual-svg .s2f { fill: color-mix(in oklab, #10b981 20%, var(--v-card)); stroke: #10b981; stroke-width: 1.4; }
+.aiui-visual-svg .s3f { fill: color-mix(in oklab, #e11d48 18%, var(--v-card)); stroke: #e11d48; stroke-width: 1.4; }
+.aiui-visual-svg .s4f { fill: color-mix(in oklab, #8b5cf6 20%, var(--v-card)); stroke: #8b5cf6; stroke-width: 1.4; }
+.aiui-visual-svg .s5f { fill: color-mix(in oklab, #06b6d4 20%, var(--v-card)); stroke: #06b6d4; stroke-width: 1.4; }
+.aiui-visual-svg .s0v { fill: color-mix(in oklab, var(--v-acc) 26%, transparent); stroke: var(--v-acc); stroke-width: 1.8; }
+.aiui-visual-svg .s1v { fill: color-mix(in oklab, #4f7cff 24%, transparent); stroke: #4f7cff; stroke-width: 1.8; }
+.aiui-visual-svg .s2v { fill: color-mix(in oklab, #10b981 24%, transparent); stroke: #10b981; stroke-width: 1.8; }
 
 .aiui-visual-svg .wire { fill: none; stroke: var(--v-line); stroke-width: 1.5; }
+.aiui-visual-svg .wireBack { fill: none; stroke: var(--v-back); stroke-width: 1.7; stroke-dasharray: 5 4; }
+.aiui-visual-svg .wireHi { fill: none; stroke: var(--v-acc); stroke-width: 2.2; }
 .aiui-visual-svg .life { fill: none; stroke: var(--v-line); stroke-width: 1.2; stroke-dasharray: 4 4; }
 .aiui-visual-svg .orbit { fill: none; stroke: var(--v-line); stroke-width: 1.5; }
 .aiui-visual-svg .orbitF { fill: none; stroke: var(--v-acc); stroke-width: 2.1; stroke-dasharray: 3 12; animation: aiui-v-flow 1.8s linear infinite; }
+.aiui-visual-svg .orbitFR { fill: none; stroke: var(--v-acc); stroke-width: 2.1; stroke-dasharray: 3 12; animation: aiui-v-flowR 1.8s linear infinite; }
 .aiui-visual-svg .flow { fill: none; stroke: var(--v-acc); stroke-width: 2; stroke-dasharray: 4 10; animation: aiui-v-flow 1.6s linear infinite; }
 .aiui-visual-svg .flowR { fill: none; stroke: var(--v-acc); stroke-width: 2; stroke-dasharray: 4 10; animation: aiui-v-flowR 1.6s linear infinite; }
-.aiui-visual-svg .back { fill: none; stroke: var(--v-back); stroke-width: 2; stroke-dasharray: 6 6; animation: aiui-v-flowR 1.6s linear infinite; }
+.aiui-visual-svg .flowBi { fill: none; stroke: var(--v-acc); stroke-width: 1.9; stroke-dasharray: 4 6; opacity: 0.72; }
+.aiui-visual-svg .back { fill: none; stroke: var(--v-back); stroke-width: 2; stroke-dasharray: 6 6; animation: aiui-v-flow 1.6s linear infinite; }
+.aiui-visual-svg .backR { fill: none; stroke: var(--v-back); stroke-width: 2; stroke-dasharray: 6 6; animation: aiui-v-flowR 1.6s linear infinite; }
+.aiui-visual-svg .backBi { fill: none; stroke: var(--v-back); stroke-width: 1.9; stroke-dasharray: 5 5; opacity: 0.78; }
 .aiui-visual-svg .hl { fill: none; stroke: var(--v-acc); stroke-width: 2.6; opacity: 0; animation: aiui-v-glow 9s infinite; pointer-events: none; }
 .aiui-visual-svg .aiui-v-spin { animation: aiui-v-spin 10s linear infinite; }
+.aiui-visual-svg .aiui-v-spinR { animation: aiui-v-spinR 10s linear infinite; }
 
 .aiui-visual-svg [data-interactive='true'] { cursor: pointer; transition: opacity 140ms ease; }
 .aiui-visual-svg [data-interactive='true']:focus-visible { outline: 2px solid var(--ui-focus, var(--ring)); outline-offset: 2px; }
 .aiui-visual-svg [data-state='dim'] { opacity: 0.3; }
-.aiui-visual-svg [data-state='active'] :is(.box, .boxHi, .boxBack, .card, .pill, .pillHi, .node, .nodeHi, .ring, .inner, .noteBox) { stroke: var(--v-acc); stroke-width: 2.4; }
-.aiui-visual-svg [data-state='active'] :is(.flow, .flowR, .back) { stroke-width: 2.6; }
+.aiui-visual-svg [data-state='active'] :is(.box, .boxHi, .boxBack, .card, .pill, .pillHi, .node, .nodeHi, .ring, .inner, .noteBox, .s0b, .s1b, .s2b, .s3b, .s4b, .s5b, .s0f, .s1f, .s2f, .s3f, .s4f, .s5f) { stroke: var(--v-acc); stroke-width: 2.4; }
+.aiui-visual-svg [data-state='active'] :is(.flow, .flowR, .flowBi, .back, .backR, .backBi) { stroke-width: 2.6; }
 
 @keyframes aiui-v-flow { to { stroke-dashoffset: -28; } }
 @keyframes aiui-v-flowR { to { stroke-dashoffset: 28; } }
 @keyframes aiui-v-glow { 0% { opacity: 0; } 3%, 13% { opacity: 1; } 17%, 100% { opacity: 0; } }
 @keyframes aiui-v-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .aiui-visual-svg *, .aiui-visual-svg .aiui-v-spin { animation: none !important; transition: none !important; } }
+@keyframes aiui-v-spinR { to { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) { .aiui-visual-svg *, .aiui-visual-svg .aiui-v-spin, .aiui-visual-svg .aiui-v-spinR { animation: none !important; transition: none !important; } }
 
 .aiui-visual-inspector { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 1rem; border-top: 1px solid var(--ui-hairline, var(--border)); background: var(--ui-fill-4, var(--muted)); font-size: 0.8125rem; }
 .aiui-visual-inspector-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
