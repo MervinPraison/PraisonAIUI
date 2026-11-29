@@ -511,6 +511,55 @@ class TestLazyImports:
         assert hasattr(aiui, 'CustomElement')
         assert hasattr(aiui, 'CopilotFunction')
         assert hasattr(aiui, 'ChatSettings')
+        assert hasattr(aiui, 'Config')
+        assert hasattr(aiui, 'AiuiPlugin')
+
+    def test_cold_import_time_and_pep561_typing(self):
+        """Cold `import praisonaiui` stays fast (<150ms) without pulling pydantic/starlette."""
+        import json
+        import os
+        import subprocess
+        import sys
+        from pathlib import Path
+
+        src_dir = str(Path(aiui.__file__).resolve().parent.parent)
+        env = {**os.environ, "PYTHONPATH": src_dir}
+        code = (
+            "import json, sys, time; "
+            "t0 = time.perf_counter(); "
+            "import praisonaiui as aiui; "
+            "dt = time.perf_counter() - t0; "
+            "eager = {m: (m in sys.modules) for m in "
+            "('pydantic', 'starlette', 'praisonaiui.schema.models', 'praisonaiui.server')}; "
+            "cfg = aiui.Config; "
+            "print(json.dumps({'dt': dt, 'eager': eager, 'cfg': cfg.__name__, "
+            "'has_dir': 'create_shell_app' in dir(aiui)}))"
+        )
+        proc = subprocess.run(
+            [sys.executable, "-c", code],
+            capture_output=True,
+            text=True,
+            check=True,
+            env=env,
+        )
+        data = json.loads(proc.stdout.strip().splitlines()[-1])
+        assert data["dt"] < 0.15, f"Cold import took {data['dt'] * 1000:.1f}ms (budget < 150ms)"
+        assert data["eager"] == {
+            "pydantic": False,
+            "starlette": False,
+            "praisonaiui.schema.models": False,
+            "praisonaiui.server": False,
+        }, f"Unexpected eager imports: {data['eager']}"
+        assert data["cfg"] == "Config"
+        assert data["has_dir"] is True
+
+        # PEP 561 py.typed marker must ship inside the package directory.
+        assert (Path(aiui.__file__).resolve().parent / "py.typed").is_file()
+
+    def test_all_exports_resolve(self):
+        """Every name listed in praisonaiui.__all__ resolves cleanly via lazy __getattr__."""
+        for name in aiui.__all__:
+            assert hasattr(aiui, name), f"{name!r} in __all__ did not resolve"
 
 
 class TestRoundTripSerialization:
