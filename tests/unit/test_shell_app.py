@@ -393,3 +393,43 @@ def test_create_shell_app_ws_ticket_and_authenticated_plugin_websocket(
         with auth_client.websocket_connect(f"/api/plugins/live_demo/ws/echo?ticket={ticket}"):
             pass
 
+
+def test_create_shell_app_marks_unmounted_builtin_routes_in_manifest_and_boot_html(tmp_path: Path):
+    """Shell-only apps list unmounted/disabled built-ins in manifest.builtins (no 404 SSE/REST noise)."""
+    import json
+
+    plugin = _make_plugin(tmp_path)
+    app = create_shell_app(
+        plugins=[plugin],
+        config={"extensions": {"disabled": ["builtin.approvals"]}},
+    )
+    client = TestClient(app)
+
+    # 1. GET /api/shell/manifest
+    manifest = client.get("/api/shell/manifest").json()
+    assert "builtin.approvals" in manifest["builtins"]["disabled"]
+    assert "builtin.notifications" in manifest["builtins"]["unmounted"]
+    # Third-party plugins stay cleanly separated in manifest["plugins"].
+    assert [p["name"] for p in manifest["plugins"]] == ["ceo_demo"]
+
+    # 2. Inline <script id="aiui-boot"> in rendered shell HTML
+    html = client.get("/focus").text
+    m = re.search(r'<script id="aiui-boot" type="application/json">(.*?)</script>', html, re.S)
+    assert m is not None
+    boot = json.loads(m.group(1))
+    assert "builtin.approvals" in boot["builtins"]["disabled"]
+    assert "builtin.notifications" in boot["builtins"]["unmounted"]
+
+    # 3. Explicitly mounting /api/notifications removes it from unmounted
+    async def custom_notifs(_request: Request) -> JSONResponse:
+        return JSONResponse({"notifications": []})
+
+    app_with_notifs = create_shell_app(
+        plugins=[plugin],
+        routes=[Route("/api/notifications", custom_notifs, methods=["GET"])],
+    )
+    c2 = TestClient(app_with_notifs)
+    m2 = c2.get("/api/shell/manifest").json()
+    assert "builtin.notifications" not in m2["builtins"].get("unmounted", [])
+    assert "builtin.approvals" in m2["builtins"].get("unmounted", [])
+

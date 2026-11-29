@@ -216,3 +216,39 @@ test('"Chat + Canvas" (chat-canvas) is the React chat in the app shell, never it
   assert.ok(getPage('chat-canvas'), 'builtin.chat registered the React chat under chat-canvas')
   assert.equal(getCommands().find((c) => c.id === 'chat.new'), undefined, '"New chat" comes with the chat page only')
 })
+
+test('always-on built-ins respect disabled status in manifest.builtins (R2)', () => {
+  resetBuiltinsForTests()
+  resetServicesForTests()
+  const m: ShellManifest = {
+    ...manifest([page('overview')]),
+    builtins: {
+      disabled: ['builtin.approvals', 'builtin.notifications'],
+    },
+  }
+  const active = activateBuiltins(m)
+  assert.ok(!active.includes('builtin.approvals'), 'disabled builtin.approvals must not activate')
+  assert.ok(!active.includes('builtin.notifications'), 'disabled builtin.notifications must not activate')
+  assert.ok(active.includes('builtin.layouts'), 'unrelated always-on built-ins still activate')
+  resetBuiltinsForTests()
+})
+
+test('builtin.approvals skips feed registration when listed in manifest.builtins.unmounted', () => {
+  resetBuiltinsForTests()
+  const provided: string[] = []
+  const approvals = BUILTIN_PLUGINS.filter((b) => b.name === 'builtin.approvals')
+  const sdk = {
+    ...sdkApi,
+    provideLayoutData: (name: string) => {
+      provided.push(name)
+      return () => {}
+    },
+  } as typeof sdkApi
+  const m: ShellManifest = {
+    ...manifest([]),
+    builtins: { unmounted: ['builtin.approvals'] },
+  }
+  assert.deepEqual(activateBuiltins(m, sdk, approvals), ['builtin.approvals'])
+  assert.deepEqual(provided, [], 'must not provide server approvals feed when routes are not mounted')
+  resetBuiltinsForTests()
+})

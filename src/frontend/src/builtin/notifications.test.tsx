@@ -134,3 +134,31 @@ test('notificationsBuiltin registers header:actions slot and command palette ent
   assert.ok(ids.includes('notifications.open'))
   assert.ok(ids.includes('notifications.markAllRead'))
 })
+
+test('notificationsBuiltin keeps client bell active but skips server fetch when unmounted', async () => {
+  const fetched: string[] = []
+  const sdk = {
+    ...sdkApi,
+    async fetchJson<T>(url: string): Promise<T> {
+      fetched.push(url)
+      return {} as T
+    },
+  } as typeof sdkApi
+  const manifest: ShellManifest = {
+    sdk: 1,
+    version: '0.0.0',
+    style: 'app',
+    site: {},
+    layout: {},
+    pages: [],
+    blocks: [],
+    toolRenderers: [],
+    plugins: [],
+    builtins: { unmounted: ['builtin.notifications'] },
+    legacy: { customJs: null, viewsBase: '/plugins/views/' },
+  }
+  notificationsBuiltin.activate(sdk, { manifest, pageIds: [] })
+  await new Promise((r) => setTimeout(r, 20))
+  assert.ok(getSlot('header:actions'), 'client-side bell still registers for sdk.notifications.push')
+  assert.deepEqual(fetched, [], 'must not fetch /api/notifications when unmounted')
+})

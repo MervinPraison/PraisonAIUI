@@ -1537,7 +1537,44 @@ def _page_records(
     return ps.merge_pages(records, log_shadows=log_shadows)
 
 
-def _build_shell_manifest(*, restricted: bool = True, include_errors: bool = True) -> dict[str, Any]:
+def _builtin_manifest_state(
+    reg: Any, scope: Optional[dict[str, Any]]
+) -> Optional[dict[str, list[str]]]:
+    """Return disabled built-ins and (for shell-only hosts) built-ins with unmounted routes."""
+    records = reg.builtin_records()
+    disabled = sorted(rec.name for rec in records if rec.status != "ok")
+
+    unmounted: list[str] = []
+    if scope:
+        app = scope.get("app")
+        state = getattr(app, "state", None)
+        if getattr(state, "aiui_shell_only", False):
+            mounted_paths: frozenset[str] = getattr(state, "aiui_mounted_paths", frozenset())
+            for rec in records:
+                if rec.status != "ok":
+                    continue
+                if not getattr(rec.plugin, "feature_refs", ()):
+                    continue
+                short = rec.name.removeprefix("builtin.")
+                prefix = f"/api/{short}"
+                if not any(p == prefix or p.startswith(f"{prefix}/") for p in mounted_paths):
+                    unmounted.append(rec.name)
+            unmounted.sort()
+
+    out: dict[str, list[str]] = {}
+    if disabled:
+        out["disabled"] = disabled
+    if unmounted:
+        out["unmounted"] = unmounted
+    return out or None
+
+
+def _build_shell_manifest(
+    *,
+    restricted: bool = True,
+    include_errors: bool = True,
+    scope: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
     """Everything the React shell needs to draw nav and lazy-load page modules.
 
     Mirrors ``ShellManifest`` in src/frontend/src/sdk/manifest.ts.
@@ -1562,7 +1599,8 @@ def _build_shell_manifest(*, restricted: bool = True, include_errors: bool = Tru
     if shown:
         groups["shown"] = shown
     site_section = _get_site_section()
-    return {
+    builtins_state = _builtin_manifest_state(reg, scope)
+    manifest_out: dict[str, Any] = {
         "sdk": SDK_API_VERSION,
         "version": _shell_version(),
         "style": _effective_style,
@@ -1590,6 +1628,9 @@ def _build_shell_manifest(*, restricted: bool = True, include_errors: bool = Tru
             "viewsBase": "/plugins/views/",
         },
     }
+    if builtins_state:
+        manifest_out["builtins"] = builtins_state
+    return manifest_out
 
 
 def _shell_site_theme() -> dict[str, Any]:
@@ -1654,7 +1695,9 @@ def _shell_head(cache_bust: int, request: Optional[Request]) -> str:
     else:
         try:
             manifest = _build_shell_manifest(
-                restricted=_plugin_js_restricted(scope), include_errors=False
+                restricted=_plugin_js_restricted(scope),
+                include_errors=False,
+                scope=scope,
             )
             boot = manifest
         except Exception as exc:  # noqa: BLE001 - never break the page
@@ -1752,7 +1795,12 @@ def _shell_theme_tag() -> str:
 async def api_shell_manifest(request: Request) -> JSONResponse:
     return gzip_body(
         request.scope,
-        JSONResponse(_build_shell_manifest(restricted=_plugin_js_restricted(request.scope))),
+        JSONResponse(
+            _build_shell_manifest(
+                restricted=_plugin_js_restricted(request.scope),
+                scope=request.scope,
+            )
+        ),
     )
 
 

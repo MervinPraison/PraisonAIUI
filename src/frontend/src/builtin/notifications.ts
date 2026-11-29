@@ -45,7 +45,7 @@ export const notificationsBuiltin: BuiltinPlugin = {
   name: 'builtin.notifications',
   pages: [],
   always: true,
-  activate(sdk) {
+  activate(sdk, { manifest }) {
     sdk.registerSlot('header:actions', NotificationBellSlot, {
       id: 'builtin.notifications',
       order: 90,
@@ -67,8 +67,10 @@ export const notificationsBuiltin: BuiltinPlugin = {
       },
     })
 
-    // Load REST + SSE sync chunk asynchronously so boot stays lean (R10).
-    if (typeof window !== 'undefined' && 'location' in window) {
+    // Load REST + SSE sync chunk asynchronously so boot stays lean (R10),
+    // skipping server sync when a shell-only host omitted /api/notifications.
+    const unmounted = manifest.builtins?.unmounted?.includes('builtin.notifications') ?? false
+    if (!unmounted && typeof window !== 'undefined' && 'location' in window) {
       void import('./notificationServerSource')
         .then(({ createServerNotificationSource }) => {
           sdk.notifications.registerSource(SERVER_SOURCE_ID, createServerNotificationSource(sdk))
