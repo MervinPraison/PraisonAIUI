@@ -5134,6 +5134,60 @@ def plugins_doctor(
         raise typer.Exit(code=1)
 
 
+@plugins_app.command("types")
+def plugins_types(
+    out: Optional[Path] = typer.Option(
+        None,
+        "--out",
+        "-o",
+        help="Destination file or directory (default: ./aiui-sdk.d.ts)",
+    ),
+    stdout: bool = typer.Option(
+        False, "--stdout", help="Print aiui-sdk.d.ts to stdout instead of writing a file"
+    ),
+    force: bool = typer.Option(
+        False, "--force", "-f", help="Overwrite an existing file with different contents"
+    ),
+) -> None:
+    """Export the installed wheel's @aiui/sdk TypeScript declarations (aiui-sdk.d.ts)."""
+    from praisonaiui.plugin_scaffold import export_sdk_types, read_sdk_types
+
+    try:
+        if stdout:
+            typer.echo(read_sdk_types(), nl=False)
+            return
+        written = export_sdk_types(out or Path("aiui-sdk.d.ts"), force=force)
+    except Exception as exc:
+        console.print(f"[red]✗[/red] {exc}")
+        raise typer.Exit(code=1)
+    console.print(f"[green]✓[/green] Wrote {written}")
+
+
+@plugins_app.command("init")
+def plugins_init(
+    name: str = typer.Argument(..., help="Plugin entry-point slug (e.g. 'my-dashboard')"),
+    directory: Optional[Path] = typer.Option(
+        None, "--dir", "-d", help="Parent directory where the plugin folder is created"
+    ),
+    title: Optional[str] = typer.Option(
+        None, "--title", "-t", help="Human-readable plugin title (default: derived from name)"
+    ),
+    force: bool = typer.Option(
+        False, "--force", "-f", help="Overwrite files if the target directory is non-empty"
+    ),
+) -> None:
+    """Scaffold a typed, tested PraisonAIUI plugin package."""
+    from praisonaiui.plugin_scaffold import scaffold_plugin
+
+    try:
+        root, created = scaffold_plugin(name, directory=directory, title=title, force=force)
+    except Exception as exc:
+        console.print(f"[red]✗[/red] {exc}")
+        raise typer.Exit(code=1)
+    console.print(f"[green]✓[/green] Created plugin package in [bold]{root}[/bold] ({len(created)} files)")
+    console.print(f'  cd {root} && pip install -e ".[dev]" && pytest')
+
+
 # ---------------------------------------------------------------------------
 # Test runner — ``aiui test chat|memory|sessions|endpoints|all``
 # ---------------------------------------------------------------------------
