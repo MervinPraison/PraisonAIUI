@@ -87,6 +87,12 @@ def test_scaffold_plugin_cli_and_generated_pytest_passes(tmp_path: Path):
     assert (root / "tests" / "test_aiui_pulse_ops.py").is_file()
     assert (root / "README.md").is_file()
 
+    # The page module matches the real SDK contracts: ActionButton reads a
+    # string `action`, and notify() takes (message, options).
+    index_js = (root / "aiui_pulse_ops" / "static" / "index.js").read_text(encoding="utf-8")
+    assert "action: 'refresh'" in index_js
+    assert "notify('Pulse Ops', {" in index_js
+
     jsconfig = json.loads((root / "jsconfig.json").read_text(encoding="utf-8"))
     assert "types/**/*.d.ts" in jsconfig["include"]
 

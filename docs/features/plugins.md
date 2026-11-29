@@ -807,6 +807,8 @@ suite sets it).
 |---|---|
 | `aiui plugins list [--json] [--config aiui.yaml]` | The built-in records (`builtin.<name>`: status `ok` or `disabled`, whether the host requires part of it, its pages), then installed plugins with version, status (`ok`, `error`, `disabled`, `incompatible`, `disabled-by-default`) and load error. `--json` puts the built-ins under `builtins` |
 | `aiui plugins doctor [--config aiui.yaml] [--no-builtin]` | Loads each plugin and checks SDK version, `static_dir()`, every module file and its `sha384` (pages, blocks, tool renderers, layouts), page kinds, every `settings()`, `nav_groups()`, `themes()` and `layouts()` entry, routes, CLI name clashes and page ids shadowed by built-in pages or other plugins. A page shadowed by a built-in names the `builtin.<name>` to add to `extensions.disabled`; a `builtin.` name that matches no record is a warning. Exits 1 on any failure |
+| `aiui plugins init <name> [--dir PATH] [--title TEXT] [--force]` | Scaffolds `aiui-<name>/`: `pyproject.toml` with the `praisonaiui.plugins` entry point, a plugin with `pages()`, `routes()` and `lifespan()`, a zero-build React page using `<BlockTree>` and `useLiveData`, `types/aiui-sdk.d.ts` + `jsconfig.json`, and a passing `pytest` contract test. Refuses a non-empty folder without `--force` |
+| `aiui plugins types [--out PATH] [--stdout] [--force]` | Writes the installed wheel's `@aiui/sdk` declarations (`aiui-sdk.d.ts`); refuses to overwrite a changed file without `--force` |
 | `aiui <plugin> …`, `aiui plugins <plugin> …` | The plugin's own commands |
 
 `aiui --help` and built-in commands never import plugins; discovery runs only

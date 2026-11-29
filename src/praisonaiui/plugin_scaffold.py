@@ -54,9 +54,8 @@ def read_sdk_types() -> str:
 def export_sdk_types(dest: Path, *, force: bool = False) -> Path:
     """Write the bundled ``aiui-sdk.d.ts`` to ``dest`` (file or directory).
 
-    If ``dest`` is an existing directory (or has no ``.ts`` suffix and ends with
-    a path separator), writes ``dest / "aiui-sdk.d.ts"``. Refuses to overwrite
-    a different existing file unless ``force=True``.
+    If ``dest`` is an existing directory, writes ``dest / "aiui-sdk.d.ts"``.
+    Refuses to overwrite a different existing file unless ``force=True``.
     """
     target = dest / "aiui-sdk.d.ts" if dest.is_dir() else dest
     content = read_sdk_types()
@@ -233,7 +232,7 @@ export default function PluginPage({{ page }}) {{
   const handleAction = async (req) => {{
     if (req.body?.action === 'refresh') {{
       await refresh()
-      notify({{ title: '{ident.title}', description: 'Refreshed live plugin status.' }})
+      notify('{ident.title}', {{ type: 'success', description: 'Refreshed live plugin status.' }})
     }}
   }}
 
@@ -245,7 +244,7 @@ export default function PluginPage({{ page }}) {{
           ...(data?.blocks ?? []),
           {{
             type: 'button_group',
-            buttons: [{{ label: 'Refresh status', action: {{ action: 'refresh' }} }}],
+            buttons: [{{ label: 'Refresh status', action: 'refresh' }}],
           }},
         ]
 

@@ -258,6 +258,8 @@ opens it.
 ```bash
 aiui plugins list [--json] [--config FILE]       # installed UI plugins, version, status, load error
 aiui plugins doctor [--config FILE] [--no-builtin]
+aiui plugins init <name> [--dir PATH] [--title TEXT] [--force]  # scaffold a typed, tested plugin package
+aiui plugins types [--out PATH] [--stdout] [--force]             # export @aiui/sdk aiui-sdk.d.ts
 ```
 
 `--config` applies the `extensions:` policy from that YAML. `doctor` checks the
