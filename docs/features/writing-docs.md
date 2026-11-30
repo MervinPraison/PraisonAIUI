@@ -1135,7 +1135,7 @@ header, sidebar or search, or cover them, so there is no `fixed`, `absolute`,
 
 ## Diagrams and math
 
-A `mermaid` fence draws a diagram (loaded only on pages that have one). Standard `flowchart` / `graph` (`LR`, `TB`, `TD`, including `subgraph` groups and bidirectional `<-->` arrows) and `sequenceDiagram` blocks (including `Note over / left of / right of`) automatically upgrade in docs to the lightweight interactive animated viewer powered by [`aidiagram-js`](https://github.com/MervinPraison/praisonai-diagram) (with **Play/Pause** walkthrough, travelling flow pulses, click-to-inspect, drag-pan, SVG/PNG export, and a **Classic** toggle). Add `%% diagram: off` (or `%% visual: off`) on the first line to force classic Mermaid.js, and unsupported Mermaid syntax (`quadrantChart`, `erDiagram`, `gantt`, `alt`/`loop`/`rect`, `RL`/`BT`, etc.) falls back automatically without altering your source. `$$ … $$` typesets math.
+A `mermaid` fence draws a diagram (loaded only on pages that have one). All **24 official Mermaid diagram types** (`flowchart`/`graph` in `LR`/`RL`/`TB`/`TD`/`BT` with recursive nested & transparent `subgraph`s, per-subgraph `direction`, paired bowed edges, nested outer `TB` skip-lanes, v11 `@{}` shapes, HTML/`#`-entities, Markdown strings, `fa:` prefixes, and YAML frontmatter; `sequenceDiagram` with `Note` and `alt`/`opt`/`loop`/`par`/`critical`/`break`/`rect`/`box` frames; `classDiagram`, `erDiagram`, `stateDiagram-v2`, `gantt`, `pie`, `xychart-beta`, `quadrantChart`, `radar-beta`, `treemap-beta`, `sankey-beta`, `venn-beta`, `mindmap`, `timeline`, `gitGraph`, `journey`, `kanban`, `packet-beta`, `block-beta`, `architecture-beta`, `C4*`, `requirementDiagram`, and `zenuml`) automatically upgrade in docs to the lightweight interactive animated viewer powered by [`aidiagram-js`](https://github.com/MervinPraison/PraisonAI-Diagram) (with **Play/Pause** walkthrough, travelling flow pulses, click-to-inspect, drag-pan, SVG/PNG export, and a **Classic** toggle). Add `%% diagram: off` (or `%% visual: off`) on the first line to force classic Mermaid.js, and unsupported/truncated syntax (e.g. `o--o`/`x--x` or unclosed fences) fails closed without altering your source. `$$ … $$` typesets math.
 
 ````markdown
 ```mermaid
@@ -1151,7 +1151,7 @@ flowchart LR
 
 ### Interactive animated diagrams (`diagram` / `visual`)
 
-For editorial, animated and interactive architecture diagrams in both docs and chat, use a `diagram` fence (or legacy aliases `visual` / `praisonai-visual`) with the `aidiagram` YAML/JSON spec. Supported layouts: `flow`, `fan`, `loop`, `stack`, `timeline`, `map`, `graph`, and `sequence`. Readers can click any node to inspect its description, code snippet or link, step through with **Play** or `←`/`→`, zoom, expand fullscreen, or download a standalone animated SVG.
+For editorial, animated and interactive architecture diagrams in both docs and chat, use a `diagram` fence (or legacy aliases `visual` / `praisonai-visual`) with the `aidiagram` YAML/JSON spec. Supported built-in layouts (24): `flow`, `fan`, `loop`, `stack`, `timeline`, `map`, `graph`, `sequence`, `pie`, `xychart`, `gantt`, `quadrant`, `radar`, `treemap`, `sankey`, `venn`, `class`, `er`, `mindmap`, `gitgraph`, `journey`, `kanban`, `packet`, and `block`. Readers can click any node to inspect its description, code snippet or link, step through with **Play** or `←`/`→`, zoom, expand fullscreen, or download a standalone animated SVG.
 
 ````markdown
 ```visual

@@ -1,7 +1,7 @@
 /**
  * Lazy interactive animated diagram viewer for ```diagram / ```visual / ```praisonai-visual
  * and supported ```mermaid fences.
- * Consumes the shared `aidiagram` package (parser, Mermaid importer, 8 layouts, SVG export).
+ * Consumes the shared `aidiagram` package (parser, Mermaid importer, 24 built-in layouts, SVG export).
  * Pure React JSX SVG (zero dangerouslySetInnerHTML, R9), inline 14px SVG glyphs (DESIGN.md).
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type JSX, type KeyboardEvent, type ReactNode } from 'react'
