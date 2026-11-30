@@ -406,6 +406,21 @@ A server reached directly on a public IP address is not checked.
 - **Public exposure**: Always set `AUTH_ENFORCE=true` and use HTTPS
 - **Load balancers**: Health check path is `/health/live` (fast, exempt from auth)
 
+## Serving a built site from your own ASGI app
+
+`aiui serve` runs `praisonaiui.create_site_app(output, cors_origins=None)` on
+the folder `aiui build` wrote. Call it yourself to mount the same app in
+another ASGI server. It serves canonical URLs, the `--base-path`, redirects,
+`Accept: text/markdown` twins, cache headers, the build's `_headers` and
+`content.docs.auth` sign-in exactly as `aiui serve` does. Feedback, telemetry,
+MCP and Ask AI follow the build's `content.docs.*` settings.
+
+```python
+import praisonaiui as aiui
+
+app = aiui.create_site_app("site")  # e.g. uvicorn.run(app)
+```
+
 ## Managed Hosting
 
 ### Required Endpoints

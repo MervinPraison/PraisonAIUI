@@ -5,11 +5,8 @@ Use :func:`create_site_app` to serve a compiled PraisonAIUI output directory
 redirects, ``Accept: text/markdown`` twin responses, cache headers, and
 password-protected docs enforcement as ``aiui serve``.
 
-Pass ``mode="static"`` to disable optional live site services (feedback votes,
-telemetry, MCP server, Ask AI assistant) while keeping all static delivery
-semantics and ``content.docs.auth`` enforcement intact. Pass an explicit
-``allow_frame_origin`` (e.g. ``"http://127.0.0.1:8000"``) to allow a CMS or
-staging shell on that origin to frame delivered pages safely.
+Live docs services (feedback votes, telemetry, MCP, Ask AI) follow the build's
+``content.docs.*`` settings, exactly as under ``aiui serve``.
 """
 
 from __future__ import annotations
@@ -18,10 +15,7 @@ import json
 import re
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Literal, Optional
-from urllib.parse import urlsplit
-
-SiteMode = Literal["full", "static"]
+from typing import Any, Optional
 
 _BASE_META_RE = re.compile(r'<meta name="aiui-base" content="(/[^"]*)"')
 
@@ -73,93 +67,17 @@ def _built_redirects(root: Path) -> list[dict[str, Any]]:
     return [r for r in rules or [] if isinstance(r, dict) and "source" in r and "destination" in r]
 
 
-def _validate_frame_origin(raw: str) -> str:
-    """Validate an explicit ``http(s)://host[:port]`` framing origin (rejects ``*`` / injection)."""
-    cleaned = raw.strip()
-    if not cleaned or cleaned == "*" or any(ch in cleaned for ch in " \t\r\n;,"):
-        raise ValueError(
-            f"Invalid allow_frame_origin {raw!r}: expected an explicit http(s)://host[:port] origin"
-        )
-    parts = urlsplit(cleaned)
-    if (
-        parts.scheme not in ("http", "https")
-        or not parts.netloc
-        or parts.username
-        or parts.password
-        or parts.path not in ("", "/")
-        or parts.query
-        or parts.fragment
-    ):
-        raise ValueError(
-            f"Invalid allow_frame_origin {raw!r}: expected an explicit http(s)://host[:port] origin"
-        )
-    return f"{parts.scheme}://{parts.netloc}"
-
-
-def _patch_frame_csp(csp_value: str, origin: str) -> str:
-    """Replace or append ``frame-ancestors 'self' <origin>`` inside a CSP header."""
-    directives = [d.strip() for d in csp_value.split(";") if d.strip()]
-    updated: list[str] = []
-    replaced = False
-    for directive in directives:
-        if directive.lower().startswith("frame-ancestors"):
-            updated.append(f"frame-ancestors 'self' {origin}")
-            replaced = True
-        else:
-            updated.append(directive)
-    if not replaced:
-        updated.append(f"frame-ancestors 'self' {origin}")
-    return "; ".join(updated)
-
-
-def _apply_frame_origin(
-    headers: list[tuple[bytes, bytes]], origin: str
-) -> list[tuple[bytes, bytes]]:
-    """Adjust build ``_headers`` so ``origin`` may frame delivered pages without weakening other rules."""
-    out: list[tuple[bytes, bytes]] = []
-    saw_csp = False
-    for name, value in headers:
-        low = name.lower()
-        if low == b"x-frame-options":
-            # X-Frame-Options cannot authorize a cross-origin ancestor; CSP frame-ancestors governs.
-            continue
-        if low == b"content-security-policy":
-            saw_csp = True
-            patched = _patch_frame_csp(value.decode("latin-1"), origin).encode("latin-1")
-            out.append((name, patched))
-            continue
-        out.append((name, value))
-    if not saw_csp:
-        out.append((b"content-security-policy", f"frame-ancestors 'self' {origin}".encode("latin-1")))
-    return out
-
-
 def create_site_app(
     output: Path | str,
     *,
-    mode: SiteMode = "full",
     cors_origins: Optional[Sequence[str]] = None,
-    allow_frame_origin: Optional[str] = None,
 ):
     """Build an ASGI app serving a compiled PraisonAIUI site directory.
 
     Args:
         output: Path to the compiled site directory produced by ``aiui build``.
-        mode: ``"full"`` (default, used by ``aiui serve``) enables optional live
-            site services (feedback votes, telemetry, MCP server, Ask AI) when
-            configured by the build. ``"static"`` disables all optional live
-            services while preserving canonical URLs, base paths, redirects,
-            ``Accept: text/markdown``, build CSP headers, and ``content.docs.auth``
-            password enforcement.
         cors_origins: Optional CORS ``allow_origins`` list for ``GET`` requests.
-        allow_frame_origin: Optional explicit ``http(s)://host[:port]`` origin
-            allowed to frame delivered pages (updates ``frame-ancestors`` and
-            drops ``X-Frame-Options``). Wildcards (``"*"``) are rejected.
     """
-    if mode not in ("full", "static"):
-        raise ValueError(f"Unsupported mode {mode!r}; expected 'full' or 'static'")
-
-    frame_origin = _validate_frame_origin(allow_frame_origin) if allow_frame_origin is not None else None
     cors_list = list(cors_origins) if cors_origins else None
 
     from starlette.applications import Starlette
@@ -204,33 +122,31 @@ def create_site_app(
         return md if md and _is_safe_path(md, root) and md.is_file() else None
 
     redirects = _built_redirects(root)
-    feedback = mcp = assistant = telemetry = None
-    if mode == "full":
-        from praisonaiui.docs_assistant import DocsAssistant
-        from praisonaiui.docs_feedback import DocsFeedback
-        from praisonaiui.docs_mcp import DocsMcp
-        from praisonaiui.docs_telemetry import DocsTelemetry
+    from praisonaiui.docs_assistant import DocsAssistant
+    from praisonaiui.docs_feedback import DocsFeedback
+    from praisonaiui.docs_mcp import DocsMcp
+    from praisonaiui.docs_telemetry import DocsTelemetry
 
-        feedback = DocsFeedback.for_site(root, cors_list)
-        mcp = DocsMcp.for_site(root, base, cors_list, feedback)
-        assistant = DocsAssistant.for_site(root, base, cors_list)
-        # One handler serves ui-config.json with what only a live server adds:
-        # the MCP server, Ask AI and where votes go (a static host has none).
-        telemetry = DocsTelemetry.for_site(root, cors_list)  # only with content.docs.telemetry: true
-        votes = {"docsFeedback": feedback.config_entry(base)} if feedback and feedback.local else {}
-        if telemetry:
-            votes["docsTelemetry"] = telemetry.config_entry(base)
-        if mcp:
-            mcp.extra_config.update(votes)
-            if assistant:
-                mcp.extra_config["assistant"] = assistant.config_entry()
-                assistant.patch_config = False
-        elif assistant:
-            assistant.extra_config.update(votes)
-        elif telemetry:
-            telemetry.base, telemetry.patch_config, telemetry.extra_config = base, True, votes
-        elif votes:
-            feedback.base, feedback.patch_config = base, True
+    feedback = DocsFeedback.for_site(root, cors_list)
+    mcp = DocsMcp.for_site(root, base, cors_list, feedback)
+    assistant = DocsAssistant.for_site(root, base, cors_list)
+    # One handler serves ui-config.json with what only a live server adds:
+    # the MCP server, Ask AI and where votes go (a static host has none).
+    telemetry = DocsTelemetry.for_site(root, cors_list)  # only with content.docs.telemetry: true
+    votes = {"docsFeedback": feedback.config_entry(base)} if feedback and feedback.local else {}
+    if telemetry:
+        votes["docsTelemetry"] = telemetry.config_entry(base)
+    if mcp:
+        mcp.extra_config.update(votes)
+        if assistant:
+            mcp.extra_config["assistant"] = assistant.config_entry()
+            assistant.patch_config = False
+    elif assistant:
+        assistant.extra_config.update(votes)
+    elif telemetry:
+        telemetry.base, telemetry.patch_config, telemetry.extra_config = base, True, votes
+    elif votes:
+        feedback.base, feedback.patch_config = base, True
 
     def has_file(rel: str) -> bool:
         names = [rel, f"{rel}.html", f"{rel}/index.html"] if rel else ["index.html"]
@@ -315,7 +231,7 @@ def create_site_app(
         )
     app: Any = Starlette(routes=routes, middleware=middleware)
 
-    # Always enforce password-protected docs, including in mode="static" previews.
+    # content.docs.auth: sign-in and open pages.
     from praisonaiui.docs_auth import DocsAuth
 
     auth = DocsAuth.for_site(root, base)
@@ -324,9 +240,7 @@ def create_site_app(
 
     from praisonaiui.compiler.csp import site_headers
 
-    extra = list(site_headers(root))
-    if frame_origin is not None:
-        extra = _apply_frame_origin(extra, frame_origin)
+    extra = site_headers(root)  # the build's _headers (its Content-Security-Policy), as on the host
     if not extra:
         return app
 
@@ -334,8 +248,6 @@ def create_site_app(
         async def send_with(message):
             if message["type"] == "http.response.start":
                 incoming = list(message.get("headers", []))
-                if frame_origin is not None:
-                    incoming = [h for h in incoming if h[0].lower() != b"x-frame-options"]
                 have = {k.lower() for k, _ in incoming}
                 merged = [*incoming, *(h for h in extra if h[0].lower() not in have)]
                 message = dict(message, headers=merged)
@@ -346,4 +258,4 @@ def create_site_app(
     return with_headers
 
 
-__all__ = ["SiteMode", "create_site_app"]
+__all__ = ["create_site_app"]

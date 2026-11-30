@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
 from starlette.testclient import TestClient
 
 import praisonaiui as aiui
@@ -87,7 +86,7 @@ def test_create_site_app_matches_cli_serve_for_canonical_redirects_assets_and_ma
     out = _build_compiled_fixture(tmp_path)
 
     cli_client = TestClient(_static_site_app(out))
-    pub_client = TestClient(aiui.create_site_app(out, mode="full"))
+    pub_client = TestClient(aiui.create_site_app(out))
 
     for client in (cli_client, pub_client):
         # Canonical extensionless page served directly (200, no 307).
@@ -115,9 +114,9 @@ def test_create_site_app_matches_cli_serve_for_canonical_redirects_assets_and_ma
         assert r.headers["x-frame-options"] == "DENY"
 
 
-def test_create_site_app_static_mode_disables_optional_services_and_supports_base_path(tmp_path: Path):
-    out = _build_compiled_fixture(tmp_path, base_path="/preview", with_telemetry=True)
-    client = TestClient(create_site_app(out, mode="static"))
+def test_create_site_app_serves_under_built_base_path(tmp_path: Path):
+    out = _build_compiled_fixture(tmp_path, base_path="/preview")
+    client = TestClient(create_site_app(out))
 
     # Root redirects to base path; outside base path is 404.
     assert client.get("/", follow_redirects=False).headers["location"] == "/preview/"
@@ -128,39 +127,14 @@ def test_create_site_app_static_mode_disables_optional_services_and_supports_bas
     md = client.get("/preview/docs/guide", headers={"Accept": "text/markdown"})
     assert md.status_code == 200 and "# Guide Markdown" in md.text
 
-    # Optional live services (feedback, telemetry, MCP, assistant) stay off in mode="static".
-    assert client.post("/preview/api/docs/feedback", json={"path": "/docs/guide", "helpful": True}).status_code in (404, 405)
-    assert client.post("/preview/api/docs/telemetry", json={"path": "/docs/guide"}).status_code in (404, 405)
-    assert client.post("/preview/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"}).status_code in (404, 405)
-    # Static ui-config.json is never mutated with live MCP/assistant/telemetry server URLs.
-    cfg = client.get("/preview/ui-config.json").json()
-    assert "assistant" not in cfg
 
-
-def test_create_site_app_allow_frame_origin_and_auth_enforcement(tmp_path: Path):
+def test_create_site_app_enforces_docs_auth(tmp_path: Path):
     out = _build_compiled_fixture(tmp_path, with_auth=True)
+    client = TestClient(create_site_app(out))
 
-    # Reject unsafe/wildcard framing origins.
-    for bad in ("*", "", "javascript:alert(1)", "http://127.0.0.1:8000/path", "http://a:b@127.0.0.1:8000", "http://ok; script-src *"):
-        with pytest.raises(ValueError):
-            create_site_app(out, mode="static", allow_frame_origin=bad)
-
-    with pytest.raises(ValueError):
-        create_site_app(out, mode="invalid")  # type: ignore[arg-type]
-
-    client = TestClient(
-        create_site_app(out, mode="static", allow_frame_origin="http://127.0.0.1:8000")
-    )
-
-    # Closed page stays protected by DocsAuth even in static preview mode!
     closed = client.get("/docs/guide", follow_redirects=False)
     assert closed.status_code in (302, 303, 307, 401)
     assert "Guide HTML" not in closed.text
 
-    # Open page carries updated CSP frame-ancestors and no X-Frame-Options conflict.
     opened = client.get("/docs/open", follow_redirects=False)
-    assert opened.status_code == 200
-    csp = opened.headers["content-security-policy"]
-    assert "frame-ancestors 'self' http://127.0.0.1:8000" in csp
-    assert "default-src 'self'" in csp
-    assert "x-frame-options" not in opened.headers
+    assert opened.status_code == 200 and "Open Page" in opened.text

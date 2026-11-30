@@ -766,24 +766,19 @@ def build(
         raise typer.Exit(code=3)
 
 
-from praisonaiui.site_app import (  # noqa: E402
+# Re-exported for callers of the old private names (R7).
+from praisonaiui.site_app import (  # noqa: E402,F401
     _built_base_path,
+    _built_redirects,
+    _is_safe_path,
+    _under_base,
     create_site_app,
-)
-from praisonaiui.site_app import (
-    _built_redirects as _built_redirects,
-)
-from praisonaiui.site_app import (
-    _is_safe_path as _is_safe_path,
-)
-from praisonaiui.site_app import (
-    _under_base as _under_base,
 )
 
 
 def _static_site_app(output: Path, cors_origins: Optional[list[str]] = None):
     """Backward-compatible wrapper around :func:`praisonaiui.site_app.create_site_app`."""
-    return create_site_app(output, mode="full", cors_origins=cors_origins)
+    return create_site_app(output, cors_origins=cors_origins)
 
 
 @app.command()
