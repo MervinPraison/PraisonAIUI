@@ -1,5 +1,13 @@
 /* Scoped ProseMirror styles for `rich_text_input` (lazy chunk only; 0 B in index.css). */
 
+.aiui-rich-media-field {
+  min-width: 9rem;
+}
+
+.aiui-rich-host[data-loading='true'] {
+  min-height: 10rem;
+}
+
 .aiui-rich-host .ProseMirror {
   min-height: var(--aiui-rich-min-height, 12rem);
   padding: 0.75rem 0.875rem;

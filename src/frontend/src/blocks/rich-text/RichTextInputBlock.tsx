@@ -358,7 +358,7 @@ export function RichTextInputBlock({ node }: CoreBlockProps): JSX.Element {
             aria-label={mediaMode === 'image' ? 'Insert image' : 'Edit link'}
             className="flex min-w-0 flex-wrap items-end gap-2 border-b border-border bg-muted/20 px-3 py-2"
           >
-            <label className="flex min-w-[10rem] flex-1 flex-col gap-1 text-xs font-medium text-foreground">
+            <label className="aiui-rich-media-field flex flex-1 flex-col gap-1 text-xs font-medium text-foreground">
               {mediaMode === 'image' ? 'Image URL' : 'Link URL'}
               <Input
                 type="text"
@@ -371,7 +371,7 @@ export function RichTextInputBlock({ node }: CoreBlockProps): JSX.Element {
                 className="h-8 text-xs"
               />
             </label>
-            <label className="flex min-w-[8rem] flex-1 flex-col gap-1 text-xs font-medium text-foreground">
+            <label className="aiui-rich-media-field flex flex-1 flex-col gap-1 text-xs font-medium text-foreground">
               {mediaMode === 'image' ? 'Alternative text' : 'Link text'}
               <Input
                 type="text"
@@ -433,12 +433,13 @@ export function RichTextInputBlock({ node }: CoreBlockProps): JSX.Element {
         <div
           ref={hostRef}
           style={hostStyle}
+          data-loading={!ready ? 'true' : undefined}
           tabIndex={ready || disabled ? undefined : 0}
           role={ready ? undefined : 'textbox'}
           aria-label={ready ? undefined : ariaLabel}
           aria-multiline={ready ? undefined : 'true'}
           aria-busy={!ready && !loadError ? 'true' : undefined}
-          className={cn('aiui-rich-host min-w-0', !ready && 'min-h-[10rem]')}
+          className={cn('aiui-rich-host min-w-0')}
         />
       </div>
     </section>
