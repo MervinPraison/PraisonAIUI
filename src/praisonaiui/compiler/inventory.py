@@ -134,10 +134,11 @@ def build_docs_inventory(compiler: Compiler) -> list[DocPageInfo]:
                     )
                 )
 
-    # 4. Active redirect aliases (exact rules not shadowed by real pages).
+    # 4. Active redirect aliases (exact rules not shadowed by real pages). Pattern
+    #    rules (``/old/:slug*``) are not concrete routes, so they are left out.
     for rule in rd.active_rules(compiler.config.redirects, page_routes):
-        src = rule.source.rstrip("/") or "/"
-        if src in page_routes:
+        src = rd._norm(rule.source)
+        if not rd.is_exact(rule.source) or src in page_routes:
             continue
         entries.append(
             DocPageInfo(

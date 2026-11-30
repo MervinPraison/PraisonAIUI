@@ -58,6 +58,8 @@ redirects:
   - source: /legacy-setup
     destination: /kb/guides/setup
     permanent: true
+  - source: /legacy/:slug*
+    destination: /kb/guides/:slug*
 content:
   docs:
     dir: ./docs
@@ -110,6 +112,8 @@ content:
     assert by_route["/legacy-setup"].kind == "alias"
     assert by_route["/legacy-setup"].editable is False
     assert by_route["/legacy-setup"].target == "/kb/guides/setup"
+    # Pattern redirects are not concrete routes and stay out of the inventory.
+    assert not any(":" in e.route or "legacy/" in e.route for e in entries)
 
     # 5. Public compiled manifests never leak local filesystem source_path entries.
     nav_text = (out_dir / "docs-nav.json").read_text(encoding="utf-8")
