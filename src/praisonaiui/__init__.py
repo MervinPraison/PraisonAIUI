@@ -163,6 +163,7 @@ if TYPE_CHECKING:
         shell_csp_header,
         shell_inline_script_hashes,
     )
+    from praisonaiui.site_app import create_site_app
     from praisonaiui.tasks import Task, TaskList, TaskStatus
 
 
@@ -367,6 +368,7 @@ _LAZY_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "shell_csp_header",
         ),
     ),
+    ("praisonaiui.site_app", ("create_site_app",)),
     (
         "praisonaiui.instrumentation",
         (
@@ -980,4 +982,6 @@ __all__ = [
     "render_shell_html",
     "shell_inline_script_hashes",
     "shell_csp_header",
+    # Compiled-site ASGI factory
+    "create_site_app",
 ]
