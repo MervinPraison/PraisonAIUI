@@ -57,7 +57,7 @@ import { arr, display, hardBreaks, isRecord, num, safeUrl, str, toBlockNodes } f
 import { tabForKey } from './tabKeys'
 import { LazySection, StatusBlock } from './pageBlocks'
 import { LinkBlock, mediaBlocks } from './mediaBlocks'
-import { collectFormValues, INPUT_CHANGE, isSearchable, optionList } from './formState'
+import { collectFormValues, FIELD_MOUNT, fieldKey, INPUT_CHANGE, isSearchable, optionList } from './formState'
 import { useFormSubmit } from './useFormSubmit'
 import { TableBlock } from './table/DataTable'
 import { benchmarkText, Sparkline, sparkValues } from './chart/spark'
@@ -829,6 +829,19 @@ function FormBlock({ node, page }: CoreBlockProps) {
     const form = formRef.current
     if (!form || !ctx.onFormState) return
     const onFieldEvent = () => emitState()
+    // A lazy field (rich text, combobox) renders after the baseline was taken:
+    // adopt its first value so returning to it reads clean, not dirty.
+    const onFieldMount = (e: Event) => {
+      const key = fieldKey(e.target as Element)
+      if (!key || baselineRef.current === null) return
+      const base = JSON.parse(baselineRef.current) as Record<string, unknown>
+      if (key in base) return
+      const now = collectFormValues(form)
+      baselineRef.current = JSON.stringify(
+        Object.fromEntries(Object.entries(now).map(([k, v]) => [k, k in base ? base[k] : v])),
+      )
+    }
+    form.addEventListener(FIELD_MOUNT, onFieldMount)
     form.addEventListener('input', onFieldEvent)
     form.addEventListener('change', onFieldEvent)
     form.addEventListener('reset', onFieldEvent)
@@ -838,6 +851,7 @@ function FormBlock({ node, page }: CoreBlockProps) {
       form.removeEventListener('change', onFieldEvent)
       form.removeEventListener('reset', onFieldEvent)
       form.removeEventListener(INPUT_CHANGE, onFieldEvent)
+      form.removeEventListener(FIELD_MOUNT, onFieldMount)
     }
   }, [ctx.onFormState, emitState, formRef])
 

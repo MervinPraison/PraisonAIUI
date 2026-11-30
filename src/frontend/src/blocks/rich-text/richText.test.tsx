@@ -165,4 +165,19 @@ test('RichTextInputBlock renders accessible toolbar, label, and JSON hidden inpu
   assert.match(html, /Hello world/)
   // Toolbar subset hides omitted Link/Image buttons.
   assert.doesNotMatch(html, /aria-label="Image"/)
+  // The toolbar style select must not become a form field (fieldKey falls back to aria-label).
+  assert.match(html, /<select[^>]*aria-labelledby=/)
+  assert.doesNotMatch(html, /<select[^>]*(name|aria-label)=/)
+})
+
+test('host-supplied JSON with unsafe link/image URLs renders without href/src (R9)', () => {
+  const schema = buildRichSchema(parsePreservedTypes(undefined))
+  const linkToDOM = schema.marks.link.spec.toDOM!
+  const imageToDOM = schema.nodes.image.spec.toDOM!
+  const bad = schema.marks.link.create({ href: 'javascript:alert(1)' })
+  const good = schema.marks.link.create({ href: 'https://ui.praison.ai' })
+  assert.equal((linkToDOM(bad, true) as unknown as [string, Record<string, unknown>])[1].href, null)
+  assert.equal((linkToDOM(good, true) as unknown as [string, Record<string, unknown>])[1].href, 'https://ui.praison.ai')
+  const img = schema.nodes.image.create({ src: 'data:image/svg+xml,<svg onload=alert(1)>' })
+  assert.equal((imageToDOM(img) as unknown as [string, Record<string, unknown>])[1].src, null)
 })

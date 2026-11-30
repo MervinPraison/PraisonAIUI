@@ -165,4 +165,4 @@ The generic `"preserved"` block type is always registered, and you can declare a
 | `preserve_order` | `bool` | `True` | Prevent deleting, reordering, or duplicating protected blocks |
 | `toolbar` | `list[str] \| None` | all | Optional subset of `style`, `bold`, `italic`, `code`, `bullet_list`, `ordered_list`, `blockquote`, `link`, `image`, `undo`, `redo` |
 | `min_height` | `int \| None` | `None` | Optional minimum editor surface height in pixels |
-| `auto_submit` | `bool` | `False` | Submit enclosing form on document changes |
+| `auto_submit` | `bool` | `False` | Submit enclosing form on document changes (after the typing debounce, not per keystroke) |

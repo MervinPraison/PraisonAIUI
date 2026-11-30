@@ -42,6 +42,8 @@ export function collectFormValues(form: HTMLFormElement): Record<string, unknown
 
 /** Custom controls (chips, pills, combobox) announce a new value with this event. */
 export const INPUT_CHANGE = 'aiui:input-change'
+/** A lazily rendered custom control announces its first value (never submits). */
+export const FIELD_MOUNT = 'aiui:field-mount'
 export const AUTO_SUBMIT_EVENTS = ['input', 'change', INPUT_CHANGE] as const
 export const DEBOUNCE_MS = 400
 

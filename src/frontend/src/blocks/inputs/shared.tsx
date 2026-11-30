@@ -2,7 +2,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { INPUT_CHANGE } from '../formState'
+import { FIELD_MOUNT, INPUT_CHANGE } from '../formState'
 import { str } from '../normalize'
 
 /**
@@ -10,14 +10,30 @@ import { str } from '../normalize'
  * After a user change (not the first render) it fires `aiui:input-change`,
  * which submits the form when it submits on change.
  */
-export function HiddenValue({ name, label, value, json }: { name: string; label: string; value: unknown; json?: boolean }) {
+export function HiddenValue({
+  name,
+  label,
+  value,
+  json,
+  debounce,
+}: {
+  name: string
+  label: string
+  value: unknown
+  json?: boolean
+  /** Typed values (rich text) auto-submit after the typing debounce, not per keystroke. */
+  debounce?: boolean
+}) {
   const ref = useRef<HTMLInputElement>(null)
   const text = json ? JSON.stringify(value) : str(value)
   const prev = useRef(text)
   useEffect(() => {
+    ref.current?.dispatchEvent(new CustomEvent(FIELD_MOUNT, { bubbles: true }))
+  }, [])
+  useEffect(() => {
     if (prev.current === text) return
     prev.current = text
-    ref.current?.dispatchEvent(new CustomEvent(INPUT_CHANGE, { bubbles: true, detail: {} }))
+    ref.current?.dispatchEvent(new CustomEvent(INPUT_CHANGE, { bubbles: true, detail: debounce ? { debounce: true } : {} }))
   }, [text])
   return (
     <input

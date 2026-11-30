@@ -629,8 +629,11 @@ test('rich_text_input lazy-loads only on demand, preserves focus/protected block
   // Undo reverts the typed word; Redo restores it.
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(prose.locator('h1')).toHaveText('Intro')
+  // Back at the original document: the form is clean again, not dirty from normalization.
+  await expect(page.getByTestId('rich-dirty')).toHaveText('Saved')
   await page.getByRole('button', { name: 'Redo' }).click()
   await expect(prose.locator('h1')).toContainText('Intro guide')
+  await expect(page.getByTestId('rich-dirty')).toHaveText('Unsaved edits')
 
   // Apply bold formatting via toolbar button & type into paragraph.
   await prose.locator('p').click()
@@ -656,6 +659,7 @@ test('rich_text_input lazy-loads only on demand, preserves focus/protected block
   const payload = JSON.parse(rawSubmitted || '{}')
   expect(payload.action).toBe('save')
   expect(payload.title).toBe('Intro')
+  expect(Object.keys(payload).sort()).toEqual(['action', 'doc', 'title'])
   expect(payload.doc?.type).toBe('doc')
   expect(JSON.stringify(payload.doc)).toContain('Intro guide')
   expect(JSON.stringify(payload.doc)).toContain('"type":"preserved"')

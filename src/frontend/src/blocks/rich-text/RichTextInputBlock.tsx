@@ -95,6 +95,7 @@ export function RichTextInputBlock({ node }: CoreBlockProps): JSX.Element {
   const p = node.props ?? {}
   const f = fieldOf(p)
   const labelId = useId()
+  const styleLabelId = useId()
   const ariaLabel = f.label || f.name || 'Rich text'
   const disabled = p.disabled === true || p.read_only === true
   const preserveOrder = p.preserve_order !== false
@@ -129,6 +130,9 @@ export function RichTextInputBlock({ node }: CoreBlockProps): JSX.Element {
   const editableRef = useRef(!disabled)
   const lastPropJsonRef = useRef(initialPropJson)
   const initialDocRef = useRef(initialDoc)
+  // Normalized JSON of the current baseline: an edit that returns to it (undo)
+  // posts the raw prop again, so the form is clean instead of dirty.
+  const baselineJsonRef = useRef('')
   editableRef.current = !disabled
   initialDocRef.current = initialDoc
 
@@ -154,10 +158,12 @@ export function RichTextInputBlock({ node }: CoreBlockProps): JSX.Element {
           editable: editableRef.current,
           ariaLabel,
           placeholder,
-          onChange: (nextDoc) => setDoc(nextDoc),
+          onChange: (nextDoc) =>
+            setDoc(JSON.stringify(nextDoc) === baselineJsonRef.current ? initialDocRef.current : nextDoc),
           onStateChange: (nextState) => setToolbar(nextState),
         })
         editorRef.current = instance
+        baselineJsonRef.current = JSON.stringify(instance.normalize(initialDocRef.current))
         setReady(true)
         if (hadFocus && editableRef.current) {
           instance.focus()
@@ -191,10 +197,9 @@ export function RichTextInputBlock({ node }: CoreBlockProps): JSX.Element {
       return
     }
     const normalized = instance.normalize(initialDoc)
-    if (JSON.stringify(normalized) !== JSON.stringify(instance.read())) {
-      instance.replace(normalized)
-      setDoc(normalized)
-    }
+    baselineJsonRef.current = JSON.stringify(normalized)
+    if (baselineJsonRef.current !== JSON.stringify(instance.read())) instance.replace(normalized)
+    setDoc(initialDoc)
   }, [initialDoc, initialPropJson])
 
   const openMedia = useCallback(
@@ -265,7 +270,7 @@ export function RichTextInputBlock({ node }: CoreBlockProps): JSX.Element {
           {f.label}
         </span>
       )}
-      <HiddenValue name={f.name} label={f.label} value={doc} json />
+      <HiddenValue name={f.name} label={f.label} value={doc} json debounce />
 
       <div className="min-w-0 overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
         <div
@@ -274,8 +279,9 @@ export function RichTextInputBlock({ node }: CoreBlockProps): JSX.Element {
           className="flex min-w-0 flex-wrap items-center gap-1 border-b border-border bg-muted/40 px-2 py-1.5"
         >
           {toolbarSet.has('style') && (
+            // Labelled by id, not aria-label: forms collect aria-labelled controls as fields.
             <select
-              aria-label="Text style"
+              aria-labelledby={styleLabelId}
               disabled={controlsDisabled}
               value={toolbar.blockType}
               onChange={(e) => {
@@ -294,6 +300,11 @@ export function RichTextInputBlock({ node }: CoreBlockProps): JSX.Element {
               <option value="heading-3">Heading 3</option>
               <option value="code_block">Code block</option>
             </select>
+          )}
+          {toolbarSet.has('style') && (
+            <span id={styleLabelId} className="sr-only">
+              Text style
+            </span>
           )}
 
           {FORMAT_ACTIONS.filter((a) => toolbarSet.has(a.key)).map((act) => {

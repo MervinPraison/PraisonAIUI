@@ -139,6 +139,11 @@ export function buildRichSchema(preservedTypes: readonly PreservedTypeSpec[]): S
     })
     .update('image', {
       ...basicSchema.spec.nodes.get('image'),
+      // Host-supplied JSON skips parseDOM, so unsafe sources are dropped at render too (R9).
+      toDOM: (node) => {
+        const { src, alt, title } = node.attrs
+        return ['img', { src: isSafeRichUrl(str(src)) ? src : null, alt, title }]
+      },
       parseDOM: [
         {
           tag: 'img[src]',
@@ -163,6 +168,10 @@ export function buildRichSchema(preservedTypes: readonly PreservedTypeSpec[]): S
   const baseLink = basicSchema.spec.marks.get('link') as MarkSpec
   const marks = basicSchema.spec.marks.update('link', {
     ...baseLink,
+    toDOM: (mark) => {
+      const { href, title } = mark.attrs
+      return ['a', { href: isSafeRichUrl(str(href)) ? href : null, title }, 0]
+    },
     parseDOM: [
       {
         tag: 'a[href]',
