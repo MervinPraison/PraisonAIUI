@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { chosenThemes, createCuratedCodePlugin, resolveLanguage } from './shikiPlugin'
+import { bumpRenderEpoch } from './pluginLoaders'
 
 type Tok = { content: string; htmlStyle?: Record<string, string> }
 type Plugin = ReturnType<typeof createCuratedCodePlugin>
@@ -65,4 +66,17 @@ test('more curated languages, and their common aliases, highlight', async () => 
         await highlight(plugin, `${code}\n`, lang)
         assert.ok(colours(await highlight(plugin, code, lang)).size >= 2, `${lang} is highlighted`)
     }
+})
+
+test('bumpRenderEpoch cancels pending async highlight callbacks from abandoned navigations', async () => {
+    const plugin = createCuratedCodePlugin(DEFAULT)
+    let called = false
+    const sync = plugin.highlight(
+        { code: 'fn main() { println!("hi"); }', language: 'rust', themes: DEFAULT as never, isIncomplete: false },
+        () => { called = true },
+    )
+    assert.equal(sync, null, 'unloaded grammar schedules async highlight')
+    bumpRenderEpoch()
+    await new Promise((r) => setTimeout(r, 80))
+    assert.equal(called, false, 'stale highlight callback must be skipped after navigation')
 })

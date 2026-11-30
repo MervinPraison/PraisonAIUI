@@ -42,11 +42,14 @@ export function bindSurfaceChrome(parent: HTMLElement | null): () => void {
 
   let busy = false
   let mode: 'inline' | 'bar' | '' = ''
+  let dockedRow: HTMLElement | null = null
+  let rafId: number | null = null
   const sync = () => {
     if (busy) return
     busy = true
     try {
       const footerRow = findFooterRow(parent)
+      dockedRow = footerRow
       const target = footerRow ?? parent
       const nextMode: 'inline' | 'bar' = footerRow ? 'inline' : 'bar'
       if (mode !== nextMode) {
@@ -72,11 +75,49 @@ export function bindSurfaceChrome(parent: HTMLElement | null): () => void {
       busy = false
     }
   }
+  const scheduleSync = () => {
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      if (rafId !== null) return
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null
+        sync()
+      })
+      return
+    }
+    sync()
+  }
+  const onMutations = (records?: MutationRecord[]) => {
+    if (busy) return
+    // Direct test invocations (no records) or tampering/detachment heal synchronously.
+    const tampered = !host.parentNode || host.hidden || !!host.getAttribute('class') || !!host.style.cssText
+    if (!records || records.length === 0 || tampered) {
+      sync()
+      return
+    }
+    // Fast path: already docked inside a live footer row and no mutation touched
+    // the host, the footer row, or the body directly -> skip querySelector/getComputedStyle.
+    if (dockedRow && host.parentNode === dockedRow && (dockedRow.isConnected ?? true)) {
+      let relevant = false
+      for (let i = 0; i < records.length; i++) {
+        const t = records[i].target
+        if (t === host || t === dockedRow || t === parent) {
+          relevant = true
+          break
+        }
+      }
+      if (!relevant) return
+    }
+    scheduleSync()
+  }
   sync()
-  const mo = typeof MutationObserver === 'function' ? new MutationObserver(sync) : null
+  const mo = typeof MutationObserver === 'function' ? new MutationObserver(onMutations) : null
   mo?.observe(parent, { childList: true, subtree: parent === document.body })
   mo?.observe(host, { attributes: true, attributeFilter: ['style', 'hidden', 'class'] })
   return () => {
+    if (rafId !== null && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(rafId)
+      rafId = null
+    }
     mo?.disconnect()
     host.remove()
   }

@@ -17,6 +17,15 @@ type MathPlugin = NonNullable<PluginConfig['math']>
 /** [light, dark]: dual theme; Streamdown flips via `dark:` (our `.dark` custom variant). */
 export const SHIKI_THEMES: ['github-light', 'github-dark'] = ['github-light', 'github-dark']
 
+// ── Navigation render epoch: cancels queued Shiki / Mermaid work when the user navigates away ──
+let renderEpoch = 0
+export function bumpRenderEpoch(): number {
+    return ++renderEpoch
+}
+export function getRenderEpoch(): number {
+    return renderEpoch
+}
+
 // ── Code (curated Shiki, JS regex engine, grammars lazily imported per language) ──
 let realCode: CodePlugin | null = null
 let codeLoading: Promise<CodePlugin> | null = null

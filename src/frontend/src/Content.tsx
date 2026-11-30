@@ -1,11 +1,11 @@
 // Content component — markdown rendering and landing page
-import { lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, startTransition, useEffect, useMemo, useRef, useState } from 'react'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SHADCN_THEMES } from './themes'
 import { enhanceMkdocsDom } from './markdown/mkdocsEnhance'
 import { preprocessMkdocsMarkdown } from './markdown/mkdocsPreprocess'
-import { Markdown, preloadMarkdown, preloadMarkdownPlugins } from './markdown/LazyMarkdown'
+import { Markdown, bumpRenderEpoch, preloadMarkdown, preloadMarkdownPlugins } from './markdown/LazyMarkdown'
 import { MobileToc } from './Toc'
 import { docPathToSource, normalizeDocPath } from './pathUtils'
 import type { DocsNav, UIConfig, NavItem, RouteManifest } from './types'
@@ -95,6 +95,7 @@ export function Content({ config, routes, selectedItem, currentPath, nav, onNavi
     // docLoader bounds every attempt and retries, caches answers and shares
     // prefetches; the next navigation aborts this one (the last click wins).
     useEffect(() => {
+        bumpRenderEpoch()
         const urlPath = normalizeDocPath(currentPath)
         // The site root shows the docs home page (docs/index.md) when the nav has one.
         const sourcePath = docSourcePath(urlPath, selectedItem?.path)
@@ -121,9 +122,11 @@ export function Content({ config, routes, selectedItem, currentPath, nav, onNavi
         }
         const show = (result: DocResult, content = result.ok ? prepare(result.text) : '') => {
             loadedEventPath.current = urlPath // announced once the article has committed
-            setMarkdown(result.ok ? content : `*Content for **${pageTitle}** not found.*`)
-            setLoadedPath(urlPath)
-            setLoadingContent(false)
+            startTransition(() => {
+                setMarkdown(result.ok ? content : `*Content for **${pageTitle}** not found.*`)
+                setLoadedPath(urlPath)
+                setLoadingContent(false)
+            })
             // Warm the previous and next pages while the reader reads this one.
             cancelIdle = whenIdle(() => {
                 const docsNav = navRef.current
@@ -172,6 +175,7 @@ export function Content({ config, routes, selectedItem, currentPath, nav, onNavi
 
         return () => {
             controller.abort()
+            bumpRenderEpoch()
             cancelIdle()
             setLoadingContent(false)
         }

@@ -12,7 +12,7 @@
  * retries (a deploy can delete the old hashed chunk under an open tab).
  */
 import type { PluginConfig } from 'streamdown'
-import { SHIKI_THEMES, getCodePlugin, loadCodePlugin } from './pluginLoaders'
+import { SHIKI_THEMES, getCodePlugin, getRenderEpoch, loadCodePlugin } from './pluginLoaders'
 import { gateMermaidSource, gateSvgResources } from './urlPolicy'
 
 export { MATH_RE, SHIKI_THEMES, ensureMathPlugin, getMathPlugin, needsMath, preloadMarkdownPlugins } from './pluginLoaders'
@@ -98,8 +98,17 @@ function createLazyMermaidPlugin(untrusted: boolean): DiagramPlugin {
             return {
                 initialize() { /* config is applied per render below */ },
                 async render(id: string, source: string) {
+                    // Docs only: yield one paint before pulling in Mermaid so text paints first and a
+                    // rapid click-through cancels an abandoned page's diagrams. The epoch tracks docs
+                    // navigation, so chat diagrams (a widget beside the docs) are never cancelled.
+                    const epoch = getRenderEpoch()
+                    const stale = () => !untrusted && epoch !== getRenderEpoch()
+                    if (!untrusted) await new Promise((resolve) => setTimeout(resolve, 32))
+                    if (stale()) return { svg: '' }
                     const mermaid = await loadMermaid()
+                    if (stale()) return { svg: '' }
                     return exclusive(async () => {
+                        if (stale()) return { svg: '' }
                         mermaid.initialize({
                             startOnLoad: false,
                             suppressErrorRendering: true,
