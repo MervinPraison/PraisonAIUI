@@ -863,6 +863,18 @@ declare module '@aiui/sdk' {
     readonly method?: 'get' | 'post'
     readonly updateUrl?: boolean
   }
+  export interface BlockFormState {
+    /** Form's configured `action` identifier (empty string when unset). */
+    readonly action: string
+    /** Current collected input values keyed by field `name`. */
+    readonly values: Readonly<Record<string, unknown>>
+    /** True when current values differ from the form's baseline values. */
+    readonly dirty: boolean
+    /** True while a submit or named action on this form is in flight. */
+    readonly busy: boolean
+    /** Active named action id while in flight, or `null` when idle. */
+    readonly pendingAction: string | null
+  }
   export interface BlockTreeProps {
     /** A single block node or an array of sibling block nodes to render. */
     node: BlockNode | readonly BlockNode[]
@@ -870,6 +882,8 @@ declare module '@aiui/sdk' {
     page?: ShellPage
     /** Handler for interactive block actions (buttons, forms, row actions). */
     onAction?: (req: BlockTreeAction) => boolean | void | Promise<boolean | void>
+    /** Observer called when a native `form` block changes values, dirty state, or pending action. */
+    onFormState?: (state: BlockFormState) => void
     /** Optional placeholder rendered while the lazy blocks engine loads. */
     fallback?: ReactNode
   }

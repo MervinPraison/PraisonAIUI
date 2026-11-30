@@ -13,6 +13,14 @@ export interface BlockActionRequest {
   updateUrl?: boolean
 }
 
+export interface BlockFormState {
+  readonly action: string
+  readonly values: Readonly<Record<string, unknown>>
+  readonly dirty: boolean
+  readonly busy: boolean
+  readonly pendingAction: string | null
+}
+
 export interface BlockContextValue {
   page?: ShellPage
   /**
@@ -21,6 +29,8 @@ export interface BlockContextValue {
    * Resolves true on success.
    */
   runAction(req: BlockActionRequest): Promise<boolean>
+  /** Optional observer notified when a native `form` block's draft/dirty/pending state changes. */
+  onFormState?(state: BlockFormState): void
   /**
    * Fetch a lazy section: POST `{_lazy: key, _params}` to the page's action
    * endpoint and return the reply's blocks. Rejects with a readable message.
