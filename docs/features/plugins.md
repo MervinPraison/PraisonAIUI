@@ -15,7 +15,9 @@ it through the `praisonaiui.plugins` entry point.
 | [Testing Plugins](plugins/testing.md) | `praisonaiui.testing.plugin_test_client`, `assert_contract()`, `isolated_aiui_state()` |
 
 The smallest complete plugin lives in
-[`examples/plugins/aiui-hello-plugin`](https://github.com/MervinPraison/PraisonAIUI/blob/main/examples/plugins/aiui-hello-plugin/), or scaffold a new typed, tested plugin in one command:
+[`examples/plugins/aiui-hello-plugin`](https://github.com/MervinPraison/PraisonAIUI/blob/main/examples/plugins/aiui-hello-plugin/).
+For a full-featured production plugin built on the same SDK (multi-workspace coding runs, git worktrees, diff review, approval inbox, and `create_shell_app`), see [`aiui-code`](https://github.com/MervinPraison/aiui-code) (`pip install aiui-code && aiui code serve --workspace .`).
+Or scaffold a new typed, tested plugin in one command:
 
 ```bash
 aiui plugins init my-plugin            # scaffold package + aiui-sdk.d.ts + pytest contract test
