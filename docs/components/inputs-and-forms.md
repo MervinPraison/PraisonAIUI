@@ -12,11 +12,12 @@ Collect user input, filter tables via URL query strings (`method="get"`), or sub
 
 | Python builder | YAML `type` | Purpose |
 |---|---|---|
-| `aiui.form(action, *, children, submit_label, method, update_url)` | `form` | Groups inputs; `method="get"` syncs URL params, `method="post"` calls page action |
+| `aiui.form(action, *, children, submit_label, actions, baseline_key, method, update_url)` | `form` | Groups inputs with single submit or named [`actions`](form.md#named-actions-and-draft-state) and draft tracking |
 | `aiui.filter_bar(action, *, inputs, chips, defaults, reset_label, method, update_url)` | `filter_bar` | Compact auto-applying filter row with active filter chips & Reset button |
 | `aiui.button_group(buttons)` | `button_group` | Action buttons (`label`, `action`, `variant`, optional payload) |
 | `aiui.text_input(label, *, value, placeholder, name, auto_submit)` | `text_input` | Single-line text or search field |
 | `aiui.textarea_input(label, *, value, placeholder, rows, name)` | `textarea_input` | Multi-line text editor |
+| `aiui.rich_text_input(label, *, name, value, preserved_types, preserve_order, toolbar)` | `rich_text_input` | Lazy ProseMirror [rich-text editor](rich-text-input.md) with structured JSON output and protected blocks |
 | `aiui.number_input(label, *, value, min_val, max_val, step, name)` | `number_input` | Numeric field with bounds & step |
 | `aiui.select_input(label, *, options, value, name, searchable, options_url)` | `select_input` | Single choice dropdown (supports search & remote `options_url`) |
 | `aiui.multiselect_input(label, *, options, value, name, options_url)` | `multiselect_input` | Searchable multi-select with removable chips |

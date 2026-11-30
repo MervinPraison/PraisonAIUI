@@ -1,12 +1,12 @@
 ---
 title: UI Components Overview
 nav_title: Overview
-description: Browse all 81 Python and zero-code YAML UI components plus the built-in Notification Center.
+description: Browse all 83 Python and zero-code YAML UI components plus the built-in Notification Center.
 ---
 
 # UI Components Overview
 
-PraisonAIUI ships **81 composable UI component builders** plus a built-in **Notification Center**. Every component returns a plain JSON/YAML dictionary, so you can build rich pages in **Python** (`@aiui.page`) or **zero-code YAML** (`pages:` in `app.yaml`), render any block **inline inside Agent Chat** (`await aiui.send_block(...)`), embed **`aiui.chat_panel()`** beside tables/docs on any page, and register custom React blocks through `@aiui/sdk`.
+PraisonAIUI ships **83 composable UI component builders** plus a built-in **Notification Center**. Every component returns a plain JSON/YAML dictionary, so you can build rich pages in **Python** (`@aiui.page`) or **zero-code YAML** (`pages:` in `app.yaml`), render any block **inline inside Agent Chat** (`await aiui.send_block(...)`), embed **`aiui.chat_panel()`** beside tables/docs on any page, and register custom React blocks through `@aiui/sdk`.
 
 Every dedicated component page in the sidebar renders the **real interactive React component live** right above its Python and YAML snippets.
 
@@ -79,13 +79,13 @@ pages:
 `metric`, `stat_group`, `table`, `chart` (10 chart types + facets), `badge`, `progress_bar`, `key_value_list`, `definition_list`, `code_block`, `json_view`, `avatar`.
 </Card>
 <Card title="Inputs, Filters & Forms" icon="sliders-horizontal" href="inputs-and-forms.md">
-`form`, `filter_bar`, `button_group`, `text_input`, `select_input`, `multiselect_input`, `segmented_input`, `date_range_input`, `slider_input`, `switch_input`, `color_picker_input`, `tags_input`.
+`form`, `filter_bar`, `button_group`, `text_input`, `textarea_input`, `rich_text_input`, `select_input`, `multiselect_input`, `segmented_input`, `date_range_input`, `slider_input`, `switch_input`, `color_picker_input`, `tags_input`, `file_upload`.
 </Card>
 <Card title="Feedback & Notifications" icon="bell" href="feedback-and-notifications.md">
 `alert`, `callout`, `status`, `toast`, `spinner`, `skeleton`, `empty`, `dialog`, `popover`, `tooltip`, plus the real-time **Notification Center**.
 </Card>
 <Card title="Media & Content" icon="image" href="media-and-content.md">
-`text`, `markdown_text`, `doc_viewer`, `image_display`, `gallery`, `audio_player`, `video_player`, `html`, `html_embed`.
+`text`, `markdown_text`, `doc_viewer`, `image_display`, `gallery`, `audio_player`, `video_player`, `html`, `html_embed`, `preview_frame`.
 </Card>
 <Card title="Full Python Reference" icon="code" href="../api/components.md">
 Every parameter, column format, chart option and JSON schema contract.

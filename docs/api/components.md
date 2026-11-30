@@ -552,6 +552,30 @@ aiui.textarea_input("Bio", value="Developer", placeholder="About you...", rows=3
 | `placeholder` | `str` | ❌ | `""` | Placeholder text |
 | `rows` | `int` | ❌ | `4` | Visible rows |
 
+### `aiui.rich_text_input(label, *, name, value, placeholder, disabled, read_only, preserved_types, preserve_order, toolbar, min_height, auto_submit)`
+
+Lazy-loaded ProseMirror rich-text field that edits a structured JSON document (`{"type": "doc", "content": [...]}`) and submits it directly through the enclosing `form()`. See the full [Rich Text Input guide](../components/rich-text-input.md).
+
+```python
+aiui.rich_text_input(
+    "Page content",
+    name="doc",
+    value={"type": "doc", "content": [{"type": "paragraph"}]},
+    preserved_types=[{"type": "preserved", "label": "Diagram", "hint": "View in preview"}],
+)
+```
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `label` | `str` | ❌ | `""` | Accessible field label |
+| `name` | `str \| None` | ❌ | `None` | Submit key in a form |
+| `value` | `dict \| None` | ❌ | empty doc | Initial ProseMirror JSON document |
+| `preserved_types` | `Sequence[dict \| str] \| None` | ❌ | `None` | Extra host-defined protected atom block types (`"preserved"` is always registered) |
+| `preserve_order` | `bool` | ❌ | `True` | Reject edits that delete, reorder, or duplicate protected blocks |
+| `toolbar` | `Sequence[str] \| None` | ❌ | all | Subset of toolbar actions (`style`, `bold`, `italic`, `code`, `bullet_list`, `ordered_list`, `blockquote`, `link`, `image`, `undo`, `redo`) |
+| `min_height` | `int \| None` | ❌ | `None` | Minimum editor height in pixels |
+| `disabled` / `read_only` | `bool` | ❌ | `False` | Disable editing |
+
 ### `aiui.multiselect_input(label, *, options, value, name, placeholder, auto_submit, options_url, selected_labels)`
 
 ```python
@@ -1083,6 +1107,28 @@ same parameters, same sandboxed frame in the app shell. The block keeps its
 `html_embed` type, so the legacy `dashboard` style renders it as before
 (directly on the page). New code should use `aiui.html`.
 
+### `aiui.preview_frame(url, *, allowed_origins, title, height, viewport, sandbox, open_in_new_tab, viewport_controls)`
+
+Origin-gated sandboxed iframe block for embedding a live second-origin preview or dev server while preserving parent navigation isolation. See the full [Preview Frame guide](../components/preview-frame.md).
+
+```python
+aiui.preview_frame(
+    "http://127.0.0.1:4173/docs/intro",
+    allowed_origins=["http://127.0.0.1:4173"],
+    title="Staging preview",
+    viewport="desktop",
+)
+```
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `url` | `str` | ✅ | — | Absolute `http(s)://` URL to frame |
+| `allowed_origins` | `Sequence[str]` | ✅ | — | Explicit `http(s)://host[:port]` allowlist (no wildcards) |
+| `title` | `str` | ❌ | `"Site preview"` | Accessible iframe title and header label |
+| `height` | `str \| int` | ❌ | `"640px"` | Frame height (`px`, `vh`, `rem`, `%`, or pixel int `120–4000`) |
+| `viewport` | `str` | ❌ | `"desktop"` | `"desktop"`, `"tablet"`, or `"mobile"` |
+| `sandbox` | `str \| None` | ❌ | `"allow-scripts allow-same-origin allow-forms"` | Restrictive sandbox flags (top-navigation tokens stripped) |
+
 ### `aiui.skeleton(*, width, height, variant)`
 
 A skeleton loading placeholder.
@@ -1326,13 +1372,13 @@ as JSON.
 |----------|-----------|-------|
 | Core | `layout`, `card`, `columns`, `table`, `text`, `chart` | 6 |
 | Essential | `metric`, `progress_bar`, `alert`, `badge`, `separator`, `tabs`, `accordion`, `image_display`, `code_block`, `json_view` | 10 |
-| Form Inputs | `text_input`, `number_input`, `select_input`, `slider_input`, `checkbox_input`, `switch_input`, `radio_input`, `textarea_input`, `multiselect_input`, `tags_input`, `date_input`, `date_range_input`, `time_input`, `segmented_input`, `color_picker_input` | 15 |
+| Form Inputs | `text_input`, `number_input`, `select_input`, `slider_input`, `checkbox_input`, `switch_input`, `radio_input`, `textarea_input`, `rich_text_input`, `multiselect_input`, `tags_input`, `date_input`, `date_range_input`, `time_input`, `segmented_input`, `color_picker_input` | 16 |
 | Forms | `form`, `filter_bar` | 2 |
 | Layout & Advanced | `container`, `expander`, `divider`, `header`, `markdown_text`, `link`, `link_button`, `page_link`, `button_group`, `stat_group`, `avatar`, `callout`, `empty`, `spinner` | 14 |
-| Media | `audio_player`, `video_player`, `file_download`, `gallery`, `card_grid` | 5 |
+| Media | `audio_player`, `video_player`, `file_download`, `gallery`, `card_grid`, `preview_frame` | 6 |
 | Dashboard | `toast`, `dialog`, `caption`, `html`, `html_embed`, `skeleton`, `tooltip_wrap`, `status` | 8 |
 | Navigation | `breadcrumb`, `pagination`, `key_value_list`, `popover` | 4 |
-| **Total** | | **64** |
+| **Total** | | **66** |
 
 ## Custom Component Types
 
