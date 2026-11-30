@@ -57,8 +57,7 @@ import { arr, display, hardBreaks, isRecord, num, safeUrl, str, toBlockNodes } f
 import { tabForKey } from './tabKeys'
 import { LazySection, StatusBlock } from './pageBlocks'
 import { LinkBlock, mediaBlocks } from './mediaBlocks'
-import { isSearchable, optionList } from './formState'
-import { collectFormValues } from './formState'
+import { collectFormValues, INPUT_CHANGE, isSearchable, optionList } from './formState'
 import { useFormSubmit } from './useFormSubmit'
 import { TableBlock } from './table/DataTable'
 import { benchmarkText, Sparkline, sparkValues } from './chart/spark'
@@ -833,10 +832,12 @@ function FormBlock({ node, page }: CoreBlockProps) {
     form.addEventListener('input', onFieldEvent)
     form.addEventListener('change', onFieldEvent)
     form.addEventListener('reset', onFieldEvent)
+    form.addEventListener(INPUT_CHANGE, onFieldEvent)
     return () => {
       form.removeEventListener('input', onFieldEvent)
       form.removeEventListener('change', onFieldEvent)
       form.removeEventListener('reset', onFieldEvent)
+      form.removeEventListener(INPUT_CHANGE, onFieldEvent)
     }
   }, [ctx.onFormState, emitState, formRef])
 
@@ -1096,6 +1097,8 @@ const loadListDetail = () => import('@/components/page/blocks/ListDetailBlock').
 const loadLogViewer = () => import('@/components/page/blocks/LogViewerBlock').then((m) => ({ default: m.LogViewerBlock }))
 const loadCodeEditor = () => import('@/components/page/blocks/CodeEditorBlock').then((m) => ({ default: m.CodeEditorBlock }))
 const loadChart = () => import('./chart/ChartBlock').then((m) => ({ default: m.ChartBlock }))
+const loadPreviewFrame = () => import('./PreviewFrameBlock').then((m) => ({ default: m.PreviewFrameBlock }))
+const loadRichText = () => import('./rich-text/RichTextInputBlock').then((m) => ({ default: m.RichTextInputBlock }))
 const loadCombobox = () => import('./inputs/Combobox')
 const loadFilterInputs = () => import('./inputs/FilterInputs')
 const loadFileUpload = () => import('./inputs/FileUploadInput')
@@ -1107,11 +1110,10 @@ const GalleryTemplate = templateBlock(loadGallery)
 const ListDetailTemplate = templateBlock(loadListDetail)
 const LogViewerTemplate = templateBlock(loadLogViewer)
 const CodeEditorTemplate = templateBlock(loadCodeEditor)
-// The chart library loads with this chunk only, never with the blocks chunk.
+// The chart and rich-text libraries load with their own chunks only, never with the blocks chunk.
 const ChartBlockLazy = templateBlock(loadChart)
-const PreviewFrameLazy = templateBlock(() =>
-  import('./PreviewFrameBlock').then((m) => ({ default: m.PreviewFrameBlock })),
-)
+const PreviewFrameLazy = templateBlock(loadPreviewFrame)
+const RichTextInputLazy = templateBlock(loadRichText)
 
 // Filter inputs (blocks/inputs): the combobox chunk carries cmdk + popover.
 const SearchableSelect = templateBlock(() => loadCombobox().then((m) => ({ default: m.SearchableSelect })))
@@ -1133,6 +1135,8 @@ const LAZY_PRELOADERS: Record<string, () => Promise<unknown>> = {
   log_viewer: loadLogViewer,
   code_editor: loadCodeEditor,
   chart: loadChart,
+  preview_frame: loadPreviewFrame,
+  rich_text_input: loadRichText,
   multiselect_input: loadCombobox,
   tags_input: loadFilterInputs,
   date_range_input: loadFilterInputs,
@@ -1214,6 +1218,7 @@ const CORE: Record<string, CoreBlock> = {
   date_input: TextInputBlock,
   time_input: TextInputBlock,
   textarea_input: TextareaInputBlock,
+  rich_text_input: RichTextInputLazy,
   select_input: SelectInputBlock,
   checkbox_input: CheckboxInputBlock,
   switch_input: SwitchInputBlock,

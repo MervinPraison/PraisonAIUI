@@ -37,6 +37,7 @@ const HEAVY = [
   { name: 'katex', key: /node_modules\/katex\//, fingerprint: 'KaTeX parse error' },
   { name: '@assistant-ui', key: /node_modules\/@assistant-ui\//, fingerprint: '@assistant-ui' },
   { name: 'recharts', key: /node_modules\/recharts\//, fingerprint: 'recharts-wrapper' },
+  { name: 'prosemirror', key: /node_modules\/prosemirror-/, fingerprint: 'ProseMirror' },
 ]
 
 function argValue(flag) {

@@ -210,6 +210,7 @@ navigation:
             - components/form
             - components/filter-bar
             - components/text-input
+            - components/rich-text-input
             - components/number-input
             - components/select-input
             - components/multiselect-and-tags
