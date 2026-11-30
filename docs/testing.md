@@ -2,7 +2,7 @@
 
 How the PraisonAIUI test suites are laid out and how to run them. To test a
 running server from the outside, see [API Testing](api/testing.md). To test your
-own third-party UI plugin in Python with `PluginTestClient`, see
+own third-party UI plugin in Python with `plugin_test_client`, see
 [Plugin Testing](features/plugins/testing.md).
 
 ## Python tests
