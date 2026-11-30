@@ -95,3 +95,70 @@ test('BlockTree renders fallback while lazy BlockRenderer chunk is pending', () 
   )
   assert.match(html, /waiting|Runs/)
 })
+
+test('BlockTreeView renders named form actions and preserves legacy single-submit forms', () => {
+  const namedHtml = renderToStaticMarkup(
+    <BlockTreeView
+      node={{
+        type: 'form_action',
+        props: {
+          action: 'editor',
+          actions: [
+            { id: 'save', label: 'Save draft', variant: 'default', submit: true },
+            { id: 'preview', label: 'Preview', variant: 'outline', disabled: true },
+            { id: 'publish', label: 'Publish', variant: 'secondary' },
+          ],
+        },
+        children: [{ type: 'textarea_input', props: { name: 'markdown', label: 'Body', value: '# Hi' } }],
+      }}
+    />,
+  )
+  assert.match(namedHtml, /data-aiui-form-actions="true"/)
+  assert.match(namedHtml, /data-form-action="save"/)
+  assert.match(namedHtml, /type="submit"[^>]*data-form-action="save"|data-form-action="save"[^>]*type="submit"/)
+  assert.match(namedHtml, /data-form-action="preview"/)
+  assert.match(namedHtml, /data-form-action="publish"/)
+  assert.match(namedHtml, /Save draft/)
+  assert.match(namedHtml, /Preview/)
+  assert.match(namedHtml, /Publish/)
+
+  const singleHtml = renderToStaticMarkup(
+    <BlockTreeView
+      node={{
+        type: 'form_action',
+        props: { action: 'legacy', submit_label: 'Send' },
+        children: [{ type: 'text_input', props: { name: 'q', label: 'Query' } }],
+      }}
+    />,
+  )
+  assert.doesNotMatch(singleHtml, /data-aiui-form-actions="true"/)
+  assert.match(singleHtml, />Send<\/button>/)
+})
+
+test('BlockTreeView wires onFormState through BlockContext and isolates throwing observers', () => {
+  const states: unknown[] = []
+  let notifyFn: ((s: { action: string; values: Record<string, unknown>; dirty: boolean; busy: boolean; pendingAction: string | null }) => void) | undefined
+
+  registerBlock('bt_form_state_probe', () => {
+    const ctx = useBlockContext()
+    notifyFn = ctx.onFormState
+    return <div>form-probe</div>
+  })
+
+  renderToStaticMarkup(
+    <BlockTreeView
+      node={{ type: 'bt_form_state_probe' }}
+      onFormState={(s) => states.push(s)}
+    />,
+  )
+  assert.ok(notifyFn, 'BlockContext.onFormState was provided')
+  notifyFn!({ action: 'editor', values: { body: 'hi' }, dirty: true, busy: false, pendingAction: null })
+  assert.equal(states.length, 1)
+  assert.deepEqual(states[0], {
+    action: 'editor',
+    values: { body: 'hi' },
+    dirty: true,
+    busy: false,
+    pendingAction: null,
+  })
+})

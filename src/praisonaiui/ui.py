@@ -1990,6 +1990,8 @@ def form(
     *,
     children: Sequence[dict],
     submit_label: str = "Submit",
+    actions: Sequence[dict] | None = None,
+    baseline_key: str | None = None,
     method: str = "post",
     update_url: bool = False,
     submit_on_change: bool = False,
@@ -2003,6 +2005,11 @@ def form(
         action: Action identifier (typically matches the page_id).
         children: Form input components (text_input, select_input, etc.).
         submit_label: Label for the submit button. Default ``"Submit"``.
+        actions: Optional list of named action buttons
+            (``[{"id": "save", "label": "Save draft", "submit": True}, ...]``).
+            Each button posts the collected input values plus ``action: id``.
+        baseline_key: Optional revision key; changing it resets the dirty-state
+            baseline reported to ``<BlockTree onFormState={...} />``.
         method: ``"get"`` (app shell): write the values into the page URL's
             query string and re-fetch the page data, which the page handler
             receives as ``params``. No action handler is needed.
@@ -2021,12 +2028,51 @@ def form(
         "children": list(children),
         "submit_label": submit_label,
     }
+    if actions:
+        comp["actions"] = [dict(a) for a in actions]
+    if baseline_key is not None:
+        comp["baseline_key"] = str(baseline_key)
     if method.lower() == "get":
         comp["method"] = "get"
     if update_url:
         comp["update_url"] = True
     if submit_on_change:
         comp["submit_on_change"] = True
+    return comp
+
+
+def preview_frame(
+    url: str,
+    *,
+    allowed_origins: Sequence[str],
+    title: str = "Site preview",
+    height: str | int = "640px",
+    viewport: str = "desktop",
+    sandbox: str | None = None,
+    open_in_new_tab: bool = True,
+    viewport_controls: bool = True,
+) -> dict:
+    """Origin-gated URL preview frame for a live second-origin site or dev server.
+
+    Unlike :func:`html` (which renders inline HTML inside a ``srcDoc`` frame),
+    ``preview_frame`` loads ``url`` inside a sandboxed ``<iframe>`` **only**
+    when ``url``'s parsed origin matches an explicit entry in
+    ``allowed_origins`` (``http(s)://host[:port]``; ``"*"`` is rejected).
+    The embedding host's ``Content-Security-Policy`` (``frame-src``) remains
+    authoritative.
+    """
+    comp: dict[str, Any] = {
+        "type": "preview_frame",
+        "url": str(url),
+        "allowed_origins": [str(o) for o in allowed_origins],
+        "title": title,
+        "height": height,
+        "viewport": viewport,
+        "open_in_new_tab": open_in_new_tab,
+        "viewport_controls": viewport_controls,
+    }
+    if sandbox is not None:
+        comp["sandbox"] = sandbox
     return comp
 
 

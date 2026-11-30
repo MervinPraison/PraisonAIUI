@@ -18,6 +18,19 @@ export interface BlockTreeAction {
   readonly updateUrl?: boolean
 }
 
+export interface BlockFormState {
+  /** Form's configured `action` identifier (empty string when unset). */
+  readonly action: string
+  /** Current collected input values keyed by field `name`. */
+  readonly values: Readonly<Record<string, unknown>>
+  /** True when current values differ from the form's baseline values. */
+  readonly dirty: boolean
+  /** True while a submit or named action on this form is in flight. */
+  readonly busy: boolean
+  /** Active named action id while in flight, or `null` when idle. */
+  readonly pendingAction: string | null
+}
+
 export interface BlockTreeProps {
   /** A single block node or an array of sibling block nodes to render. */
   node: BlockNode | readonly BlockNode[]
@@ -28,29 +41,16 @@ export interface BlockTreeProps {
    * Return `false` to indicate the action did not succeed.
    */
   onAction?: (req: BlockTreeAction) => boolean | void | Promise<boolean | void>
+  /**
+   * Optional observer called when a native `form` block inside this tree mounts,
+   * changes value, toggles dirty state, or starts/finishes a pending action.
+   */
+  onFormState?: (state: BlockFormState) => void
   /** Optional placeholder rendered while the lazy blocks engine loads. */
   fallback?: ReactNode
 }
 
 type InnerProps = Omit<BlockTreeProps, 'fallback'>
-
-let Loaded: ComponentType<InnerProps> | null = null
-let pending: Promise<{ default: ComponentType<InnerProps> }> | null = null
-
-function loadBlockTree() {
-  pending ??= import('@/blocks/BlockRenderer')
-    .then((m) => {
-      Loaded = m.BlockTreeView as ComponentType<InnerProps>
-      return { default: Loaded }
-    })
-    .catch((err: unknown) => {
-      pending = null
-      throw err
-    })
-  return pending
-}
-
-const LazyBlockTree = retryableLazy<InnerProps>(loadBlockTree)
 
 class BlockTreeBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
@@ -68,22 +68,51 @@ class BlockTreeBoundary extends Component<{ fallback: ReactNode; children: React
     console.error('[aiui sdk] BlockTree renderer failed to load', error, info.componentStack)
   }
 
+  private retry = () => {
+    retryFailedLazies()
+    this.setState({ failed: false })
+  }
+
   render() {
-    return this.state.failed ? this.props.fallback : this.props.children
+    if (!this.state.failed) return this.props.children
+    if (this.props.fallback) return this.props.fallback
+    return (
+      <div
+        role="alert"
+        data-aiui-blocktree-error="true"
+        className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-destructive/30 px-3 py-2 text-xs text-muted-foreground"
+      >
+        <span>Blocks renderer failed to load.</span>
+        <button
+          type="button"
+          onClick={this.retry}
+          className="shrink-0 rounded-md border border-border bg-background px-2 py-0.5 text-xs text-foreground"
+        >
+          Retry
+        </button>
+      </div>
+    )
   }
 }
 
-export function BlockTree({ fallback = null, ...props }: BlockTreeProps): JSX.Element {
-  const Ready = Loaded
-  return (
-    <BlockTreeBoundary fallback={fallback}>
-      {Ready ? (
-        <Ready {...props} />
-      ) : (
+/** Internal factory for deterministic unit tests (keeps the wrapper identity stable). */
+export function createBlockTree(
+  loader: () => Promise<{ default: ComponentType<InnerProps> }>,
+): ComponentType<BlockTreeProps> {
+  const LazyView = retryableLazy<InnerProps>(loader)
+  return function BlockTreeHost({ fallback = null, ...props }: BlockTreeProps): JSX.Element {
+    return (
+      <BlockTreeBoundary fallback={fallback}>
         <Suspense fallback={fallback}>
-          <LazyBlockTree {...props} />
+          <LazyView {...props} />
         </Suspense>
-      )}
-    </BlockTreeBoundary>
-  )
+      </BlockTreeBoundary>
+    )
+  }
 }
+
+export const BlockTree: ComponentType<BlockTreeProps> = createBlockTree(() =>
+  import('@/blocks/BlockRenderer').then((m) => ({
+    default: m.BlockTreeView as ComponentType<InnerProps>,
+  })),
+)

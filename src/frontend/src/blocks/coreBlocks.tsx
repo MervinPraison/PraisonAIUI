@@ -22,8 +22,10 @@
  * raw HTML).
  */
 import {
+  useCallback,
   useEffect,
   useId,
+  useRef,
   useState,
   type ComponentType,
   type CSSProperties,
@@ -56,6 +58,7 @@ import { tabForKey } from './tabKeys'
 import { LazySection, StatusBlock } from './pageBlocks'
 import { LinkBlock, mediaBlocks } from './mediaBlocks'
 import { isSearchable, optionList } from './formState'
+import { collectFormValues } from './formState'
 import { useFormSubmit } from './useFormSubmit'
 import { TableBlock } from './table/DataTable'
 import { benchmarkText, Sparkline, sparkValues } from './chart/spark'
@@ -749,27 +752,151 @@ function ButtonGroupBlock({ node }: CoreBlockProps) {
 // eslint-disable-next-line react-refresh/only-export-components
 export { collectFormValues } from './formState'
 
+interface FormActionSpec {
+  id: string
+  label: string
+  variant: 'default' | 'secondary' | 'outline' | 'destructive' | 'ghost'
+  disabled: boolean
+  submit: boolean
+}
+
+function parseFormActions(raw: unknown): FormActionSpec[] {
+  const out: FormActionSpec[] = []
+  for (const entry of arr(raw)) {
+    if (!isRecord(entry)) continue
+    const id = str(entry.id || entry.action)
+    const label = str(entry.label, id)
+    if (!id || !label) continue
+    const v = str(entry.variant, 'outline')
+    out.push({
+      id,
+      label,
+      variant: (v !== 'link' && BUTTON_VARIANTS.has(v) ? v : 'outline') as FormActionSpec['variant'],
+      disabled: entry.disabled === true,
+      submit: entry.submit === true,
+    })
+  }
+  return out
+}
+
 /** `form` / `form_action`: posts every input by name; `submit_on_change` posts on each change. */
 function FormBlock({ node, page }: CoreBlockProps) {
   const p = propsOf(node)
+  const ctx = useBlockContext()
+  const formAction = str(p.action)
   const submitLabel = str(p.submit_label, 'Submit')
-  const { formRef, busy, submit } = useFormSubmit(submitLabel, p.submit_on_change === true, {
-    method: str(p.method).toLowerCase() === 'get' ? 'get' : undefined,
-    updateUrl: p.update_url === true,
-  })
+  const namedActions = parseFormActions(p.actions)
+  const primaryAction = namedActions.find((a) => a.submit) ?? namedActions[0]
+  const baselineKey = p.baseline_key !== undefined ? String(p.baseline_key) : undefined
+
+  const { formRef, busy, pendingAction, submit } = useFormSubmit(
+    primaryAction?.label ?? submitLabel,
+    p.submit_on_change === true,
+    {
+      method: str(p.method).toLowerCase() === 'get' ? 'get' : undefined,
+      updateUrl: p.update_url === true,
+    },
+  )
+
+  const baselineRef = useRef<string | null>(null)
+  const emitState = useCallback(
+    (nextBusy = busy, nextPending = pendingAction) => {
+      if (!ctx.onFormState || !formRef.current) return
+      const values = collectFormValues(formRef.current)
+      const serialized = JSON.stringify(values)
+      if (baselineRef.current === null) baselineRef.current = serialized
+      ctx.onFormState({
+        action: formAction,
+        values,
+        dirty: serialized !== baselineRef.current,
+        busy: nextBusy,
+        pendingAction: nextPending,
+      })
+    },
+    [busy, ctx, formAction, formRef, pendingAction],
+  )
+
+  // Reset baseline on mount or when caller advances `baseline_key` (e.g. saved revision).
+  useEffect(() => {
+    const form = formRef.current
+    if (!form || !ctx.onFormState) return
+    baselineRef.current = JSON.stringify(collectFormValues(form))
+    emitState()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally resets baseline on baselineKey change
+  }, [baselineKey])
+
+  // Subscribe to native input/change/reset events while an observer is attached.
+  useEffect(() => {
+    const form = formRef.current
+    if (!form || !ctx.onFormState) return
+    const onFieldEvent = () => emitState()
+    form.addEventListener('input', onFieldEvent)
+    form.addEventListener('change', onFieldEvent)
+    form.addEventListener('reset', onFieldEvent)
+    return () => {
+      form.removeEventListener('input', onFieldEvent)
+      form.removeEventListener('change', onFieldEvent)
+      form.removeEventListener('reset', onFieldEvent)
+    }
+  }, [ctx.onFormState, emitState, formRef])
+
+  // Report busy/pendingAction transitions to the observer.
+  useEffect(() => {
+    if (!ctx.onFormState) return
+    emitState(busy, pendingAction)
+  }, [busy, ctx.onFormState, emitState, pendingAction])
+
+  const triggerAction = (action?: FormActionSpec) => {
+    if (action) {
+      void submit({ action: action.id }, false, action.id, action.label)
+      return
+    }
+    void submit(undefined, false, formAction || 'submit', submitLabel)
+  }
+
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    void submit()
+    if (primaryAction) {
+      if (primaryAction.disabled) return
+      triggerAction(primaryAction)
+      return
+    }
+    triggerAction()
   }
+
   return (
-    <form ref={formRef} data-action={str(p.action) || undefined} onSubmit={onSubmit} className="flex min-w-0 flex-col gap-4">
+    <form ref={formRef} data-action={formAction || undefined} onSubmit={onSubmit} className="flex min-w-0 flex-col gap-4">
       <BlockList nodes={childNodes(node)} page={page} />
-      <div>
-        <Button type="submit" size="sm" disabled={busy} aria-busy={busy || undefined}>
-          {busy && <Spinner aria-hidden role={undefined} />}
-          {submitLabel}
-        </Button>
-      </div>
+      {namedActions.length > 0 ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-2" data-aiui-form-actions="true">
+          {namedActions.map((act) => {
+            const isPrimary = act === primaryAction
+            const isPending = busy && pendingAction === act.id
+            return (
+              <Button
+                key={act.id}
+                type={isPrimary ? 'submit' : 'button'}
+                variant={act.variant}
+                size="sm"
+                disabled={busy || act.disabled}
+                aria-busy={isPending || undefined}
+                data-form-action={act.id}
+                onClick={isPrimary ? undefined : () => triggerAction(act)}
+              >
+                {isPending && <Spinner aria-hidden role={undefined} />}
+                {act.label}
+              </Button>
+            )
+          })}
+        </div>
+      ) : (
+        <div>
+          <Button type="submit" size="sm" disabled={busy} aria-busy={busy || undefined}>
+            {busy && <Spinner aria-hidden role={undefined} />}
+            {submitLabel}
+          </Button>
+        </div>
+      )}
     </form>
   )
 }
@@ -982,6 +1109,9 @@ const LogViewerTemplate = templateBlock(loadLogViewer)
 const CodeEditorTemplate = templateBlock(loadCodeEditor)
 // The chart library loads with this chunk only, never with the blocks chunk.
 const ChartBlockLazy = templateBlock(loadChart)
+const PreviewFrameLazy = templateBlock(() =>
+  import('./PreviewFrameBlock').then((m) => ({ default: m.PreviewFrameBlock })),
+)
 
 // Filter inputs (blocks/inputs): the combobox chunk carries cmdk + popover.
 const SearchableSelect = templateBlock(() => loadCombobox().then((m) => ({ default: m.SearchableSelect })))
@@ -1041,6 +1171,7 @@ const CORE: Record<string, CoreBlock> = {
   markdown: MarkdownBlock,
   html: HtmlBlock,
   html_embed: HtmlBlock,
+  preview_frame: PreviewFrameLazy,
   code_block: CodeBlock,
   code: CodeBlock,
   json_view: JsonBlock,

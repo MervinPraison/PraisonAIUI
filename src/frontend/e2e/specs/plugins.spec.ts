@@ -333,6 +333,122 @@ test('a React plugin using BlockTree renders built-in blocks lazily and handles 
   expect(errors.pageErrors).toEqual([])
 })
 
+test('BlockTree preserves textarea DOM node, value, focus and selection across first-render rerender and supports form draft state + named actions', async ({ page }) => {
+  const errors = collectPageErrors(page)
+  const pluginCode = `
+    import { createElement as h, useState } from 'react'
+    import { BlockTree } from '@aiui/sdk'
+    export default function DraftEditorPlugin({ page }) {
+      const [dirty, setDirty] = useState(false)
+      const [rev, setRev] = useState(1)
+      const [saved, setSaved] = useState('none')
+      const [savedBody, setSavedBody] = useState('Initial draft text')
+      return h('div', { 'data-testid': 'cms-editor-plugin' },
+        h('span', { 'data-testid': 'dirty-badge' }, dirty ? 'Unsaved edits' : 'Saved'),
+        h('span', { 'data-testid': 'last-submit' }, saved),
+        h(BlockTree, {
+          page,
+          node: {
+            type: 'form_action',
+            props: {
+              action: 'draft_form',
+              baseline_key: String(rev),
+              actions: [
+                { id: 'save', label: 'Save draft', variant: 'default', submit: true, disabled: !dirty },
+                { id: 'preview', label: 'Preview', variant: 'outline', disabled: dirty },
+              ],
+            },
+            children: [
+              {
+                type: 'textarea_input',
+                props: { name: 'markdown', label: 'Markdown', value: savedBody, rows: 4 },
+              },
+            ],
+          },
+          onFormState: (st) => {
+            setDirty(st.dirty)
+          },
+          onAction: ({ body }) => {
+            setSaved(body.action + ':' + body.markdown)
+            if (body.action === 'save') {
+              setSavedBody(String(body.markdown || ''))
+              setRev((r) => r + 1)
+            }
+            return true
+          },
+        }),
+      )
+    }
+  `
+  const sri = 'sha384-' + createHash('sha384').update(pluginCode).digest('base64')
+  await page.route('**/_plugins/hello/hello.js*', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: pluginCode }),
+  )
+  await page.route('**/hello', async (route) => {
+    if (route.request().resourceType() !== 'document') return route.continue()
+    const res = await route.fetch()
+    let html = await res.text()
+    const match = html.match(/"\/_plugins\/hello\/hello\.js"\s*:\s*"(sha384-[^"]+)"/)
+    if (match) html = html.split(match[1]).join(sri)
+    await route.fulfill({ response: res, body: html })
+  })
+
+  await page.goto('/hello')
+  const textarea = page.locator('textarea[name="markdown"]')
+  await expect(textarea).toBeVisible()
+  await expect(page.getByTestId('dirty-badge')).toHaveText('Saved')
+  await expect(page.getByRole('button', { name: 'Save draft' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Preview' })).toBeEnabled()
+
+  // Capture the exact initial DOM element reference before typing triggers a parent rerender.
+  await page.evaluate(() => {
+    ;(window as unknown as { __origTa?: HTMLTextAreaElement | null }).__origTa =
+      document.querySelector('textarea[name="markdown"]')
+  })
+
+  await textarea.click()
+  await textarea.fill('Updated line 1\nUpdated line 2')
+  // Move cursor inside text and verify selection survives the state-driven rerender.
+  await page.evaluate(() => {
+    const el = document.querySelector('textarea[name="markdown"]') as HTMLTextAreaElement | null
+    el?.focus()
+    el?.setSelectionRange(7, 14)
+  })
+  await expect(page.getByTestId('dirty-badge')).toHaveText('Unsaved edits')
+  await expect(page.getByRole('button', { name: 'Save draft' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Preview' })).toBeDisabled()
+
+  const preserved = await page.evaluate(() => {
+    const el = document.querySelector('textarea[name="markdown"]') as HTMLTextAreaElement | null
+    const orig = (window as unknown as { __origTa?: HTMLTextAreaElement | null }).__origTa
+    return {
+      sameNode: Boolean(el && orig && el === orig),
+      focused: Boolean(el && document.activeElement === el),
+      value: el?.value ?? '',
+      start: el?.selectionStart ?? -1,
+      end: el?.selectionEnd ?? -1,
+    }
+  })
+  expect(preserved).toEqual({
+    sameNode: true,
+    focused: true,
+    value: 'Updated line 1\nUpdated line 2',
+    start: 7,
+    end: 14,
+  })
+
+  // Save draft sends the edited multiline value + named action id, then resets dirty via baseline_key.
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByTestId('last-submit')).toHaveText('save:Updated line 1\nUpdated line 2')
+  await expect(page.getByTestId('dirty-badge')).toHaveText('Saved')
+  await expect(page.getByRole('button', { name: 'Preview' })).toBeEnabled()
+
+  // Preview sends its own exact action id + collected values.
+  await page.getByRole('button', { name: 'Preview' }).click()
+  await expect(page.getByTestId('last-submit')).toHaveText('preview:Updated line 1\nUpdated line 2')
+  expect(errors.pageErrors).toEqual([])
+})
+
 test('a React plugin using openWebSocket exchanges a single-use ticket and receives messages', async ({ page }) => {
   const errors = collectPageErrors(page)
   const seenUrls: string[] = []

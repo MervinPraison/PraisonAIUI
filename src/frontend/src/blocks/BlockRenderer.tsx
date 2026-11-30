@@ -26,7 +26,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { retryFailedLazies } from '@/lib/retryableLazy'
 import type { ShellPage } from '@/sdk/manifest'
 import { getBlock, isFallbackBlock, useRegistryVersion, type BlockNode } from '@/sdk/registry'
-import { BlockContext, type BlockActionRequest, type BlockContextValue } from './context'
+import { BlockContext, type BlockActionRequest, type BlockContextValue, type BlockFormState } from './context'
 // Side effect: registers the core blocks as fallbacks in the SDK registry.
 import './coreBlocks'
 import { hasLegacyCustomComponent, LegacyBlockFallback } from './LegacyBlockFallback'
@@ -128,17 +128,22 @@ export interface BlockTreeViewProps {
   node: BlockNode | readonly BlockNode[]
   page?: ShellPage
   onAction?: (req: BlockActionRequest) => boolean | void | Promise<boolean | void>
+  onFormState?: (state: BlockFormState) => void
 }
 
 /**
  * Standalone block tree host for `@aiui/sdk`'s lazy `<BlockTree>` component.
  * Wraps `BlockRenderer` / `BlockList` with a `BlockContext` wired to `onAction`.
  */
-export function BlockTreeView({ node, page, onAction }: BlockTreeViewProps): JSX.Element {
+export function BlockTreeView({ node, page, onAction, onFormState }: BlockTreeViewProps): JSX.Element {
   const onActionRef = useRef(onAction)
+  const onFormStateRef = useRef(onFormState)
   useEffect(() => {
     onActionRef.current = onAction
   }, [onAction])
+  useEffect(() => {
+    onFormStateRef.current = onFormState
+  }, [onFormState])
 
   const ctx = useMemo<BlockContextValue>(
     () => ({
@@ -152,6 +157,15 @@ export function BlockTreeView({ node, page, onAction }: BlockTreeViewProps): JSX
         } catch (err) {
           console.warn('[aiui blocks] BlockTree onAction threw', err)
           return false
+        }
+      },
+      onFormState(state) {
+        const fn = onFormStateRef.current
+        if (!fn) return
+        try {
+          fn(state)
+        } catch (err) {
+          console.warn('[aiui blocks] BlockTree onFormState threw', err)
         }
       },
     }),
