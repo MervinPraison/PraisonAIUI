@@ -85,3 +85,5 @@ aiui.form(
     ],
 )
 ```
+
+Structured controls such as [`rich_text_input()`](rich-text-input.md), [`multiselect_input()`](multiselect-and-tags.md), and [`tags_input()`](multiselect-and-tags.md) participate in the exact same `onFormState`, `baseline_key`, and named-action contract and post their structured JSON values directly.

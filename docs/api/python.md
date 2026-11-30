@@ -875,6 +875,8 @@ async def my_dashboard():
 | `aiui.plotly_chart(fig, title="", *, height=None, caption=None)` | Convert a Plotly figure to a native Recharts `chart` block |
 | `aiui.table(data=None, *, headers=None, rows=None, row_ids=None, actions=None)` | Data table; accepts pandas/Polars DataFrames, dict lists, or headers + rows |
 | `aiui.file_upload(label="Upload file", *, name="files", accept=None, multiple=False, max_size_mb=10)` | Drag-and-drop file uploader backed by `/api/chat/attachments` |
+| `aiui.rich_text_input(label="", *, name=None, value=None, preserved_types=None, preserve_order=True)` | Lazy ProseMirror rich-text editor field with structured JSON output and protected blocks |
+| `aiui.preview_frame(url, *, allowed_origins, title="Site preview", height="640px", viewport="desktop")` | Origin-gated sandboxed iframe preview block |
 | `aiui.sheet(title, *, headers=None, rows=None, tabs=None, action=None, save_label="Save")` | Editable multi-tab spreadsheet with optional Save action callback |
 | `aiui.text(content)` | Text block |
 

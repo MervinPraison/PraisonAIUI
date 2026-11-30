@@ -449,6 +449,221 @@ test('BlockTree preserves textarea DOM node, value, focus and selection across f
   expect(errors.pageErrors).toEqual([])
 })
 
+test('BlockTree recovers from a simulated chunk-load failure via Retry and preserves edits', async ({ page }) => {
+  const errors = collectPageErrors(page)
+  let failedOnce = false
+  await page.route('**/assets/BlockRenderer-*.js*', (route) => {
+    if (!failedOnce) {
+      failedOnce = true
+      return route.abort('failed')
+    }
+    return route.continue()
+  })
+
+  const pluginCode = `
+    import { createElement as h, useState } from 'react'
+    import { BlockTree } from '@aiui/sdk'
+    export default function RetryPlugin({ page }) {
+      const [dirty, setDirty] = useState(false)
+      return h('div', { 'data-testid': 'retry-plugin' },
+        h('span', { 'data-testid': 'retry-dirty' }, dirty ? 'dirty' : 'clean'),
+        h(BlockTree, {
+          page,
+          node: {
+            type: 'form_action',
+            props: { action: 'retry_form', submit_label: 'Save' },
+            children: [{ type: 'textarea_input', props: { name: 'notes', label: 'Notes', value: 'Start' } }],
+          },
+          onFormState: (st) => setDirty(st.dirty),
+        }),
+      )
+    }
+  `
+  const sri = 'sha384-' + createHash('sha384').update(pluginCode).digest('base64')
+  await page.route('**/_plugins/hello/hello.js*', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: pluginCode }),
+  )
+  await page.route('**/hello', async (route) => {
+    if (route.request().resourceType() !== 'document') return route.continue()
+    const res = await route.fetch()
+    let html = await res.text()
+    const match = html.match(/"\/_plugins\/hello\/hello\.js"\s*:\s*"(sha384-[^"]+)"/)
+    if (match) html = html.split(match[1]).join(sri)
+    await route.fulfill({ response: res, body: html })
+  })
+
+  await page.goto('/hello')
+  const retryBtn = page.getByRole('button', { name: 'Retry' })
+  await expect(retryBtn).toBeVisible()
+  await retryBtn.click()
+
+  const notes = page.locator('textarea[name="notes"]')
+  await expect(notes).toBeVisible()
+  await notes.fill('Recovered edit')
+  await expect(page.getByTestId('retry-dirty')).toHaveText('dirty')
+  await expect(notes).toHaveValue('Recovered edit')
+  expect(failedOnce).toBe(true)
+  expect(errors.pageErrors).toEqual([])
+})
+
+test('rich_text_input lazy-loads only on demand, preserves focus/protected blocks, supports undo/redo/paste, and submits structured JSON', async ({ page }) => {
+  const errors = collectPageErrors(page)
+  const fetchedChunks: string[] = []
+  page.on('request', (req) => {
+    if (req.url().includes('/assets/')) fetchedChunks.push(req.url())
+  })
+
+  // Delay ProseMirror chunk slightly so we can prove focus transfers across lazy load.
+  let releaseEngine: (() => void) | null = null
+  const engineHeld = new Promise<void>((resolve) => {
+    releaseEngine = resolve
+  })
+  let sawEngineRequest = false
+  await page.route('**/assets/prosemirrorEngine-*.js*', async (route) => {
+    sawEngineRequest = true
+    await engineHeld
+    await route.continue()
+  })
+
+  const pluginCode = `
+    import { createElement as h, useState } from 'react'
+    import { BlockTree } from '@aiui/sdk'
+    const INITIAL_DOC = {
+      type: 'doc',
+      content: [
+        { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: 'Intro' }] },
+        { type: 'paragraph', content: [{ type: 'text', text: 'Hello ' }] },
+        { type: 'preserved', attrs: { id: 'p-0', label: 'Mermaid diagram', hint: 'View in themed preview' } },
+      ],
+    }
+    export default function RichEditorPlugin({ page }) {
+      const [showEditor, setShowEditor] = useState(false)
+      const [dirty, setDirty] = useState(false)
+      const [rev, setRev] = useState(1)
+      const [submitted, setSubmitted] = useState('')
+      return h('div', { 'data-testid': 'rich-editor-plugin' },
+        h('button', { type: 'button', 'data-testid': 'open-editor', onClick: () => setShowEditor(true) }, 'Open editor'),
+        h('span', { 'data-testid': 'rich-dirty' }, dirty ? 'Unsaved edits' : 'Saved'),
+        h('pre', { 'data-testid': 'rich-submitted' }, submitted),
+        showEditor && h(BlockTree, {
+          page,
+          node: {
+            type: 'form_action',
+            props: {
+              action: 'page_edit',
+              baseline_key: String(rev),
+              actions: [
+                { id: 'save', label: 'Save draft', variant: 'default', submit: true, disabled: !dirty },
+              ],
+            },
+            children: [
+              { type: 'text_input', props: { name: 'title', label: 'Page title', value: 'Intro' } },
+              {
+                type: 'rich_text_input',
+                props: {
+                  name: 'doc',
+                  label: 'Page content',
+                  value: INITIAL_DOC,
+                  preserved_types: [{ type: 'preserved', label: 'Mermaid diagram', hint: 'View in themed preview' }],
+                },
+              },
+            ],
+          },
+          onFormState: (st) => setDirty(st.dirty),
+          onAction: ({ body }) => {
+            setSubmitted(JSON.stringify(body))
+            if (body.action === 'save') setRev((r) => r + 1)
+            return true
+          },
+        }),
+      )
+    }
+  `
+  const sri = 'sha384-' + createHash('sha384').update(pluginCode).digest('base64')
+  await page.route('**/_plugins/hello/hello.js*', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: pluginCode }),
+  )
+  await page.route('**/hello', async (route) => {
+    if (route.request().resourceType() !== 'document') return route.continue()
+    const res = await route.fetch()
+    let html = await res.text()
+    const match = html.match(/"\/_plugins\/hello\/hello\.js"\s*:\s*"(sha384-[^"]+)"/)
+    if (match) html = html.split(match[1]).join(sri)
+    await route.fulfill({ response: res, body: html })
+  })
+
+  await page.goto('/hello')
+  await expect(page.getByTestId('open-editor')).toBeVisible()
+  // Before opening the rich-text field, ProseMirror must NOT have been fetched.
+  expect(fetchedChunks.some((u) => u.includes('prosemirrorEngine'))).toBe(false)
+
+  await page.getByTestId('open-editor').click()
+  const placeholderBox = page.locator('[data-aiui-rich-text="true"] .aiui-rich-host')
+  await expect(placeholderBox).toBeVisible()
+  // Focus the field BEFORE ProseMirror finishes loading.
+  await placeholderBox.focus()
+  releaseEngine!()
+
+  const prose = page.locator('[data-aiui-rich-text="true"] .ProseMirror')
+  await expect(prose).toBeVisible()
+  expect(sawEngineRequest).toBe(true)
+  // Focus transferred cleanly into the live ProseMirror surface across lazy load.
+  await expect(prose).toBeFocused()
+  await expect(page.getByTestId('rich-dirty')).toHaveText('Saved')
+
+  // Protected block renders and cannot be deleted by Select All + Backspace.
+  const preserved = prose.locator('[data-preserved-id="p-0"]')
+  await expect(preserved).toContainText('Mermaid diagram')
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+  await page.keyboard.press(`${mod}+a`)
+  await page.keyboard.press('Backspace')
+  await expect(preserved).toBeVisible()
+
+  // Edit the heading text + apply bold mark + verify undo/redo + dirty state.
+  await prose.locator('h1').click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' guide')
+  await expect(prose.locator('h1')).toContainText('Intro guide')
+  await expect(page.getByTestId('rich-dirty')).toHaveText('Unsaved edits')
+
+  // Undo reverts the typed word; Redo restores it.
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(prose.locator('h1')).toHaveText('Intro')
+  await page.getByRole('button', { name: 'Redo' }).click()
+  await expect(prose.locator('h1')).toContainText('Intro guide')
+
+  // Apply bold formatting via toolbar button & type into paragraph.
+  await prose.locator('p').click()
+  await page.keyboard.press('End')
+  await page.getByRole('button', { name: 'Bold' }).click()
+  await page.keyboard.type('world')
+  await expect(prose.locator('strong', { hasText: 'world' })).toBeVisible()
+
+  // Paste HTML containing an unsafe javascript: link; safe text survives, unsafe href is stripped.
+  await prose.evaluate((el) => {
+    const dt = new DataTransfer()
+    dt.setData('text/html', '<a href="javascript:alert(1)">pasted</a>')
+    dt.setData('text/plain', 'pasted')
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }))
+  })
+  await expect(prose).toContainText('pasted')
+  expect(await prose.locator('a[href^="javascript:"]').count()).toBe(0)
+
+  // Submit via named Save draft action and inspect structured payload alongside page settings.
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByTestId('rich-dirty')).toHaveText('Saved')
+  const rawSubmitted = await page.getByTestId('rich-submitted').textContent()
+  const payload = JSON.parse(rawSubmitted || '{}')
+  expect(payload.action).toBe('save')
+  expect(payload.title).toBe('Intro')
+  expect(payload.doc?.type).toBe('doc')
+  expect(JSON.stringify(payload.doc)).toContain('Intro guide')
+  expect(JSON.stringify(payload.doc)).toContain('"type":"preserved"')
+  expect(JSON.stringify(payload.doc)).toContain('"id":"p-0"')
+  expect(JSON.stringify(payload.doc)).not.toContain('javascript:')
+  expect(errors.pageErrors).toEqual([])
+})
+
 test('a React plugin using openWebSocket exchanges a single-use ticket and receives messages', async ({ page }) => {
   const errors = collectPageErrors(page)
   const seenUrls: string[] = []

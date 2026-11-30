@@ -238,6 +238,14 @@ const chartFiles = filesOf(manifest, staticClosure(manifest, [chartKey]), { css:
   (f) => !bootSet.has(f) && !blockPageFiles.has(f),
 )
 
+// The rich-text input block (blocks/rich-text/prosemirrorEngine.ts with ProseMirror),
+// a lazy chunk: its closure minus boot and minus the blocks page (BlockPage) closure.
+const richTextKey = 'src/blocks/rich-text/prosemirrorEngine.ts'
+if (!manifest[richTextKey]) throw new Error('.size-limit.mjs: no prosemirrorEngine chunk in the build')
+const richTextFiles = filesOf(manifest, staticClosure(manifest, [richTextKey]), { css: true }).filter(
+  (f) => !bootSet.has(f) && !blockPageFiles.has(f),
+)
+
 // Everything under dist/assets ships in the Python wheel.
 const allAssets = readdirSync(path.join(DIST, 'assets'), { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
@@ -426,6 +434,9 @@ export default [
   // 127.8 kB measured + 10% (2026-11-22). Never on the boot path (npm run
   // check:closure fails if recharts reaches it).
   { name: 'chart block chunk (lazy, recharts; minus boot and the blocks page)', path: abs(chartFiles), limit: '140.6 kB', gzip: true },
+  // 78.1 kB measured + 10% (2026-11-30). Never on the boot path (npm run
+  // check:closure fails if ProseMirror reaches it).
+  { name: 'rich-text block chunk (lazy, ProseMirror; minus boot and the blocks page)', path: abs(richTextFiles), limit: '86 kB', gzip: true },
   ...layoutEntries,
   ...defaultLayoutFirstScreen,
   { name: 'Pro fonts (Geist + Geist Mono, latin woff2, as served)', path: abs(PRO_FONTS), limit: '58 kB', brotli: false },
@@ -595,5 +606,6 @@ export default [
   // 11,798,000 B (+9,000 B, 2026-11-29): upgrade lazy VisualDiagram chunk to aidiagram-js v0.2.5 (paired bowed edges, backslash unescape, ER cardinality & spacing, HTML/#-entity decoding, <br/> edge cleanup, Markdown/FA strings, YAML frontmatter, v11 syntax parity, wide flat LR width, nested TB skip-lanes & subgraph header fit; 0 B added to boot/chat).
   // 11,798,100 B (+100 B, 2026-11-29): gate built-ins on manifest.builtins.{disabled,unmounted} (closes R2 gap & skips 404 server streams in create_shell_app).
   // 11,806,600 B (+8,500 B, 2026-11-30): native form named actions + onFormState observer + lazy origin-gated PreviewFrameBlock chunk.
-  { name: 'wheel: all of dist/assets (uncompressed)', path: allAssets, limit: '11806600 B', brotli: false },
+  // 12,050,000 B (+243,400 B, 2026-11-30): lazy rich_text_input block + ProseMirror engine chunk (0 B on boot, /chat, or index.css).
+  { name: 'wheel: all of dist/assets (uncompressed)', path: allAssets, limit: '12050000 B', brotli: false },
 ]

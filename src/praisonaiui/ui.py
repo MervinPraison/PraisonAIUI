@@ -1091,6 +1091,72 @@ def textarea_input(
     return _auto(comp, auto_submit)
 
 
+def rich_text_input(
+    label: str = "",
+    *,
+    name: str | None = None,
+    value: dict[str, Any] | None = None,
+    placeholder: str = "",
+    disabled: bool = False,
+    read_only: bool = False,
+    preserved_types: Sequence[dict[str, Any] | str] | None = None,
+    preserve_order: bool = True,
+    toolbar: Sequence[str] | None = None,
+    min_height: int | None = None,
+    auto_submit: bool = False,
+) -> dict:
+    """A lazy-loaded structured rich-text editor field for editorial workflows.
+
+    Edits a ProseMirror-compatible JSON document (``{'type': 'doc', 'content': [...]}``)
+    with headings, paragraphs, links, lists, blockquotes, code blocks, inline
+    formatting, undo/redo, and host-defined protected blocks. Submits its
+    structured JSON value directly through the enclosing ``form`` / ``form_action``.
+
+    Args:
+        label: Accessible field label.
+        name: Form field key posted in ``form`` payloads and ``onFormState``.
+        value: Initial structured JSON document (defaults to an empty paragraph doc).
+        placeholder: Optional placeholder text when empty.
+        disabled: Disable editing and toolbar controls.
+        read_only: Render as non-editable rich content.
+        preserved_types: Optional host-defined protected atom block types
+            (e.g. ``[{'type': 'diagram_block', 'label': 'Diagram', 'hint': 'View in preview'}]``).
+            The generic ``"preserved"`` block type is always registered.
+        preserve_order: When True (default), reject edits that delete, reorder,
+            or duplicate protected blocks.
+        toolbar: Optional subset of toolbar action names to show.
+        min_height: Optional minimum editor surface height in pixels.
+        auto_submit: Submit the enclosing form when the document changes.
+    """
+    default_doc = dict(type="doc", content=[dict(type="paragraph")])
+    comp: dict[str, Any] = {
+        "type": "rich_text_input",
+        "label": label,
+        "value": value
+        if isinstance(value, dict) and value.get("type") == "doc"
+        else default_doc,
+        "preserve_order": bool(preserve_order),
+    }
+    if name is not None:
+        comp["name"] = name
+    if placeholder:
+        comp["placeholder"] = placeholder
+    if disabled:
+        comp["disabled"] = True
+    if read_only:
+        comp["read_only"] = True
+    if preserved_types is not None:
+        comp["preserved_types"] = [
+            dict(item) if isinstance(item, dict) else str(item)
+            for item in preserved_types
+        ]
+    if toolbar is not None:
+        comp["toolbar"] = [str(item) for item in toolbar]
+    if min_height is not None:
+        comp["min_height"] = int(min_height)
+    return _auto(comp, auto_submit)
+
+
 # ── Tier 3: Layout & Advanced Components ─────────────────────────────
 
 

@@ -521,6 +521,7 @@ _LAZY_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "switch_input",
             "radio_input",
             "textarea_input",
+            "rich_text_input",
             # Tier 3 — layout & advanced
             "container",
             "expander",
@@ -894,6 +895,7 @@ __all__ = [
     "switch_input",
     "radio_input",
     "textarea_input",
+    "rich_text_input",
     # Tier 3 — layout & advanced
     "container",
     "expander",

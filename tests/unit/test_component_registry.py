@@ -98,6 +98,7 @@ class TestPythonJSComponentParity:
             "file_upload",
             "chat_panel",
             "preview_frame",
+            "rich_text_input",
         }
         missing = py_types - js_cases - app_shell_only
         assert not missing, (
