@@ -98,15 +98,17 @@ function createLazyMermaidPlugin(untrusted: boolean): DiagramPlugin {
             return {
                 initialize() { /* config is applied per render below */ },
                 async render(id: string, source: string) {
+                    // Docs only: yield one paint before pulling in Mermaid so text paints first and a
+                    // rapid click-through cancels an abandoned page's diagrams. The epoch tracks docs
+                    // navigation, so chat diagrams (a widget beside the docs) are never cancelled.
                     const epoch = getRenderEpoch()
-                    // Yield one paint before pulling in the heavy Mermaid bundle so headings/text
-                    // paint first and rapid click-through navigations cancel before Mermaid parses.
-                    await new Promise((resolve) => setTimeout(resolve, 32))
-                    if (epoch !== getRenderEpoch()) return { svg: '' }
+                    const stale = () => !untrusted && epoch !== getRenderEpoch()
+                    if (!untrusted) await new Promise((resolve) => setTimeout(resolve, 32))
+                    if (stale()) return { svg: '' }
                     const mermaid = await loadMermaid()
-                    if (epoch !== getRenderEpoch()) return { svg: '' }
+                    if (stale()) return { svg: '' }
                     return exclusive(async () => {
-                        if (epoch !== getRenderEpoch()) return { svg: '' }
+                        if (stale()) return { svg: '' }
                         mermaid.initialize({
                             startOnLoad: false,
                             suppressErrorRendering: true,
