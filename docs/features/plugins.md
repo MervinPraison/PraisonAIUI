@@ -11,6 +11,7 @@ it through the `praisonaiui.plugins` entry point.
 | [Scaffolding & Types](plugins/scaffolding-and-types.md) | `aiui plugins init`, `aiui plugins types`, PEP 561 `py.typed`, `jsconfig.json`/`tsconfig.json` |
 | [Browser SDK (`@aiui/sdk`)](plugins/browser-sdk.md) | `<BlockTree>`, `useLiveData`, `pageLinkProps`, `openWebSocket`, `notifications`, slots & commands |
 | [Shell Hosting & CSP](plugins/shell-hosting-and-csp.md) | `create_shell_app()`, strict sha256 CSP helpers, ASGI `lifespan(app)`, `manifest.builtins` |
+| [Compiled Site & Inventory](plugins/site-hosting-and-inventory.md) | `create_site_app()` (`mode="static"` / `allow_frame_origin`), `list_docs_pages()` / `DocPageInfo` |
 | [Testing Plugins](plugins/testing.md) | `praisonaiui.testing.plugin_test_client`, `assert_contract()`, `isolated_aiui_state()` |
 
 The smallest complete plugin lives in

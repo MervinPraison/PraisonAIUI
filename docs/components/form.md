@@ -61,4 +61,27 @@ aiui.form(
 |---|---|---|
 | `action`, `children` | `str`, `list` | Server action name and list of input components. |
 | `submit_label` | `str` | Submit button text (default `"Submit"`). |
+| `actions` | `list[dict] \| None` | Optional named action buttons (`{"id", "label", "variant", "disabled", "submit"}`). Each button submits all collected form values plus `action: id`. |
+| `baseline_key` | `str \| None` | Optional revision key; changing it resets the clean/dirty baseline reported to `<BlockTree onFormState={...} />`. |
 | `method`, `update_url`, `submit_on_change` | options | Use `method="get"` to sync filters to URL query params, or `submit_on_change=True` for instant updates. |
+
+## Named actions and draft state
+
+Use `actions` for multi-button workflows (such as **Save draft**, **Preview**, and **Publish**), and pass `onFormState` on [`<BlockTree>`](../features/plugins/browser-sdk.md) to track `{ action, values, dirty, busy, pendingAction }` without DOM event hacks:
+
+```python
+import praisonaiui as aiui
+
+aiui.form(
+    "draft_editor",
+    baseline_key="rev-3",
+    children=[
+        aiui.textarea_input("Body", name="markdown", value="# Hello", rows=8),
+    ],
+    actions=[
+        {"id": "save", "label": "Save draft", "variant": "default", "submit": True},
+        {"id": "preview", "label": "Preview", "variant": "outline"},
+        {"id": "publish", "label": "Publish", "variant": "secondary"},
+    ],
+)
+```

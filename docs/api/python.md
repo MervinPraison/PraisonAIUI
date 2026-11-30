@@ -107,6 +107,18 @@ with plugin_test_client(Plugin()) as harness:
 
 ---
 
+### `aiui.create_site_app(output, *, mode="full", cors_origins=None, allow_frame_origin=None)`
+
+Serve a compiled site directory (`aiui build` output) with full `aiui serve` parity (canonical URLs, base paths, redirects, `Accept: text/markdown`, and `DocsAuth`). Use `mode="static"` to disable optional live services (feedback, telemetry, MCP, Ask AI) and pass an explicit `allow_frame_origin="http://127.0.0.1:8000"` for CMS/staging framing. See [Compiled Site & Inventory](../features/plugins/site-hosting-and-inventory.md).
+
+---
+
+### `aiui.list_docs_pages(config_path=None, *, base_path=None)`
+
+Return a compile-aligned `list[DocPageInfo]` of canonical routes, effective titles (after snippet and variable expansion), checkout-relative source paths (local tooling only), and `kind` (`"editable"`, `"generated"`, or `"alias"`). See [Compiled Site & Inventory](../features/plugins/site-hosting-and-inventory.md).
+
+---
+
 ### `aiui.set_branding(title, logo)`
 
 Configure the sidebar branding (title text and logo).

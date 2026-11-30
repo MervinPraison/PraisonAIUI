@@ -153,6 +153,7 @@ navigation:
                 - features/plugins/scaffolding-and-types
                 - features/plugins/browser-sdk
                 - features/plugins/shell-hosting-and-csp
+                - features/plugins/site-hosting-and-inventory
                 - features/plugins/testing
             - features/marketplace
             - features/how-to-add-a-feature
@@ -236,6 +237,7 @@ navigation:
             - components/code-and-json
             - components/copy-field
             - components/media-players
+            - components/preview-frame
     - tab: "A2UI"
       groups:
         - group: "Start with A2UI"

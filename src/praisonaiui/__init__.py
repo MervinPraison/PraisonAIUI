@@ -56,6 +56,7 @@ if TYPE_CHECKING:
         video,
         welcome,
     )
+    from praisonaiui.compiler.inventory import DocPageInfo, list_docs_pages
     from praisonaiui.datastore import (
         BaseDataStore,
         JSONFileDataStore,
@@ -359,6 +360,7 @@ _LAZY_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "get_plugin_settings",
         ),
     ),
+    ("praisonaiui.compiler.inventory", ("DocPageInfo", "list_docs_pages")),
     (
         "praisonaiui.shell_app",
         (
@@ -986,4 +988,7 @@ __all__ = [
     "shell_csp_header",
     # Compiled-site ASGI factory
     "create_site_app",
+    # Compile-aligned docs inventory
+    "DocPageInfo",
+    "list_docs_pages",
 ]
