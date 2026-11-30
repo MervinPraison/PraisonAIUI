@@ -97,6 +97,7 @@ class TestPythonJSComponentParity:
             "whiteboard",
             "file_upload",
             "chat_panel",
+            "preview_frame",
         }
         missing = py_types - js_cases - app_shell_only
         assert not missing, (

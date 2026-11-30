@@ -29,6 +29,7 @@ const FORBIDDEN_SANDBOX = new Set([
 ])
 
 /** Normalize a list of explicit `http(s)://host[:port]` origins. Rejects `*` and non-http(s). */
+// eslint-disable-next-line react-refresh/only-export-components -- shared pure validator
 export function parseAllowedOrigins(raw: unknown): Set<string> {
   const out = new Set<string>()
   const list = typeof raw === 'string' ? [raw] : arr(raw)
@@ -49,6 +50,7 @@ export function parseAllowedOrigins(raw: unknown): Set<string> {
 }
 
 /** Validate a preview URL against the explicit allowlist. Returns normalized href or an error reason. */
+// eslint-disable-next-line react-refresh/only-export-components -- shared pure validator
 export function validatePreviewUrl(
   rawUrl: string,
   allowedOrigins: Set<string>,
@@ -77,6 +79,7 @@ export function validatePreviewUrl(
 }
 
 /** Filter sandbox tokens so parent navigation isolation is always preserved. */
+// eslint-disable-next-line react-refresh/only-export-components -- shared pure validator
 export function sanitizeSandbox(raw: string): string {
   const tokens = (raw.trim() || DEFAULT_SANDBOX)
     .split(/\s+/)

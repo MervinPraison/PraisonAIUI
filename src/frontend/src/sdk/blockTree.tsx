@@ -96,6 +96,7 @@ class BlockTreeBoundary extends Component<{ fallback: ReactNode; children: React
 }
 
 /** Internal factory for deterministic unit tests (keeps the wrapper identity stable). */
+// eslint-disable-next-line react-refresh/only-export-components -- internal test factory
 export function createBlockTree(
   loader: () => Promise<{ default: ComponentType<InnerProps> }>,
 ): ComponentType<BlockTreeProps> {
