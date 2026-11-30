@@ -367,6 +367,12 @@ class Compiler:
         )
         return scanner.scan()
 
+    def inventory(self) -> list:
+        """Return the compile-aligned :class:`DocPageInfo` inventory for local tooling."""
+        from praisonaiui.compiler.inventory import build_docs_inventory
+
+        return build_docs_inventory(self)
+
     @cached_property
     def _snippets(self) -> Snippets:
         docs = self.config.content.docs if self.config.content else None

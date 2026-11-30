@@ -67,6 +67,10 @@ export default function StatusPage({ page }) {
   return jsx(BlockTree, {
     node: nodes,
     page,
+    onFormState: (state) => {
+      // { action, values, dirty, busy, pendingAction } for native form blocks
+      console.log('dirty?', state.dirty, 'pending:', state.pendingAction)
+    },
     onAction: async (req) => {
       if (req.body?.op === 'sync') {
         notify({ title: 'Sync queued', description: 'Workers notified.' })
@@ -75,6 +79,8 @@ export default function StatusPage({ page }) {
   })
 }
 ```
+
+`<BlockTree>` keeps its lazy `<Suspense>` wrapper identity stable across initial load and subsequent rerenders, so uncontrolled native inputs and textareas preserve their DOM node, value, focus, and text selection when surrounding plugin state updates.
 
 ## Authenticated WebSockets (`openWebSocket`, `getWsTicket`)
 
