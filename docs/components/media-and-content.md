@@ -19,7 +19,8 @@ Display rich prose, documentation runbooks, image galleries, and playable media 
 | `aiui.gallery(items)` | `gallery` | Responsive thumbnail grid (`src`, `alt`, `caption`, optional click link) |
 | `aiui.audio_player(src, *, autoplay=False, title)` | `audio_player` | Built-in HTML5 audio player |
 | `aiui.video_player(src, *, autoplay=False, poster, title)` | `video_player` | Built-in HTML5 video player with poster image |
-| `aiui.html(content)` / `aiui.html_embed(content)` | `html` / `html_embed` | Trusted HTML snippet container |
+| `aiui.html(content)` / `aiui.html_embed(content)` | `html` / `html_embed` | Inline HTML snippet rendered in a constrained `srcDoc` frame |
+| `aiui.preview_frame(url, *, allowed_origins, title, height, viewport)` | `preview_frame` | Origin-gated [live URL preview frame](preview-frame.md) for staging sites and local dev servers |
 
 ## Examples
 

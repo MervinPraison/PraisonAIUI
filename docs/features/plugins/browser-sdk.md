@@ -46,7 +46,7 @@ export default function OperatingPage() {
 
 ## Reuse native shell blocks (`<BlockTree>`)
 
-Render any of PraisonAIUI's 71 native React blocks (`card`, `metric`, `table`, `chart`, `diff_viewer`, `tabs`, `form`, `button_group`, `alert`, …) inside a React plugin page without writing custom CSS. `<BlockTree>` lazy-loads the blocks engine on demand (zero boot-bundle cost) and wraps rendering in an error boundary:
+Render any of PraisonAIUI's 73 native React blocks (`card`, `metric`, `table`, `chart`, `diff_viewer`, `tabs`, [`form`](../../components/form.md), [`rich_text_input`](../../components/rich-text-input.md), [`preview_frame`](../../components/preview-frame.md), `button_group`, `alert`, …) inside a React plugin page without writing custom CSS. `<BlockTree>` lazy-loads the blocks engine on demand (zero boot-bundle cost) and wraps rendering in an error boundary with Retry recovery:
 
 ```js
 import { jsx } from 'react/jsx-runtime'
