@@ -19,7 +19,7 @@ import {
 import {
   Bold,
   Code,
-  Image as ImageIcon,
+  ImagePlus,
   Italic,
   Link2,
   List,
@@ -347,7 +347,7 @@ export function RichTextInputBlock({ node }: CoreBlockProps): JSX.Element {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => openMedia('image')}
             >
-              <ImageIcon aria-hidden className="size-3.5" />
+              <ImagePlus aria-hidden className="size-3.5" />
             </Button>
           )}
         </div>
