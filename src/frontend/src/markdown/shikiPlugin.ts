@@ -23,6 +23,7 @@ import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
 import type { GrammarState, ThemedToken, TokensResult } from 'shiki/core'
 import type { PluginConfig } from 'streamdown'
 import { codeSettings, type CodeGrammar } from './codeConfig'
+import { getRenderEpoch } from './pluginLoaders'
 
 type CodePlugin = NonNullable<PluginConfig['code']>
 type HighlightResult = NonNullable<ReturnType<CodePlugin['highlight']>>
@@ -325,6 +326,54 @@ function highlightNow(h: HighlighterCore, code: string, lang: string, themes: Th
     return result
 }
 
+// ── frame-budgeted async queue: keeps rapid navigation responsive on 80+ fence pages ──
+const SYNC_FRAME_BUDGET_MS = 14
+const CHUNK_BUDGET_MS = 12
+let frameUsedMs = 0
+let frameResetScheduled = false
+const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now())
+
+function noteSyncWork(ms: number): void {
+    frameUsedMs += ms
+    if (!frameResetScheduled) {
+        frameResetScheduled = true
+        setTimeout(() => {
+            frameUsedMs = 0
+            frameResetScheduled = false
+        }, 0)
+    }
+}
+
+interface DeferredHighlight {
+    epoch: number
+    run: () => void
+}
+const deferredQueue: DeferredHighlight[] = []
+let drainScheduled = false
+
+function drainDeferred(): void {
+    drainScheduled = false
+    const start = nowMs()
+    while (deferredQueue.length > 0) {
+        const job = deferredQueue.shift()!
+        if (job.epoch !== getRenderEpoch()) continue
+        job.run()
+        if (nowMs() - start >= CHUNK_BUDGET_MS) break
+    }
+    if (deferredQueue.length > 0) {
+        drainScheduled = true
+        setTimeout(drainDeferred, 0)
+    }
+}
+
+function enqueueHighlight(epoch: number, run: () => void): void {
+    deferredQueue.push({ epoch, run })
+    if (!drainScheduled) {
+        drainScheduled = true
+        setTimeout(drainDeferred, 0)
+    }
+}
+
 /** `themes`: [light, dark] unless the docs site set site.theme.code. */
 export function createCuratedCodePlugin(themes: Themes): CodePlugin {
     const wanted = chosenThemes(themes)
@@ -340,23 +389,49 @@ export function createCuratedCodePlugin(themes: Themes): CodePlugin {
                 const hit = cacheGet(`${known(lang) ? lang : 'text'}\n${code}`)
                 if (hit) return hit
             }
-            // Fast path: everything loaded, answer synchronously.
+            const epoch = getRenderEpoch()
+            // Fast path: everything loaded — answer synchronously while within frame budget,
+            // otherwise yield into small epoch-checked slices so navigation never freezes.
             if (ready && active) {
                 const use = readyLanguage(ready, lang)
                 if (use) {
-                    try {
-                        return highlightNow(ready, code, use, active, isIncomplete)
-                    } catch (e) {
-                        console.error('[aiui markdown] highlight failed', e)
-                        return null
+                    if (isIncomplete || !cb || frameUsedMs < SYNC_FRAME_BUDGET_MS) {
+                        const t0 = nowMs()
+                        try {
+                            const res = highlightNow(ready, code, use, active, isIncomplete)
+                            noteSyncWork(nowMs() - t0)
+                            return res
+                        } catch (e) {
+                            console.error('[aiui markdown] highlight failed', e)
+                            return null
+                        }
                     }
+                    const h = ready
+                    const th = active
+                    enqueueHighlight(epoch, () => {
+                        try {
+                            cb(highlightNow(h, code, use, th, false))
+                        } catch (e) {
+                            console.error('[aiui markdown] highlight failed', e)
+                        }
+                    })
+                    return null
                 }
             }
             void (async () => {
                 const h = await getHighlighter(wanted)
+                if (epoch !== getRenderEpoch()) return
                 if (known(lang)) await loadLanguage(h, lang)
+                if (epoch !== getRenderEpoch()) return
                 const use = readyLanguage(h, lang) ?? 'text'
-                cb?.(highlightNow(h, code, use, active ?? wanted, isIncomplete))
+                if (!cb) return
+                enqueueHighlight(epoch, () => {
+                    try {
+                        cb(highlightNow(h, code, use, active ?? wanted, isIncomplete))
+                    } catch (e) {
+                        console.error('[aiui markdown] highlight failed', e)
+                    }
+                })
             })().catch((e: unknown) => console.error('[aiui markdown] highlight failed', e))
             return null
         },

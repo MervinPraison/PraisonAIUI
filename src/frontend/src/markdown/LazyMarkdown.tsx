@@ -13,7 +13,7 @@
 import { Component, Suspense, type ComponentType, type ErrorInfo, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { retryableLazy, retryFailedLazies } from '@/lib/retryableLazy'
-import { preloadMarkdownPlugins } from './pluginLoaders'
+import { bumpRenderEpoch, preloadMarkdownPlugins } from './pluginLoaders'
 
 export interface MarkdownProps {
     children: string
@@ -107,4 +107,4 @@ export const preloadMarkdown = (): Promise<void> => loadImpl().then(() => undefi
 
 /** Also preload Shiki / KaTeX when the document needs them (docs await this before paint). */
 // eslint-disable-next-line react-refresh/only-export-components -- contract export
-export { preloadMarkdownPlugins }
+export { bumpRenderEpoch, preloadMarkdownPlugins }

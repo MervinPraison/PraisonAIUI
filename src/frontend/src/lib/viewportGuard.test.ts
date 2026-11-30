@@ -208,3 +208,42 @@ test('bindSurfaceChrome docks inline inside .aiui-docs-footer-bottom before soci
     ;(globalThis as unknown as { MutationObserver: unknown }).MutationObserver = prevMo
   }
 })
+
+test('bindSurfaceChrome skips querySelector/getComputedStyle on unrelated article subtree mutations', () => {
+  const h = makeHarness()
+  const prevDoc = globalThis.document
+  const prevMo = globalThis.MutationObserver
+  try {
+    const body = h.mk('body')
+    const footerRow = h.mk('div')
+    const articleNode = h.mk('pre')
+    let queryCalls = 0
+    body.querySelector = (sel: string) => {
+      queryCalls++
+      return sel === '.aiui-docs-footer-bottom' ? footerRow : null
+    }
+    ;(globalThis as unknown as { document: { body: MockEl; createElement: (t: string) => MockEl } }).document = {
+      body,
+      createElement: h.mk,
+    }
+    const holder: { cb: ((records?: { target: unknown }[]) => void) | null } = { cb: null }
+    ;(globalThis as unknown as { MutationObserver: unknown }).MutationObserver = class {
+      constructor(cb: (records?: { target: unknown }[]) => void) {
+        holder.cb = cb
+      }
+      observe() {}
+      disconnect() {}
+    }
+
+    const cleanup = bindSurfaceChrome(body as unknown as HTMLElement)
+    assert.equal(queryCalls, 1)
+    for (let i = 0; i < 50; i++) {
+      holder.cb?.([{ target: articleNode }])
+    }
+    assert.equal(queryCalls, 1, 'unrelated DOM mutations inside article must not trigger querySelector/style recalc')
+    cleanup()
+  } finally {
+    ;(globalThis as unknown as { document: unknown }).document = prevDoc
+    ;(globalThis as unknown as { MutationObserver: unknown }).MutationObserver = prevMo
+  }
+})

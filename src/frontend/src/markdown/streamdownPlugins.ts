@@ -12,7 +12,7 @@
  * retries (a deploy can delete the old hashed chunk under an open tab).
  */
 import type { PluginConfig } from 'streamdown'
-import { SHIKI_THEMES, getCodePlugin, loadCodePlugin } from './pluginLoaders'
+import { SHIKI_THEMES, getCodePlugin, getRenderEpoch, loadCodePlugin } from './pluginLoaders'
 import { gateMermaidSource, gateSvgResources } from './urlPolicy'
 
 export { MATH_RE, SHIKI_THEMES, ensureMathPlugin, getMathPlugin, needsMath, preloadMarkdownPlugins } from './pluginLoaders'
@@ -98,8 +98,15 @@ function createLazyMermaidPlugin(untrusted: boolean): DiagramPlugin {
             return {
                 initialize() { /* config is applied per render below */ },
                 async render(id: string, source: string) {
+                    const epoch = getRenderEpoch()
+                    // Yield one paint before pulling in the heavy Mermaid bundle so headings/text
+                    // paint first and rapid click-through navigations cancel before Mermaid parses.
+                    await new Promise((resolve) => setTimeout(resolve, 32))
+                    if (epoch !== getRenderEpoch()) return { svg: '' }
                     const mermaid = await loadMermaid()
+                    if (epoch !== getRenderEpoch()) return { svg: '' }
                     return exclusive(async () => {
+                        if (epoch !== getRenderEpoch()) return { svg: '' }
                         mermaid.initialize({
                             startOnLoad: false,
                             suppressErrorRendering: true,
