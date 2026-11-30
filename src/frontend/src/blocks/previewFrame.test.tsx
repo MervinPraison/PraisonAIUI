@@ -53,6 +53,12 @@ test('sanitizeSandbox strips parent-navigation escape tokens', () => {
     'allow-scripts allow-forms',
   )
   assert.equal(sanitizeSandbox(''), 'allow-scripts allow-same-origin allow-forms')
+  assert.equal(sanitizeSandbox('allow-top-navigation'), 'allow-scripts allow-same-origin allow-forms')
+})
+
+test('sanitizeSandbox never pairs allow-scripts with allow-same-origin for a host-origin preview (R9)', () => {
+  assert.equal(sanitizeSandbox('', true), 'allow-scripts allow-forms')
+  assert.equal(sanitizeSandbox('allow-scripts allow-same-origin', true), 'allow-scripts')
 })
 
 test('PreviewFrameBlock renders an alert without iframe when origin is unapproved and renders sandboxed iframe when approved', () => {

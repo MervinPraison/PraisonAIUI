@@ -76,6 +76,8 @@ export default function StatusPage({ page }) {
 }
 ```
 
+`onFormState` (optional) observes native `form` blocks in the tree: it is called with `{ action, values, dirty, busy, pendingAction }` on mount, on each input change and when a submit or named action starts or finishes. Change the form's `baseline_key` after a save to reset `dirty`.
+
 ## Authenticated WebSockets (`openWebSocket`, `getWsTicket`)
 
 Plugin WebSocket routes mounted under `/api/plugins/<name>/*` can connect cleanly across open, session-cookie, and bearer-token auth modes without ever putting long-lived tokens in URLs:

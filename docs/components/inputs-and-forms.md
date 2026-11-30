@@ -12,7 +12,7 @@ Collect user input, filter tables via URL query strings (`method="get"`), or sub
 
 | Python builder | YAML `type` | Purpose |
 |---|---|---|
-| `aiui.form(action, *, children, submit_label, method, update_url)` | `form` | Groups inputs; `method="get"` syncs URL params, `method="post"` calls page action |
+| `aiui.form(action, *, children, submit_label, actions, baseline_key, method, update_url)` | `form` | Groups inputs; `method="get"` syncs URL params, `method="post"` calls page action. Optional `actions=[{"id", "label", "variant", "disabled", "submit"}]` renders several buttons (for example Save draft / Preview / Publish), each posting the values plus `action: id`; `baseline_key` resets the dirty state reported to `<BlockTree onFormState>` |
 | `aiui.filter_bar(action, *, inputs, chips, defaults, reset_label, method, update_url)` | `filter_bar` | Compact auto-applying filter row with active filter chips & Reset button |
 | `aiui.button_group(buttons)` | `button_group` | Action buttons (`label`, `action`, `variant`, optional payload) |
 | `aiui.text_input(label, *, value, placeholder, name, auto_submit)` | `text_input` | Single-line text or search field |

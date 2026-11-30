@@ -78,14 +78,21 @@ export function validatePreviewUrl(
   return { ok: true, href: parsed.href, origin: parsed.origin }
 }
 
-/** Filter sandbox tokens so parent navigation isolation is always preserved. */
+/**
+ * Filter sandbox tokens so parent navigation isolation is always preserved.
+ * When the framed origin is the host's own origin, `allow-same-origin` is
+ * dropped: with `allow-scripts` it would let the page remove its own sandbox
+ * and reach the host's DOM and stored token (R9).
+ */
 // eslint-disable-next-line react-refresh/only-export-components -- shared pure validator
-export function sanitizeSandbox(raw: string): string {
-  const tokens = (raw.trim() || DEFAULT_SANDBOX)
+export function sanitizeSandbox(raw: string, sameOriginAsHost = false): string {
+  let tokens = (raw.trim() || DEFAULT_SANDBOX)
     .split(/\s+/)
     .map((t) => t.trim().toLowerCase())
     .filter((t) => t && !FORBIDDEN_SANDBOX.has(t))
-  return tokens.length > 0 ? tokens.join(' ') : DEFAULT_SANDBOX
+  if (tokens.length === 0) tokens = DEFAULT_SANDBOX.split(' ')
+  if (sameOriginAsHost) tokens = tokens.filter((t) => t !== 'allow-same-origin')
+  return tokens.join(' ')
 }
 
 function normalizeHeight(raw: unknown): string {
@@ -107,7 +114,10 @@ export function PreviewFrameBlock({ node }: { node: BlockNode }) {
 
   const allowed = parseAllowedOrigins(p.allowed_origins ?? p.allowedOrigins)
   const check = validatePreviewUrl(str(p.url ?? p.src), allowed)
-  const sandbox = sanitizeSandbox(str(p.sandbox))
+  const sandbox = sanitizeSandbox(
+    str(p.sandbox),
+    check.ok && typeof window !== 'undefined' && check.origin === window.location.origin,
+  )
   const showOpenLink = p.open_in_new_tab !== false && p.openInNewTab !== false
   const showViewportControls = p.viewport_controls !== false && p.viewportControls !== false
 
