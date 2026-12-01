@@ -138,10 +138,10 @@ export const sdkApi = Object.freeze({
   useLiveData,
   getWsTicket,
   openWebSocket,
+  BlockTree,
   useWebSocket,
   setThemeMode,
   toggleThemeMode,
-  BlockTree,
 } satisfies { [K in SdkExportName]: unknown })
 
 // Compile-time check that the published typings (./aiui-sdk.d.ts, the types a
