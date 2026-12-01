@@ -179,6 +179,8 @@ class SessionsFeature(BaseFeatureProtocol):
             Route("/api/sessions/{session_id}/labels", self._labels, methods=["GET"]),
             Route("/api/sessions/{session_id}/labels", self._set_labels, methods=["POST"]),
             Route("/api/sessions/{session_id}/usage", self._usage, methods=["GET"]),
+            Route("/api/sessions/{session_id}/messages", self._get_messages, methods=["GET"]),
+            Route("/api/sessions/{session_id}/messages", self._send_message, methods=["POST"]),
         ]
 
     def cli_commands(self) -> List[Dict[str, Any]]:
@@ -630,6 +632,130 @@ class SessionsFeature(BaseFeatureProtocol):
                 "session_id": sid,
                 "usage": meta.get("_usage", {"tokens": 0, "requests": 0}),
             }
+        )
+
+    async def _get_messages(self, request: Request) -> JSONResponse:
+        """Read chronological message history for a session (CLI & external agents)."""
+        from praisonaiui.server import get_datastore
+
+        sid = request.path_params["session_id"]
+        ds = get_datastore()
+        session = await ds.get_session(sid)
+        if session is None:
+            return JSONResponse({"error": "Session not found"}, status_code=404)
+
+        messages = await ds.get_messages(sid)
+        total = len(messages)
+        after_raw = request.query_params.get("after")
+        limit_raw = request.query_params.get("limit")
+        sliced = list(messages)
+        if after_raw is not None and after_raw.isdigit():
+            sliced = sliced[int(after_raw) :]
+        if limit_raw is not None and limit_raw.isdigit():
+            limit = int(limit_raw)
+            if limit > 0:
+                sliced = sliced[-limit:]
+        return JSONResponse(
+            {
+                "session_id": sid,
+                "title": session.get("title") or "",
+                "messages": sliced,
+                "count": len(sliced),
+                "total": total,
+            }
+        )
+
+    async def _send_message(self, request: Request) -> JSONResponse:
+        """Send a message directly into an existing session (CLI & cross-agent API)."""
+        from praisonaiui.server import get_datastore, get_provider
+
+        sid = request.path_params["session_id"]
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            return JSONResponse({"error": "Invalid JSON body"}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "JSON object expected"}, status_code=400)
+
+        content = str(body.get("content") or body.get("message") or "").strip()
+        if not content:
+            return JSONResponse({"error": "content is required"}, status_code=400)
+
+        role = str(body.get("role") or "user").strip().lower()
+        if role not in ("user", "assistant", "system"):
+            return JSONResponse({"error": "role must be 'user', 'assistant', or 'system'"}, status_code=400)
+
+        sender = str(body.get("sender") or "").strip() or None
+        agent_name = str(body.get("agent") or "").strip() or None
+        create_if_missing = bool(body.get("create_if_missing", False))
+        should_run = bool(body.get("run", role == "user"))
+
+        ds = get_datastore()
+        session = await ds.get_session(sid)
+        if session is None:
+            if not create_if_missing:
+                return JSONResponse({"error": "Session not found"}, status_code=404)
+            await ds.create_session(sid)
+
+        incoming: Dict[str, Any] = {"role": role, "content": content, "timestamp": time.time()}
+        if sender:
+            incoming["metadata"] = {"sender": sender}
+        await ds.add_message(sid, incoming)
+
+        if not should_run:
+            return JSONResponse(
+                {
+                    "session_id": sid,
+                    "status": "posted",
+                    "message": incoming,
+                    "reply": None,
+                }
+            )
+
+        provider = get_provider()
+        tokens: List[str] = []
+        final_content = ""
+        error_msg = ""
+        tool_calls: List[Dict[str, Any]] = []
+        try:
+            async for ev in provider.run(content, session_id=sid, agent_name=agent_name):
+                etype = getattr(ev, "type", None)
+                ename = getattr(etype, "value", str(etype or ""))
+                if ename == "run_content" and getattr(ev, "token", None):
+                    tokens.append(str(ev.token))
+                elif ename == "run_completed" and getattr(ev, "content", None):
+                    final_content = str(ev.content)
+                elif ename == "tool_call_started" and getattr(ev, "name", None):
+                    tool_calls.append({"name": ev.name, "args": getattr(ev, "args", None) or {}})
+                elif ename == "run_error":
+                    error_msg = str(getattr(ev, "error", None) or "Provider error")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Direct session message run failed: %s", type(exc).__name__)
+            error_msg = f"Agent execution failed: {type(exc).__name__}"
+
+        reply_text = (final_content or "".join(tokens)).strip()
+        assistant_msg: Optional[Dict[str, Any]] = None
+        if reply_text:
+            assistant_msg = {
+                "role": "assistant",
+                "content": reply_text,
+                "timestamp": time.time(),
+            }
+            if tool_calls:
+                assistant_msg["tool_calls"] = tool_calls
+            await ds.add_message(sid, assistant_msg)
+
+        return JSONResponse(
+            {
+                "session_id": sid,
+                "status": "error" if error_msg else "completed",
+                "user_message": incoming,
+                "assistant_message": assistant_msg,
+                "reply": reply_text,
+                "tool_calls": tool_calls,
+                **({"error": error_msg} if error_msg else {}),
+            },
+            status_code=502 if error_msg and not reply_text else 200,
         )
 
 

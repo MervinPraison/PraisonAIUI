@@ -232,6 +232,8 @@
  ["Route", "/api/sessions/{session_id}/fork", ["POST"]],
  ["Route", "/api/sessions/{session_id}/labels", ["GET", "HEAD"]],
  ["Route", "/api/sessions/{session_id}/labels", ["POST"]],
+ ["Route", "/api/sessions/{session_id}/messages", ["GET", "HEAD"]],
+ ["Route", "/api/sessions/{session_id}/messages", ["POST"]],
  ["Route", "/api/sessions/{session_id}/preview", ["GET", "HEAD"]],
  ["Route", "/api/sessions/{session_id}/reset", ["POST"]],
  ["Route", "/api/sessions/{session_id}/state", ["GET", "HEAD"]],
