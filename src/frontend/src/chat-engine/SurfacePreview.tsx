@@ -13,22 +13,16 @@ import { PanelRightClose, PanelRightOpen, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { SurfaceHost } from '@/surfaces/SurfaceHost'
-
-export interface ChatPreviewConfig {
-  enabled: boolean
-  surfaceId: string
-  width: string
-}
+import { fetchSurfaceMessages, readPreviewConfig, type ChatPreviewConfig } from './surfacePreviewConfig'
 
 const POLL_MS = 4000
 
-/** `chat.preview` of a ui-config.json body, with the server's defaults; off unless `enabled` is true. */
-export function readPreviewConfig(cfg: unknown): ChatPreviewConfig {
-  const chat = cfg && typeof cfg === 'object' ? (cfg as { chat?: unknown }).chat : undefined
-  const raw = chat && typeof chat === 'object' ? (chat as { preview?: unknown }).preview : undefined
-  const p = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
-  const str = (v: unknown, d: string) => (typeof v === 'string' && v.trim() ? v.trim() : d)
-  return { enabled: p.enabled === true, surfaceId: str(p.surfaceId, 'main'), width: str(p.width, '40%') }
+function applyMessages(
+  prev: Record<string, unknown>[],
+  next: Record<string, unknown>[] | null,
+): Record<string, unknown>[] {
+  if (next === null) return prev
+  return JSON.stringify(prev) === JSON.stringify(next) ? prev : next
 }
 
 export default function SurfacePreview({ refreshKey, sessionId }: { refreshKey?: unknown; sessionId?: string | null }): JSX.Element | null {
@@ -36,6 +30,7 @@ export default function SurfacePreview({ refreshKey, sessionId }: { refreshKey?:
   const [messages, setMessages] = useState<Record<string, unknown>[]>([])
   const [collapsed, setCollapsed] = useState(false)
   const surfaceId = cfg?.surfaceId
+  const enabled = cfg?.enabled === true
 
   useEffect(() => {
     let alive = true
@@ -48,34 +43,37 @@ export default function SurfacePreview({ refreshKey, sessionId }: { refreshKey?:
     }
   }, [])
 
-  const load = useCallback(async () => {
+  const refresh = useCallback(() => {
     if (!surfaceId) return
-    try {
-      const res = await fetch(`/api/surfaces/${encodeURIComponent(surfaceId)}`)
-      if (res.status === 404) return setMessages([])
-      if (!res.ok) return
-      const data = (await res.json()) as { messages?: unknown }
-      const next = Array.isArray(data.messages) ? (data.messages as Record<string, unknown>[]) : []
-      setMessages((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
-    } catch {
-      /* offline: keep what is on screen */
-    }
+    void fetchSurfaceMessages(surfaceId).then((next) => {
+      setMessages((prev) => applyMessages(prev, next))
+    })
   }, [surfaceId])
 
-  const enabled = cfg?.enabled === true
   useEffect(() => {
-    if (enabled) void load()
-  }, [enabled, load, refreshKey])
+    if (!enabled || !surfaceId) return
+    const controller = new AbortController()
+    void fetchSurfaceMessages(surfaceId, controller.signal).then((next) => {
+      if (!controller.signal.aborted) {
+        setMessages((prev) => applyMessages(prev, next))
+      }
+    })
+    return () => controller.abort()
+  }, [enabled, surfaceId, refreshKey])
 
   useEffect(() => {
-    if (!enabled || collapsed) return
+    if (!enabled || collapsed || !surfaceId) return
     const id = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void load()
+      if (document.visibilityState === 'visible') {
+        void fetchSurfaceMessages(surfaceId).then((next) => {
+          setMessages((prev) => applyMessages(prev, next))
+        })
+      }
     }, POLL_MS)
     return () => window.clearInterval(id)
-  }, [enabled, collapsed, load])
+  }, [enabled, collapsed, surfaceId])
 
-  if (!cfg?.enabled) return null
+  if (!enabled || !cfg) return null
   const title = `A2UI · ${cfg.surfaceId}`
   return (
     <aside
@@ -99,7 +97,7 @@ export default function SurfacePreview({ refreshKey, sessionId }: { refreshKey?:
         {!collapsed && (
           <>
             <span className="min-w-0 flex-1 truncate text-sm font-medium text-muted-foreground">{title}</span>
-            <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-foreground" onClick={() => void load()} aria-label="Refresh preview">
+            <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-foreground" onClick={refresh} aria-label="Refresh preview">
               <RefreshCw />
             </Button>
           </>
