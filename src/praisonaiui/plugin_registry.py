@@ -637,7 +637,9 @@ class PluginRegistry:
             _WARNED.clear()  # a new discovery (create_app, policy change) warns again
             records: list[PluginRecord] = []
             seen: set[str] = set()
-            autoload = os.environ.get(AUTOLOAD_ENV, "").strip().lower() not in ("1", "true", "yes")
+            autoload = (not getattr(self, "_autoload_disabled", False)) and (
+                os.environ.get(AUTOLOAD_ENV, "").strip().lower() not in ("1", "true", "yes")
+            )
             eps = list(self._entry_points()) if autoload else []
             for ep in eps:
                 dist = getattr(ep, "dist", None)
@@ -735,9 +737,16 @@ class PluginRegistry:
             self._builtins.clear()
             self.policy = ExtensionPolicy()
             self._explicit = False
+            self._autoload_disabled = False
         from praisonaiui import layouts  # set_layout() state lives there
 
         layouts.reset()
+
+    def disable_autoload(self) -> None:
+        """Disable entry-point discovery without mutating process env vars."""
+        with self._lock:
+            self._autoload_disabled = True
+            self._records = None
 
     def active(self) -> list[PluginRecord]:
         """Records whose plugin object loaded (Python surfaces are live)."""

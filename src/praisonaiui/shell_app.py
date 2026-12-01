@@ -236,6 +236,7 @@ def create_shell_app(
     csp: CspOption = None,
     require_auth: bool = False,
     config_path: Optional[Path] = None,
+    autoload_plugins: bool = True,
 ) -> Starlette:
     """Create a minimal Starlette app mounting only the React app shell, selected
     pages, plugin assets/routes, and caller-supplied ``routes``.
@@ -281,6 +282,9 @@ def create_shell_app(
 
     # Register any explicitly supplied in-process plugins.
     registry = get_plugin_registry()
+    if not autoload_plugins:
+        registry.reset()
+        registry.disable_autoload()
     if plugins is not None:
         for plugin in plugins:
             register_plugin(plugin)
