@@ -181,6 +181,11 @@ class SessionsFeature(BaseFeatureProtocol):
             Route("/api/sessions/{session_id}/usage", self._usage, methods=["GET"]),
             Route("/api/sessions/{session_id}/messages", self._get_messages, methods=["GET"]),
             Route("/api/sessions/{session_id}/messages", self._send_message, methods=["POST"]),
+            Route("/api/sessions/{session_id}/queue", self._get_queue, methods=["GET"]),
+            Route("/api/sessions/{session_id}/queue", self._post_queue, methods=["POST"]),
+            Route("/api/sessions/{session_id}/queue/{item_id}", self._delete_queue_item, methods=["DELETE"]),
+            Route("/api/sessions/{session_id}/queue/{item_id}/promote", self._promote_queue_item, methods=["POST"]),
+            Route("/api/sessions/{session_id}/steer", self._steer_session, methods=["POST"]),
         ]
 
     def cli_commands(self) -> List[Dict[str, Any]]:
@@ -757,6 +762,104 @@ class SessionsFeature(BaseFeatureProtocol):
             },
             status_code=502 if error_msg and not reply_text else 200,
         )
+
+    async def _get_queue(self, request: Request) -> JSONResponse:
+        from praisonaiui.turn_queue import get_turn_queue
+
+        sid = request.path_params["session_id"]
+        tq = get_turn_queue()
+        items = [m.to_dict() for m in tq.list_queue(sid)]
+        return JSONResponse(
+            {
+                "session_id": sid,
+                "busy_mode": tq.get_busy_mode(sid),
+                "queued": items,
+                "queued_count": len(items),
+            }
+        )
+
+    async def _post_queue(self, request: Request) -> JSONResponse:
+        from praisonaiui.turn_queue import get_turn_queue
+
+        sid = request.path_params["session_id"]
+        try:
+            body = await request.json()
+        except Exception:
+            return JSONResponse({"error": "Invalid JSON body"}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "JSON object expected"}, status_code=400)
+        tq = get_turn_queue()
+        if body.get("busy_mode") and not (body.get("content") or body.get("message")):
+            try:
+                mode = tq.set_busy_mode(sid, str(body["busy_mode"]))
+            except ValueError as exc:
+                return JSONResponse({"error": str(exc)}, status_code=400)
+            items = [m.to_dict() for m in tq.list_queue(sid)]
+            return JSONResponse({"session_id": sid, "busy_mode": mode, "queued": items, "queued_count": len(items)})
+        content = str(body.get("content") or body.get("message") or "").strip()
+        if not content:
+            return JSONResponse({"error": "content is required"}, status_code=400)
+        if body.get("busy_mode"):
+            try:
+                tq.set_busy_mode(sid, str(body["busy_mode"]))
+            except ValueError as exc:
+                return JSONResponse({"error": str(exc)}, status_code=400)
+        item = tq.enqueue(
+            sid,
+            content,
+            sender=str(body.get("sender") or "user"),
+            metadata=body.get("metadata") if isinstance(body.get("metadata"), dict) else None,
+        )
+        items = [m.to_dict() for m in tq.list_queue(sid)]
+        return JSONResponse(
+            {
+                "session_id": sid,
+                "item": item.to_dict(),
+                "busy_mode": tq.get_busy_mode(sid),
+                "queued": items,
+                "queued_count": len(items),
+            },
+            status_code=201,
+        )
+
+    async def _delete_queue_item(self, request: Request) -> JSONResponse:
+        from praisonaiui.turn_queue import get_turn_queue
+
+        sid = request.path_params["session_id"]
+        item_id = request.path_params["item_id"]
+        tq = get_turn_queue()
+        if not tq.remove(sid, item_id):
+            return JSONResponse({"error": "Queued message not found"}, status_code=404)
+        items = [m.to_dict() for m in tq.list_queue(sid)]
+        return JSONResponse({"removed": True, "id": item_id, "queued": items, "queued_count": len(items)})
+
+    async def _promote_queue_item(self, request: Request) -> JSONResponse:
+        from praisonaiui.turn_queue import get_turn_queue
+
+        sid = request.path_params["session_id"]
+        item_id = request.path_params["item_id"]
+        tq = get_turn_queue()
+        res = tq.promote_to_steer(sid, item_id)
+        if res is None:
+            return JSONResponse({"error": "Queued message not found"}, status_code=404)
+        items = [m.to_dict() for m in tq.list_queue(sid)]
+        return JSONResponse({"steered": res, "queued": items, "queued_count": len(items)})
+
+    async def _steer_session(self, request: Request) -> JSONResponse:
+        from praisonaiui.turn_queue import get_turn_queue
+
+        sid = request.path_params["session_id"]
+        try:
+            body = await request.json()
+        except Exception:
+            return JSONResponse({"error": "Invalid JSON body"}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "JSON object expected"}, status_code=400)
+        content = str(body.get("instruction") or body.get("content") or body.get("message") or "").strip()
+        if not content:
+            return JSONResponse({"error": "instruction or content is required"}, status_code=400)
+        entry = get_turn_queue().steer(sid, content, sender=str(body.get("sender") or "user"))
+        return JSONResponse({"steered": True, "entry": entry})
 
 
 # Backward-compat alias
