@@ -2727,6 +2727,149 @@ def sessions_watch(
 
 
 # ---------------------------------------------------------------------------
+# Subcommands: subagents (background-by-default subagent orchestration)
+# ---------------------------------------------------------------------------
+subagents_app = typer.Typer(
+    name="subagents",
+    help="Spawn, inspect, message, and cancel background/foreground subagents",
+    add_completion=False,
+)
+app.add_typer(subagents_app, name="subagents")
+
+
+def _subagents_run_or_exit(fn, *, as_json: bool) -> dict:
+    import json as _json
+
+    try:
+        data = fn()
+    except Exception as e:
+        console.print(f"[red]Error:[/red] {e}")
+        raise typer.Exit(code=1)
+    if as_json:
+        typer.echo(_json.dumps(data, indent=2))
+    return data
+
+
+@subagents_app.command("list")
+def subagents_list(
+    session_id: Optional[str] = typer.Option(None, "--session", help="Filter by parent session ID"),
+    status: Optional[str] = typer.Option(None, "--status", help="Filter by status"),
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+    as_json: bool = typer.Option(False, "--json", help="Print raw JSON output"),
+) -> None:
+    """List subagents and running counts."""
+    from urllib.parse import urlencode as _urlencode
+
+    from rich.table import Table
+
+    params = {k: v for k, v in (("session_id", session_id), ("status", status)) if v}
+    qs = f"?{_urlencode(params)}" if params else ""
+    data = _subagents_run_or_exit(lambda: _session_http(server, f"/api/subagents{qs}", token=token), as_json=as_json)
+    if as_json:
+        return
+    items = data.get("subagents", data.get("spawns", []))
+    if not items:
+        console.print("[dim]No subagents found.[/dim]")
+        return
+    table = Table(title=f"Subagents ({data.get('running_count', 0)} running / {len(items)} total)")
+    for col, style in (("ID", "cyan"), ("Agent", "magenta"), ("Mode", "blue"), ("Status", "green"), ("Session", "dim"), ("Task", "")):
+        table.add_column(col, style=style or None)
+    for s in items:
+        table.add_row(str(s.get("id", "")), str(s.get("child", "")), str(s.get("mode", "background")), str(s.get("status", "")), str(s.get("session_id", "")), str(s.get("task", ""))[:60])
+    console.print(table)
+
+
+@subagents_app.command("spawn")
+def subagents_spawn(
+    task: str = typer.Argument(..., help="Task description for the subagent"),
+    session_id: str = typer.Option("default", "--session", help="Parent session ID"),
+    name: str = typer.Option("subagent", "--name", "-n", help="Subagent role/name"),
+    background: bool = typer.Option(True, "--background/--foreground", help="Run in background (default) or foreground"),
+    sender: Optional[str] = typer.Option(None, "--sender", help="Caller agent identifier"),
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+    as_json: bool = typer.Option(False, "--json", help="Print raw JSON output"),
+) -> None:
+    """Spawn a subagent (background by default; pass --foreground to block)."""
+    payload: dict = {"task": task, "session_id": session_id, "agent_name": name, "background": background}
+    if sender:
+        payload["sender"] = sender
+    data = _subagents_run_or_exit(lambda: _session_http(server, "/api/subagents", method="POST", payload=payload, token=token), as_json=as_json)
+    if not as_json:
+        sub = data.get("subagent", {})
+        console.print(f"[green]✓[/green] Spawned subagent [bold]{sub.get('id')}[/bold] ({sub.get('mode')}, status={sub.get('status')})")
+        if sub.get("output"):
+            console.print(sub["output"])
+
+
+@subagents_app.command("get")
+def subagents_get(
+    subagent_id: str = typer.Argument(..., help="Subagent ID"),
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+    as_json: bool = typer.Option(False, "--json", help="Print raw JSON output"),
+) -> None:
+    """Inspect a subagent's status, output, and full message history."""
+    from urllib.parse import quote as _quote
+
+    data = _subagents_run_or_exit(lambda: _session_http(server, f"/api/subagents/item/{_quote(subagent_id, safe='')}", token=token), as_json=as_json)
+    if not as_json:
+        sub = data.get("subagent", {})
+        console.print(f"[bold]{sub.get('id')}[/bold] ({sub.get('child')}) mode={sub.get('mode')} status={sub.get('status')}")
+        for msg in sub.get("messages", []):
+            role = msg.get("role", "?")
+            color = "cyan" if role == "user" else "green"
+            console.print(f"[{color}]{role}[/{color}]: {msg.get('content', '')}")
+
+
+@subagents_app.command("send")
+def subagents_send(
+    subagent_id: str = typer.Argument(..., help="Subagent ID"),
+    message: str = typer.Argument(..., help="Follow-up message or instruction"),
+    background: Optional[bool] = typer.Option(None, "--background/--foreground", help="Override background/foreground mode"),
+    run: bool = typer.Option(True, "--run/--no-run", help="Trigger subagent reply (default: run)"),
+    sender: str = typer.Option("main", "--sender", help="Sender identifier"),
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+    as_json: bool = typer.Option(False, "--json", help="Print raw JSON output"),
+) -> None:
+    """Send a message directly to a running or completed subagent."""
+    from urllib.parse import quote as _quote
+
+    payload: dict = {"content": message, "sender": sender, "run": run}
+    if background is not None:
+        payload["background"] = background
+    data = _subagents_run_or_exit(
+        lambda: _session_http(server, f"/api/subagents/item/{_quote(subagent_id, safe='')}/messages", method="POST", payload=payload, token=token),
+        as_json=as_json,
+    )
+    if not as_json:
+        sub = data.get("subagent", {})
+        console.print(f"[green]✓[/green] Sent to {subagent_id} (status={sub.get('status')})")
+        if sub.get("output") and sub.get("status") == "completed":
+            console.print(sub["output"])
+
+
+@subagents_app.command("cancel")
+def subagents_cancel(
+    subagent_id: str = typer.Argument(..., help="Subagent ID"),
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+    as_json: bool = typer.Option(False, "--json", help="Print raw JSON output"),
+) -> None:
+    """Cancel a running background subagent."""
+    from urllib.parse import quote as _quote
+
+    data = _subagents_run_or_exit(
+        lambda: _session_http(server, f"/api/subagents/item/{_quote(subagent_id, safe='')}/cancel", method="POST", payload={}, token=token),
+        as_json=as_json,
+    )
+    if not as_json:
+        console.print(f"[yellow]✓[/yellow] Subagent {subagent_id} status={data.get('subagent', {}).get('status')}")
+
+
+# ---------------------------------------------------------------------------
 # Subcommands: mcp (built-in core MCP server for external agents)
 # ---------------------------------------------------------------------------
 mcp_app = typer.Typer(
