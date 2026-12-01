@@ -246,7 +246,7 @@ class OpenAIRealtimeManager(RealtimeProtocol):
     async def create_session(
         self,
         *,
-        model: str = "gpt-4o-realtime-preview",
+        model: Optional[str] = None,
         voice: Optional[str] = None,
         instructions: Optional[str] = None,
         tools: Optional[List[Dict[str, Any]]] = None,
@@ -254,8 +254,6 @@ class OpenAIRealtimeManager(RealtimeProtocol):
         """Create ephemeral WebRTC session with OpenAI."""
         try:
             import uuid
-
-            import openai
 
             session_id = str(uuid.uuid4())
             chosen_model = model or self.model
@@ -287,7 +285,9 @@ class OpenAIRealtimeManager(RealtimeProtocol):
                 data = resp.json()
                 client_secret = data.get("value") or (data.get("client_secret") or {}).get("value")
             else:
-                # Backward-compatible path for unit tests that mock ``openai.OpenAI``.
+                # SDK path (``openai.OpenAI`` reads its own credentials).
+                import openai
+
                 client = openai.OpenAI()
                 maybe = client.realtime.sessions.create(
                     {
@@ -498,7 +498,6 @@ class RealtimeFeature(BaseFeatureProtocol):
 
     def routes(self) -> List[BaseRoute]:
         return [
-            Route("/api/realtime/providers", self._providers, methods=["GET"]),
             Route("/api/realtime/session", self._create_session, methods=["POST"]),
             Route("/api/realtime/session/{session_id}", self._close_session, methods=["DELETE"]),
             Route("/api/realtime/sdp", self._sdp, methods=["POST"]),
@@ -523,19 +522,6 @@ class RealtimeFeature(BaseFeatureProtocol):
         h = mgr.health()
         h["feature"] = self.name
         return h
-
-    async def _providers(self, request: Request) -> JSONResponse:
-        """List all registered realtime voice providers and the active one."""
-        from .realtime_providers import list_realtime_providers
-
-        mgr = get_realtime_manager()
-        return JSONResponse(
-            {
-                "active": mgr.provider_name if _app_manager else None,
-                "enabled": _app_manager,
-                "providers": list_realtime_providers(),
-            }
-        )
 
     async def _create_session(self, request: Request) -> JSONResponse:
         """Create new realtime session."""

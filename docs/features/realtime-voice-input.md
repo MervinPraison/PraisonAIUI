@@ -75,6 +75,21 @@ manager cannot transcribe, and 502 when the speech service fails (its message
 is logged by type only, never returned). Both routes need the same
 credentials as every other `/api` route.
 
+## Live voice sessions
+
+These routes back the Realtime view. Like every route, they need credentials
+in every auth mode.
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/realtime/session` | POST | Creates a session. With `OPENAI_API_KEY` set, `OpenAIRealtimeManager` asks OpenAI's `/v1/realtime/client_secrets` for an ephemeral `client_secret`. Optional JSON: `model`, `voice`, `instructions`, `tools` |
+| `/api/realtime/sdp` | POST | The browser's WebRTC SDP offer as the raw body. Returns the provider's SDP answer (`application/sdp`). Returns 501 when the manager has no `exchange_sdp`, and 502 when the upstream call fails |
+| `/ws/realtime/{session_id}` | WebSocket | Full duplex. The server streams the manager's events. The client sends binary PCM16 frames or JSON frames: `audio_chunk` (`data`: base64), `audio_commit`, `interrupt`, `text`, `tool_call` (`name`, `args`) and `ping` |
+
+`OpenAIRealtimeManager(model=..., voice=..., instructions=...)` sets the
+session defaults. A custom manager can override `commit_audio`, `interrupt`,
+`send_text` and `exchange_sdp` on `RealtimeProtocol`. They do nothing by default.
+
 ## Not included
 
 The reply is text. Speaking it aloud (see [TTS](tts.md)) and a hands-free,

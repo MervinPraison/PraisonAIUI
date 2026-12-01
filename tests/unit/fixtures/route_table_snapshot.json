@@ -201,7 +201,6 @@
  ["Route", "/api/provider", ["GET", "HEAD"]],
  ["Route", "/api/provider/health", ["GET", "HEAD"]],
  ["Route", "/api/pwa/config", ["GET", "HEAD"]],
- ["Route", "/api/realtime/providers", ["GET", "HEAD"]],
  ["Route", "/api/realtime/sdp", ["POST"]],
  ["Route", "/api/realtime/session", ["POST"]],
  ["Route", "/api/realtime/session/{session_id}", ["DELETE"]],
