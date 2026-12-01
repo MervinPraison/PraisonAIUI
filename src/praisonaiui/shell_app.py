@@ -262,6 +262,9 @@ def create_shell_app(
         require_auth: Enable session/bearer auth on every non-public route (R8).
         config_path: Optional YAML config file path (loaded when ``config`` is
             ``None``).
+        autoload_plugins: ``False`` skips ``praisonaiui.plugins`` entry-point
+            discovery for this process (like ``AIUI_DISABLE_PLUGIN_AUTOLOAD=1``,
+            without touching ``os.environ``); in-process plugins still register.
     """
     from praisonaiui import server as srv
     from praisonaiui.auth import login_handler, logout_handler, me_handler, register_handler
@@ -283,7 +286,6 @@ def create_shell_app(
     # Register any explicitly supplied in-process plugins.
     registry = get_plugin_registry()
     if not autoload_plugins:
-        registry.reset()
         registry.disable_autoload()
     if plugins is not None:
         for plugin in plugins:

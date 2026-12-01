@@ -526,6 +526,7 @@ class PluginRegistry:
         self._builtins: list[Any] = []
         self.policy = ExtensionPolicy()
         self._explicit = False
+        self._autoload_disabled = False
 
     # first-party plugins ----------------------------------------------
     def register_builtin(self, plugin: Any) -> None:
@@ -637,7 +638,7 @@ class PluginRegistry:
             _WARNED.clear()  # a new discovery (create_app, policy change) warns again
             records: list[PluginRecord] = []
             seen: set[str] = set()
-            autoload = (not getattr(self, "_autoload_disabled", False)) and (
+            autoload = (not self._autoload_disabled) and (
                 os.environ.get(AUTOLOAD_ENV, "").strip().lower() not in ("1", "true", "yes")
             )
             eps = list(self._entry_points()) if autoload else []

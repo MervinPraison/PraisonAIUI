@@ -14,32 +14,21 @@ from __future__ import annotations
 import asyncio
 import itertools
 from collections import deque
-from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Callable, Dict, List, Optional, Protocol, Set, runtime_checkable
+from typing import (
+    Any,
+    AsyncIterator,
+    Callable,
+    Dict,
+    List,
+    Optional,
+    Protocol,
+    Set,
+    runtime_checkable,
+)
 
 from starlette.routing import WebSocketRoute
 from starlette.websockets import WebSocket, WebSocketDisconnect
-
-
-@dataclass(frozen=True)
-class EventEnvelope:
-    """Normalized wire event frame with monotonic sequence cursor."""
-
-    seq: int
-    topic: str
-    type: str
-    timestamp: str
-    payload: Dict[str, Any]
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "seq": self.seq,
-            "topic": self.topic,
-            "type": self.type,
-            "timestamp": self.timestamp,
-            "payload": self.payload,
-        }
 
 
 @runtime_checkable
@@ -65,7 +54,12 @@ class EventBusProtocol(Protocol):
 
 
 class InMemoryEventBus:
-    """Default zero-dependency ``EventBusProtocol`` with per-topic ring buffers."""
+    """Default zero-dependency ``EventBusProtocol`` with per-topic ring buffers.
+
+    ``publish`` must run on the event loop thread that owns the subscriber queues
+    (``asyncio.Queue`` is not thread-safe); from worker threads use
+    ``loop.call_soon_threadsafe(bus.publish, ...)``.
+    """
 
     def __init__(
         self,
@@ -161,6 +155,26 @@ class InMemoryEventBus:
         self._global_subs.discard(queue)
 
 
+async def _live(ws: WebSocket, q: "asyncio.Queue[Dict[str, Any]]") -> AsyncIterator[Dict[str, Any]]:
+    """Yield queued events until the client disconnects (even on a quiet topic)."""
+
+    async def _until_disconnect() -> None:
+        while (await ws.receive())["type"] != "websocket.disconnect":
+            pass
+
+    watcher = asyncio.ensure_future(_until_disconnect())
+    try:
+        while True:
+            getter = asyncio.ensure_future(q.get())
+            await asyncio.wait({getter, watcher}, return_when=asyncio.FIRST_COMPLETED)
+            if not getter.done():
+                getter.cancel()
+                return
+            yield getter.result()
+    finally:
+        watcher.cancel()
+
+
 def ws_event_route(
     bus: EventBusProtocol,
     path: str = "/ws/{topic}",
@@ -182,8 +196,7 @@ def ws_event_route(
             for ev in bus.history(topic, after_seq=after_seq):
                 await ws.send_json(ev)
                 last_sent = max(last_sent, int(ev.get("seq", 0)))
-            while True:
-                ev = await q.get()
+            async for ev in _live(ws, q):
                 if int(ev.get("seq", 0)) <= last_sent:
                     continue
                 last_sent = int(ev.get("seq", 0))
@@ -203,8 +216,7 @@ def ws_global_route(bus: EventBusProtocol, path: str = "/ws/events") -> WebSocke
         await ws.accept()
         q = bus.subscribe_global()
         try:
-            while True:
-                ev = await q.get()
+            async for ev in _live(ws, q):
                 await ws.send_json(ev)
         except (WebSocketDisconnect, asyncio.CancelledError):
             pass
@@ -216,7 +228,6 @@ def ws_global_route(bus: EventBusProtocol, path: str = "/ws/events") -> WebSocke
 
 __all__ = [
     "EventBusProtocol",
-    "EventEnvelope",
     "InMemoryEventBus",
     "ws_event_route",
     "ws_global_route",

@@ -1334,9 +1334,6 @@ _JS_RESERVED = frozenset(
 # LegacyViewHost (kind="legacy") until it is ported.
 _NATIVE_PAGES: set[str] = set()
 
-_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
-
-
 def _shell_version() -> str:
     """The running package version (the source tree's, not stale dist metadata)."""
     from praisonaiui.__version__ import __version__
@@ -1351,20 +1348,7 @@ def _auth_enforced() -> bool:
     return os.environ.get("AUTH_ENFORCE", "").lower() in ("true", "1", "yes")
 
 
-def _is_loopback_host(host: Any) -> bool:
-    if not host:
-        return False
-    host = str(host).strip("[]").lower()
-    if host in _LOOPBACK_HOSTS:
-        return True
-    try:
-        import ipaddress
-
-        ip = ipaddress.ip_address(host)
-        mapped = getattr(ip, "ipv4_mapped", None)
-        return bool(ip.is_loopback or (mapped is not None and mapped.is_loopback))
-    except ValueError:
-        return False
+from praisonaiui.security import is_loopback_host as _is_loopback_host  # noqa: E402
 
 
 def _is_loopback_scope(scope: Optional[dict]) -> bool:

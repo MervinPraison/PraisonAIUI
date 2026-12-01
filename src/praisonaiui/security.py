@@ -9,22 +9,26 @@ from __future__ import annotations
 import ipaddress
 import os
 from pathlib import Path
-from typing import Optional, Union
+from typing import Any, Optional, Union
 
 
 class SecurityError(ValueError):
     """Raised when a path containment or bind-security check fails."""
 
 
-def is_loopback_host(host: str) -> bool:
-    """Return True iff *host* resolves strictly to a loopback bind address."""
-    clean = (host or "").strip().lower().strip("[]")
+def is_loopback_host(host: Any) -> bool:
+    """Return True iff *host* is a loopback address (incl. IPv4-mapped ``::ffff:127.0.0.1``)."""
+    clean = str(host or "").strip().strip("[]").lower()
+    if not clean:
+        return False
     if clean in {"localhost", "127.0.0.1", "::1"}:
         return True
     try:
-        return ipaddress.ip_address(clean).is_loopback
+        ip = ipaddress.ip_address(clean)
     except ValueError:
         return False
+    mapped = getattr(ip, "ipv4_mapped", None)
+    return bool(ip.is_loopback or (mapped is not None and mapped.is_loopback))
 
 
 def enforce_bind_security(

@@ -147,3 +147,65 @@ def test_create_shell_app_autoload_plugins_false_leaves_env_clean(monkeypatch):
             assert "mini" in ids
     finally:
         srv.reset_state()
+
+
+def test_ws_live_stream_ends_on_disconnect_with_quiet_topic():
+    """uvicorn does not cancel a WS handler on disconnect; the stream must notice it."""
+    import asyncio
+
+    from praisonaiui.event_bus import _live
+
+    class _ClosedWs:
+        async def receive(self):
+            return {"type": "websocket.disconnect", "code": 1000}
+
+    async def _run():
+        q: asyncio.Queue = asyncio.Queue()  # quiet topic: nothing is ever published
+        return [ev async for ev in _live(_ClosedWs(), q)]
+
+    assert asyncio.run(asyncio.wait_for(_run(), timeout=2)) == []
+
+
+def test_plugin_store_delete_none_value_and_sqlite_single_connection(tmp_path: Path):
+    mem = InMemoryPluginStore()
+    mem.set("k", None)
+    assert mem.delete("k") is True
+    assert mem.delete("k") is False
+
+    store = SQLitePluginStore(tmp_path / "s.db")
+    store.set("a", 1)
+    assert store._connect() is store._connect()
+    store.close()
+
+
+def test_is_loopback_host_ipv4_mapped_and_server_alias():
+    from praisonaiui import server as srv
+
+    assert is_loopback_host("::ffff:127.0.0.1") is True
+    assert is_loopback_host("[::1]") is True
+    assert is_loopback_host(None) is False
+    assert srv._is_loopback_host is is_loopback_host
+
+
+def test_autoload_false_keeps_previously_registered_plugins():
+    from praisonaiui import server as srv
+    from praisonaiui.plugin_registry import get_plugin_registry, register_plugin
+
+    class _Early:
+        name = "early"
+        version = "0.1.0"
+        sdk = 1
+
+        def pages(self):
+            return [{"id": "early", "title": "Early", "kind": "blocks"}]
+
+    try:
+        register_plugin(_Early())
+        app = create_shell_app(autoload_plugins=False)
+        assert get_plugin_registry()._autoload_disabled is True
+        with TestClient(app) as client:
+            ids = {p["id"] for p in client.get("/api/shell/manifest").json().get("pages", [])}
+            assert "early" in ids
+    finally:
+        srv.reset_state()
+    assert get_plugin_registry()._autoload_disabled is False

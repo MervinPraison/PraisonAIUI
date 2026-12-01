@@ -43,7 +43,10 @@ class InMemoryPluginStore:
 
     def delete(self, key: str) -> bool:
         with self._lock:
-            return self._data.pop(key, None) is not None
+            if key not in self._data:
+                return False
+            del self._data[key]
+            return True
 
     def list_prefix(self, prefix: str = "") -> List[Tuple[str, Any]]:
         with self._lock:
@@ -72,12 +75,18 @@ class SQLitePluginStore:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         self._ns = (namespace or "default").strip() or "default"
         self._lock = threading.RLock()
+        # One connection per store, serialized by ``_lock`` (a fresh connection per
+        # call leaked file handles: ``with conn`` commits but never closes).
+        self._conn = sqlite3.connect(str(self._path), timeout=10.0, check_same_thread=False)
+        self._conn.execute("PRAGMA journal_mode=WAL;")
         self._init_db()
 
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(str(self._path), timeout=10.0)
-        conn.execute("PRAGMA journal_mode=WAL;")
-        return conn
+        return self._conn
+
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
 
     def _init_db(self) -> None:
         with self._lock, self._connect() as conn:

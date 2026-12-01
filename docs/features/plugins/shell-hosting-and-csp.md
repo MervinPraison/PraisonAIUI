@@ -36,6 +36,18 @@ What `create_shell_app()` mounts:
 - Plugin routes (`/api/plugins/<name>/*`) and plugin static modules (`/_plugins/<name>/*`).
 - SPA shell routes for **registered page IDs only** — unknown paths such as `/sessions` return `404`.
 
+Pass `autoload_plugins=False` to skip `praisonaiui.plugins` entry-point discovery for the process (same effect as `AIUI_DISABLE_PLUGIN_AUTOLOAD=1`, without touching `os.environ`). Plugins passed in `plugins=` or registered earlier with `aiui.register_plugin()` still load.
+
+### Optional host helpers
+
+These modules are standalone and are not imported by the server; import them only if your host needs them.
+
+| Module | What it gives you |
+|---|---|
+| `praisonaiui.event_bus` | `EventBusProtocol`, `InMemoryEventBus` (per-topic ring buffer, `?after_seq=` replay), and `ws_event_route()` / `ws_global_route()` Starlette routes. Call `publish()` on the event-loop thread. Mount the routes through `routes=` so the shell's auth middleware covers them (R8). |
+| `praisonaiui.plugin_store` | `PluginStoreProtocol`, `InMemoryPluginStore`, and stdlib `SQLitePluginStore(path, namespace=...)` for JSON key-value state. |
+| `praisonaiui.security` | `SecurityError`, `is_loopback_host()`, `enforce_bind_security(host, require_auth=..., auth_token=...)`, and `resolve_within_root(root, candidate)`, which blocks `..` and symlink escapes. |
+
 ## Strict hash-based CSP without HTML parsing
 
 Passing `csp="strict"` computes the exact `'sha256-…'` hashes of the shell's executable inline bootstrap scripts (never `'unsafe-inline'` in `script-src`) and attaches the `Content-Security-Policy` header automatically.
