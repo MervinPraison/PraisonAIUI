@@ -2726,6 +2726,70 @@ def sessions_watch(
         raise typer.Exit(code=1)
 
 
+@sessions_app.command("steer")
+def sessions_steer(
+    session_id: str = typer.Argument(..., help="Target session ID"),
+    instruction: str = typer.Argument(..., help="Live steering guidance while agent is working"),
+    sender: str = typer.Option("cli", "--sender", help="Sender identifier"),
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+    as_json: bool = typer.Option(False, "--json", help="Print raw JSON output"),
+) -> None:
+    """Send live steering guidance to a session while the agent is working."""
+    from urllib.parse import quote as _quote
+
+    data = _subagents_run_or_exit(
+        lambda: _session_http(server, f"/api/sessions/{_quote(session_id, safe='')}/steer", method="POST", payload={"instruction": instruction, "sender": sender}, token=token),
+        as_json=as_json,
+    )
+    if not as_json:
+        live = data.get("entry", {}).get("injected_live")
+        console.print(f"[green]✓[/green] Steered {session_id} ({'live' if live else 'queued for next step'})")
+
+
+@sessions_app.command("queue")
+def sessions_queue(
+    session_id: str = typer.Argument(..., help="Target session ID"),
+    message: Optional[str] = typer.Argument(None, help="Optional follow-up message to enqueue"),
+    remove: Optional[str] = typer.Option(None, "--remove", help="Remove queued item ID"),
+    promote: Optional[str] = typer.Option(None, "--promote", help="Promote queued item ID to immediate Steer"),
+    mode: Optional[str] = typer.Option(None, "--mode", help="Set default busy mode: steer or queue"),
+    sender: str = typer.Option("cli", "--sender", help="Sender identifier"),
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+    as_json: bool = typer.Option(False, "--json", help="Print raw JSON output"),
+) -> None:
+    """List, enqueue, remove, or promote follow-up queued messages for a session."""
+    from urllib.parse import quote as _quote
+
+    sid = _quote(session_id, safe="")
+    if remove:
+        data = _subagents_run_or_exit(lambda: _session_http(server, f"/api/sessions/{sid}/queue/{_quote(remove, safe='')}", method="DELETE", token=token), as_json=as_json)
+        if not as_json:
+            console.print(f"[yellow]✓[/yellow] Removed {remove} ({data.get('queued_count', 0)} remaining)")
+        return
+    if promote:
+        data = _subagents_run_or_exit(lambda: _session_http(server, f"/api/sessions/{sid}/queue/{_quote(promote, safe='')}/promote", method="POST", payload={}, token=token), as_json=as_json)
+        if not as_json:
+            console.print(f"[green]✓[/green] Promoted {promote} to Steer")
+        return
+    if message or mode:
+        payload: dict = {"sender": sender}
+        if message:
+            payload["content"] = message
+        if mode:
+            payload["busy_mode"] = mode
+        data = _subagents_run_or_exit(lambda: _session_http(server, f"/api/sessions/{sid}/queue", method="POST", payload=payload, token=token), as_json=as_json)
+        if not as_json:
+            console.print(f"[green]✓[/green] Queue updated for {session_id} (mode={data.get('busy_mode')}, queued={data.get('queued_count', 0)})")
+        return
+    data = _subagents_run_or_exit(lambda: _session_http(server, f"/api/sessions/{sid}/queue", token=token), as_json=as_json)
+    if not as_json:
+        console.print(f"busy_mode={data.get('busy_mode')} queued={data.get('queued_count', 0)}")
+        for item in data.get("queued", []):
+            console.print(f"  {item.get('id')}: {item.get('content')}")
+
+
 # ---------------------------------------------------------------------------
 # Subcommands: subagents (background-by-default subagent orchestration)
 # ---------------------------------------------------------------------------

@@ -158,6 +158,38 @@ MCP_TOOLS: List[Dict[str, Any]] = [
             required=["subagent_id"],
         ),
     },
+    {
+        "name": "aiui_steer_session",
+        "description": "Send live steering guidance to an active session while the agent is working.",
+        "inputSchema": _obj_schema(
+            {
+                "session_id": {"type": "string", "description": "Target session ID."},
+                "instruction": {"type": "string", "description": "Live steering instruction."},
+                "sender": {"type": "string", "description": "Optional sender agent name."},
+            },
+            required=["session_id", "instruction"],
+        ),
+    },
+    {
+        "name": "aiui_queue_message",
+        "description": "Queue a follow-up question/task to run after the active turn completes.",
+        "inputSchema": _obj_schema(
+            {
+                "session_id": {"type": "string", "description": "Target session ID."},
+                "content": {"type": "string", "description": "Queued follow-up message."},
+                "sender": {"type": "string", "description": "Optional sender agent name."},
+            },
+            required=["session_id", "content"],
+        ),
+    },
+    {
+        "name": "aiui_list_queue",
+        "description": "List queued follow-up messages and busy delivery mode (steer vs queue) for a session.",
+        "inputSchema": _obj_schema(
+            {"session_id": {"type": "string", "description": "Session ID."}},
+            required=["session_id"],
+        ),
+    },
 ]
 
 
@@ -257,6 +289,21 @@ def call_tool(
     if name == "aiui_cancel_subagent":
         sub_id = quote(str(args["subagent_id"]), safe="")
         return requester(server, f"/api/subagents/item/{sub_id}/cancel", method="POST", payload={}, token=token)
+    if name == "aiui_steer_session":
+        sid = quote(str(args["session_id"]), safe="")
+        body = {"instruction": str(args["instruction"])}
+        if args.get("sender"):
+            body["sender"] = str(args["sender"])
+        return requester(server, f"/api/sessions/{sid}/steer", method="POST", payload=body, token=token)
+    if name == "aiui_queue_message":
+        sid = quote(str(args["session_id"]), safe="")
+        body = {"content": str(args["content"])}
+        if args.get("sender"):
+            body["sender"] = str(args["sender"])
+        return requester(server, f"/api/sessions/{sid}/queue", method="POST", payload=body, token=token)
+    if name == "aiui_list_queue":
+        sid = quote(str(args["session_id"]), safe="")
+        return requester(server, f"/api/sessions/{sid}/queue", token=token)
     raise ValueError(f"Unknown MCP tool: {name}")
 
 
