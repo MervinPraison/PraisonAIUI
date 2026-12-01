@@ -7,40 +7,26 @@ messages directly into any live PraisonAIUI session.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
-import sys
 from typing import Any, Dict, List, Optional
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
-from praisonaiui.__version__ import __version__
-
-PROTOCOL_VERSION = "2025-03-26"
-
-
-def _obj_schema(properties: Dict[str, Any], required: Optional[List[str]] = None) -> Dict[str, Any]:
-    schema: Dict[str, Any] = {
-        "type": "object",
-        "properties": properties,
-        "additionalProperties": False,
-    }
-    if required:
-        schema["required"] = required
-    return schema
-
+from praisonaiui.mcp_router import PROTOCOL_VERSION, McpRouter, obj_schema  # noqa: F401 (re-export)
 
 MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "aiui_health",
         "description": "Check live PraisonAIUI server health and status.",
-        "inputSchema": _obj_schema({}),
+        "inputSchema": obj_schema({}),
     },
     {
         "name": "aiui_list_sessions",
         "description": "List chat sessions on the live PraisonAIUI server.",
-        "inputSchema": _obj_schema(
+        "inputSchema": obj_schema(
             {
                 "limit": {"type": "integer", "description": "Optional max sessions to return."},
                 "offset": {"type": "integer", "description": "Optional pagination offset."},
@@ -50,12 +36,12 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "aiui_create_session",
         "description": "Create a new chat session on the live PraisonAIUI server.",
-        "inputSchema": _obj_schema({}),
+        "inputSchema": obj_schema({}),
     },
     {
         "name": "aiui_get_session",
         "description": "Get metadata and summary for a specific PraisonAIUI session.",
-        "inputSchema": _obj_schema(
+        "inputSchema": obj_schema(
             {"session_id": {"type": "string", "description": "Session ID."}},
             required=["session_id"],
         ),
@@ -63,7 +49,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "aiui_get_messages",
         "description": "Read the full chronological Q&A message history of a PraisonAIUI session.",
-        "inputSchema": _obj_schema(
+        "inputSchema": obj_schema(
             {
                 "session_id": {"type": "string", "description": "Session ID."},
                 "limit": {"type": "integer", "description": "Optional max latest messages to return."},
@@ -79,7 +65,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
             "When run=true (default), invokes the active agent and returns its reply; "
             "when run=false, appends a direct external-agent note without triggering an LLM run."
         ),
-        "inputSchema": _obj_schema(
+        "inputSchema": obj_schema(
             {
                 "session_id": {"type": "string", "description": "Target session ID."},
                 "content": {"type": "string", "description": "Message text to send."},
@@ -95,7 +81,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "aiui_delete_session",
         "description": "Delete a PraisonAIUI chat session.",
-        "inputSchema": _obj_schema(
+        "inputSchema": obj_schema(
             {"session_id": {"type": "string", "description": "Session ID."}},
             required=["session_id"],
         ),
@@ -103,7 +89,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "aiui_list_subagents",
         "description": "List subagents and live running counts on the PraisonAIUI server.",
-        "inputSchema": _obj_schema(
+        "inputSchema": obj_schema(
             {
                 "session_id": {"type": "string", "description": "Optional session ID filter."},
                 "status": {"type": "string", "enum": ["running", "completed", "failed", "cancelled"], "description": "Optional status filter."},
@@ -116,7 +102,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
             "Spawn a subagent to work on a task. Runs in the background by default (background=true) "
             "so the main agent stays responsive; set background=false to block until completion."
         ),
-        "inputSchema": _obj_schema(
+        "inputSchema": obj_schema(
             {
                 "task": {"type": "string", "description": "Task instructions for the subagent."},
                 "session_id": {"type": "string", "description": "Parent session ID (default 'default')."},
@@ -131,7 +117,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "aiui_get_subagent",
         "description": "Get full status, output, and message history for a specific subagent.",
-        "inputSchema": _obj_schema(
+        "inputSchema": obj_schema(
             {"subagent_id": {"type": "string", "description": "Subagent ID."}},
             required=["subagent_id"],
         ),
@@ -139,7 +125,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "aiui_send_subagent_message",
         "description": "Send a follow-up message or instruction directly to an existing subagent.",
-        "inputSchema": _obj_schema(
+        "inputSchema": obj_schema(
             {
                 "subagent_id": {"type": "string", "description": "Subagent ID."},
                 "content": {"type": "string", "description": "Message text to send to the subagent."},
@@ -153,7 +139,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "aiui_cancel_subagent",
         "description": "Cancel a running background subagent.",
-        "inputSchema": _obj_schema(
+        "inputSchema": obj_schema(
             {"subagent_id": {"type": "string", "description": "Subagent ID."}},
             required=["subagent_id"],
         ),
@@ -161,7 +147,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "aiui_steer_session",
         "description": "Send live steering guidance to an active session while the agent is working.",
-        "inputSchema": _obj_schema(
+        "inputSchema": obj_schema(
             {
                 "session_id": {"type": "string", "description": "Target session ID."},
                 "instruction": {"type": "string", "description": "Live steering instruction."},
@@ -173,7 +159,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "aiui_queue_message",
         "description": "Queue a follow-up question/task to run after the active turn completes.",
-        "inputSchema": _obj_schema(
+        "inputSchema": obj_schema(
             {
                 "session_id": {"type": "string", "description": "Target session ID."},
                 "content": {"type": "string", "description": "Queued follow-up message."},
@@ -185,7 +171,7 @@ MCP_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "aiui_list_queue",
         "description": "List queued follow-up messages and busy delivery mode (steer vs queue) for a session.",
-        "inputSchema": _obj_schema(
+        "inputSchema": obj_schema(
             {"session_id": {"type": "string", "description": "Session ID."}},
             required=["session_id"],
         ),
@@ -307,6 +293,25 @@ def call_tool(
     raise ValueError(f"Unknown MCP tool: {name}")
 
 
+def build_router(
+    *,
+    server: str = "http://127.0.0.1:8000",
+    token: Optional[str] = None,
+    requester: Any = http_json,
+) -> McpRouter:
+    """Bind ``MCP_TOOLS`` to a live server; JSON-RPC framing lives in ``McpRouter``."""
+    router = McpRouter(name="praisonaiui")
+    for spec in MCP_TOOLS:
+        name = spec["name"]
+        router.add_tool(
+            name,
+            spec["description"],
+            lambda args, _n=name: call_tool(_n, args, server=server, token=token, requester=requester),
+            input_schema=spec["inputSchema"],
+        )
+    return router
+
+
 def handle_jsonrpc(
     request: Dict[str, Any],
     *,
@@ -314,68 +319,11 @@ def handle_jsonrpc(
     token: Optional[str] = None,
     requester: Any = http_json,
 ) -> Optional[Dict[str, Any]]:
-    req_id = request.get("id")
-    method = request.get("method", "")
-    params = request.get("params") or {}
-
-    if method == "notifications/initialized":
-        return None
-    if method == "initialize":
-        return {
-            "jsonrpc": "2.0",
-            "id": req_id,
-            "result": {
-                "protocolVersion": PROTOCOL_VERSION,
-                "capabilities": {"tools": {}},
-                "serverInfo": {"name": "praisonaiui", "version": __version__},
-            },
-        }
-    if method == "ping":
-        return {"jsonrpc": "2.0", "id": req_id, "result": {}}
-    if method == "tools/list":
-        return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": MCP_TOOLS}}
-    if method == "tools/call":
-        tname = str(params.get("name", ""))
-        targs = params.get("arguments") or {}
-        try:
-            result = call_tool(tname, targs, server=server, token=token, requester=requester)
-            return {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "result": {
-                    "content": [{"type": "text", "text": json.dumps(result, indent=2)}],
-                    "structuredContent": result,
-                    "isError": False,
-                },
-            }
-        except Exception as exc:  # noqa: BLE001
-            return {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "result": {
-                    "content": [{"type": "text", "text": str(exc)}],
-                    "isError": True,
-                },
-            }
-    return {
-        "jsonrpc": "2.0",
-        "id": req_id,
-        "error": {"code": -32601, "message": f"Method not found: {method}"},
-    }
+    """Answer one JSON-RPC message synchronously (``None`` for notifications)."""
+    router = build_router(server=server, token=token, requester=requester)
+    return asyncio.run(router.handle_message(request))
 
 
 def serve_stdio(*, server: str = "http://127.0.0.1:8000", token: Optional[str] = None) -> None:
-    """Run newline-delimited JSON-RPC 2.0 MCP server over stdin/stdout."""
-    for raw_line in sys.stdin:
-        line = raw_line.strip()
-        if not line:
-            continue
-        try:
-            req = json.loads(line)
-        except json.JSONDecodeError:
-            resp = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}
-        else:
-            resp = handle_jsonrpc(req, server=server, token=token)
-        if resp is not None:
-            sys.stdout.write(json.dumps(resp) + "\n")
-            sys.stdout.flush()
+    """Run the MCP stdio server (NDJSON or ``Content-Length`` framing)."""
+    build_router(server=server, token=token).serve_stdio()

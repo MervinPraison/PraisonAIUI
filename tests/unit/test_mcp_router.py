@@ -1,106 +1,89 @@
-"""Unit tests for McpServerProtocol, McpRouter (HTTP + stdio), and plugin aggregation."""
+"""Unit tests for McpRouter (shared MCP framing) and its live consumer, mcp_server."""
 
 from __future__ import annotations
 
+import asyncio
 import io
 import json
 
-from starlette.applications import Starlette
-from starlette.testclient import TestClient
-
-from praisonaiui.mcp_router import (
-    McpRouter,
-    McpServerProtocol,
-    collect_plugin_mcp_router,
-)
-from praisonaiui.plugin_registry import PluginRegistry
+from praisonaiui import mcp_server
+from praisonaiui.mcp_router import McpRouter, obj_schema
 
 
-def _sample_router() -> McpRouter:
-    r = McpRouter(name="demo-plugin", version="1.2.3")
+def _router() -> McpRouter:
+    r = McpRouter(name="demo", version="1.2.3")
 
-    @r.tool("demo_echo", "Echo a message", properties={"text": {"type": "string"}}, required=["text"])
     async def _echo(args: dict) -> dict:
         return {"echoed": args["text"]}
 
-    @r.tool("demo_add", "Add two ints", properties={"a": {"type": "integer"}, "b": {"type": "integer"}}, required=["a", "b"])
-    def _add(args: dict) -> dict:
-        return {"sum": int(args["a"]) + int(args["b"])}
+    def _boom(args: dict) -> dict:
+        raise RuntimeError("kaboom")
 
-    @r.resource("demo://status", "Demo Status", description="Live status JSON")
-    def _status() -> dict:
-        return {"ok": True}
-
+    r.add_tool("echo", "Echo", _echo, input_schema=obj_schema({"text": {"type": "string"}}, ["text"]))
+    r.add_tool("add", "Add", lambda a: {"sum": a["a"] + a["b"]})
+    r.add_tool("boom", "Fails", _boom)
     return r
 
 
-def test_mcp_router_protocol_and_http_route():
-    router = _sample_router()
-    assert isinstance(router, McpServerProtocol)
-
-    app = Starlette(routes=[router.starlette_route("/mcp")])
-    with TestClient(app) as client:
-        init = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"}).json()
-        assert init["result"]["serverInfo"] == {"name": "demo-plugin", "version": "1.2.3"}
-
-        # Notification returns 202 empty.
-        notif = client.post("/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"})
-        assert notif.status_code == 202
-
-        tools = client.post("/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"}).json()
-        assert {t["name"] for t in tools["result"]["tools"]} == {"demo_echo", "demo_add"}
-
-        # Batch call mixing async and sync tools.
-        batch = client.post(
-            "/mcp",
-            json=[
-                {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "demo_echo", "arguments": {"text": "hi"}}},
-                {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "demo_add", "arguments": {"a": 2, "b": 5}}},
-            ],
-        ).json()
-        assert batch[0]["result"]["structuredContent"] == {"echoed": "hi"}
-        assert batch[1]["result"]["structuredContent"] == {"sum": 7}
-
-        res = client.post("/mcp", json={"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {"uri": "demo://status"}}).json()
-        assert json.loads(res["result"]["contents"][0]["text"]) == {"ok": True}
+def _ask(router: McpRouter, msg):
+    return asyncio.run(router.handle_message(msg))
 
 
-def test_mcp_router_stdio_ndjson_and_content_length():
-    router = _sample_router()
+def test_handle_message_dispatch():
+    r = _router()
+    init = _ask(r, {"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+    assert init["result"]["serverInfo"] == {"name": "demo", "version": "1.2.3"}
+    assert _ask(r, {"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
+    tools = _ask(r, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]
+    assert [t["name"] for t in tools] == ["echo", "add", "boom"]
+    assert tools[0]["inputSchema"]["required"] == ["text"]
 
-    # NDJSON framing
-    req_line = json.dumps({"jsonrpc": "2.0", "id": 10, "method": "tools/call", "params": {"name": "demo_add", "arguments": {"a": 3, "b": 4}}}) + "\n"
-    out_ndjson = io.BytesIO()
-    router.serve_stdio(stdin=io.BytesIO(req_line.encode("utf-8")), stdout=out_ndjson)
-    parsed = json.loads(out_ndjson.getvalue().decode("utf-8").strip())
-    assert parsed["result"]["structuredContent"] == {"sum": 7}
-
-    # Content-Length LSP framing
-    body = json.dumps({"jsonrpc": "2.0", "id": 11, "method": "ping"}).encode("utf-8")
-    framed_in = f"Content-Length: {len(body)}\r\n\r\n".encode("ascii") + body
-    out_cl = io.BytesIO()
-    router.serve_stdio(stdin=io.BytesIO(framed_in), stdout=out_cl)
-    raw = out_cl.getvalue().decode("utf-8")
-    assert raw.startswith("Content-Length:")
-    assert json.loads(raw.split("\r\n\r\n", 1)[1])["result"] == {}
+    echoed = _ask(r, {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "echo", "arguments": {"text": "hi"}}})
+    assert echoed["result"]["structuredContent"] == {"echoed": "hi"}
+    failed = _ask(r, {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "boom"}})
+    assert failed["result"]["isError"] is True and "kaboom" in failed["result"]["content"][0]["text"]
+    unknown = _ask(r, {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "nope"}})
+    assert unknown["result"]["isError"] is True
+    assert _ask(r, {"jsonrpc": "2.0", "id": 6, "method": "bogus"})["error"]["code"] == -32601
+    assert _ask(r, "not-a-dict")["error"]["code"] == -32600
 
 
-def test_collect_plugin_mcp_router_aggregates_plugin_tools(monkeypatch):
-    monkeypatch.setenv("AIUI_DISABLE_PLUGIN_AUTOLOAD", "1")
+def _serve(router: McpRouter, data: bytes) -> bytes:
+    out = io.BytesIO()
+    router.serve_stdio(stdin=io.BytesIO(data), stdout=out)
+    return out.getvalue()
 
-    class _Plug:
-        name = "myplug"
-        version = "0.1.0"
-        sdk = 1
 
-        def mcp_router(self) -> McpRouter:
-            return _sample_router()
+def test_stdio_ndjson_batch_and_parse_error():
+    call = {"jsonrpc": "2.0", "id": 10, "method": "tools/call", "params": {"name": "add", "arguments": {"a": 3, "b": 4}}}
+    batch = [{"jsonrpc": "2.0", "id": 11, "method": "ping"}, {"jsonrpc": "2.0", "method": "notifications/x"}]
+    data = (json.dumps(call) + "\n\n{bad json\n" + json.dumps(batch) + "\n").encode()
+    lines = [json.loads(x) for x in _serve(_router(), data).decode().splitlines()]
+    assert lines[0]["result"]["structuredContent"] == {"sum": 7}
+    assert lines[1]["error"]["code"] == -32700
+    assert lines[2] == [{"jsonrpc": "2.0", "id": 11, "result": {}}]
 
-    reg = PluginRegistry()
-    reg.register(_Plug())
 
-    combined = collect_plugin_mcp_router(registry=reg)
-    names = {t["name"] for t in combined.list_tools()}
-    assert {"demo_echo", "demo_add"} <= names
-    cfg = combined.client_config(transport="http", url="http://127.0.0.1:8000/mcp", token="tok")
-    assert cfg["mcpServers"]["praisonaiui"]["headers"] == {"Authorization": "Bearer tok"}
+def test_stdio_content_length_framing():
+    body = json.dumps({"jsonrpc": "2.0", "id": 12, "method": "ping"}).encode()
+    framed = f"Content-Length: {len(body)}\r\nContent-Type: application/json\r\n\r\n".encode() + body
+    raw = _serve(_router(), framed).decode()
+    header, payload = raw.split("\r\n\r\n", 1)
+    assert header == f"Content-Length: {len(payload)}"
+    assert json.loads(payload)["result"] == {}
+
+
+def test_core_mcp_server_uses_router(monkeypatch):
+    calls = []
+
+    def fake(srv, path, *, method="GET", payload=None, token=None, **kw):
+        calls.append((method, path, token))
+        return {"sessions": []}
+
+    router = mcp_server.build_router(token="t", requester=fake)
+    assert [t["name"] for t in router.list_tools()] == [t["name"] for t in mcp_server.MCP_TOOLS]
+
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "aiui_list_sessions", "arguments": {}}}).encode()
+    raw = _serve(router, f"Content-Length: {len(body)}\r\n\r\n".encode() + body).decode()
+    assert json.loads(raw.split("\r\n\r\n", 1)[1])["result"]["structuredContent"] == {"sessions": []}
+    assert calls == [("GET", "/sessions", "t")]
