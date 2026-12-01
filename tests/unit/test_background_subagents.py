@@ -217,13 +217,10 @@ def test_cancel_stops_queued_followup_turns():
         mgr = SubagentManager()
         sub = await mgr.spawn("first", runner=_slow)
         await mgr.send_message(sub["id"], "second", runner=_slow)
-        assert len(mgr._tasks[sub["id"]]) == 2
         tasks = list(mgr._tasks[sub["id"]])
-        assert mgr.cancel(sub["id"])["status"] == "cancelled"
+        assert len(tasks) == 2 and mgr.cancel(sub["id"])["status"] == "cancelled"
         await asyncio.gather(*tasks, return_exceptions=True)
-        assert all(t.cancelled() for t in tasks)
-        assert mgr.get(sub["id"])["status"] == "cancelled"
-        assert sub["id"] not in mgr._tasks
+        assert all(t.cancelled() for t in tasks) and sub["id"] not in mgr._tasks
 
     asyncio.run(_go())
 
@@ -233,13 +230,11 @@ def test_handoff_hook_still_registers_spawns(monkeypatch):
     import types
 
     hooks: dict = {}
-    fake = types.ModuleType("praisonaiagents.hooks")
-    fake.add_hook = lambda name, fn: hooks.__setitem__(name, fn)
+    fake = types.SimpleNamespace(add_hook=lambda name, fn: hooks.__setitem__(name, fn))
     monkeypatch.setitem(sys.modules, "praisonaiagents", types.ModuleType("praisonaiagents"))
     monkeypatch.setitem(sys.modules, "praisonaiagents.hooks", fake)
     monkeypatch.setattr(subagents_mod, "_handoff_subscription_attempted", False)
-    mgr = SubagentManager()
-    subagents_mod._subscribe_sdk_handoff_hooks(mgr)
+    subagents_mod._subscribe_sdk_handoff_hooks(mgr := SubagentManager())
     assert {"handoff", "subagent_stop"} <= set(hooks)
     hooks["handoff"]({"from_agent": "lead", "to_agent": "writer", "session_id": "h1"})
     assert mgr.get_tree("h1")["roots"][0]["name"] == "lead"

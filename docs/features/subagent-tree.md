@@ -44,19 +44,6 @@ Records are kept in memory and cleared on restart. `status` is one of
 
 ## Background subagents
 
-```bash
-# Spawn (returns 202 immediately; add "background": false to wait for the reply)
-curl -X POST http://localhost:8000/api/subagents \
-  -H 'Content-Type: application/json' \
-  -d '{"task": "Audit the auth routes", "session_id": "my-session", "agent_name": "auditor"}'
-
-# Inspect, follow up, cancel
-curl http://localhost:8000/api/subagents/item/sub_1234abcd
-curl -X POST http://localhost:8000/api/subagents/item/sub_1234abcd/messages \
-  -H 'Content-Type: application/json' -d '{"content": "Also check the WebSocket"}'
-curl -X POST http://localhost:8000/api/subagents/item/sub_1234abcd/cancel
-```
-
 Follow-up turns to one subagent run one at a time; cancelling stops the
 running turn and any queued ones. The same operations are available as
 `aiui subagents list|spawn|get|send|cancel` and as the MCP tools

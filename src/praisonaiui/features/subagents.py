@@ -130,11 +130,9 @@ class SubagentManager(SubagentProtocol):
         tasks.add(task)
 
         def _done(t: "asyncio.Task[Any]") -> None:
-            remaining = self._tasks.get(sid)
-            if remaining is not None:
-                remaining.discard(t)
-                if not remaining:
-                    self._tasks.pop(sid, None)
+            tasks.discard(t)
+            if not tasks and self._tasks.get(sid) is tasks:
+                del self._tasks[sid]
 
         task.add_done_callback(_done)
 
