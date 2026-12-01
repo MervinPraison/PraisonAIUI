@@ -7,7 +7,7 @@ description: Full-duplex speech-to-speech conversations and voice input across 1
 
 Talk directly to your AI agent in real time with **full-duplex speech-to-speech conversations**, live animated audio visualization, instant **barge-in interruption**, and optional **push-to-talk dictation** — all built into the PraisonAIUI chat composer with zero boilerplate.
 
-Unlike frameworks that expose only raw microphone chunk hooks and leave you to hand-write WebRTC signaling, WebSocket bridges, audio queues, and tool-calling loops, PraisonAIUI ships **10 ready-to-use realtime voice providers** plus an extensible `RealtimeProtocol` registry.
+PraisonAIUI ships **10 ready-to-use realtime voice providers** plus an extensible `RealtimeProtocol` registry.
 
 ## Provider Comparison
 
@@ -16,13 +16,13 @@ Unlike frameworks that expose only raw microphone chunk hooks and leave you to h
 | **OpenAI Realtime** | `openai` | WebRTC + WS | Yes | Yes | Lowest-latency native speech-to-speech (`gpt-realtime-mini`) | [OpenAI](openai.md) |
 | **Google Gemini Live** | `gemini` | WebSocket PCM16 | Yes | Yes | Multimodal Live API native audio (`gemini-2.5-flash-native-audio-latest`) | [Gemini Live](gemini.md) |
 | **xAI Grok Voice** | `xai` | WebSocket PCM16 | Yes | — | Expressive Grok voices (`Ara`, `Rex`, `Sal`, `Eve`, `Leo`) | [xAI Grok](xai.md) |
-| **Azure OpenAI Realtime** | `azure` | WebRTC + WS | Yes | Yes | Enterprise compliance & private Azure deployments | [Azure OpenAI](azure.md) |
+| **Azure OpenAI Realtime** | `azure` | WebRTC + WS | Yes | Yes (needs `OPENAI_API_KEY`) | Enterprise compliance & private Azure deployments | [Azure OpenAI](azure.md) |
 | **ElevenLabs ConvAI** | `elevenlabs` | WebSocket PCM16 | Yes | Yes (Scribe) | Ultra-realistic cloned & studio voices | [ElevenLabs](elevenlabs.md) |
 | **Deepgram Voice Agent** | `deepgram` | WebSocket PCM16 | Yes | Yes (Nova-3) | Nova-3 STT + any LLM + Aura-2 TTS over one socket | [Deepgram](deepgram.md) |
-| **Groq Voice** | `groq` | WebSocket PCM16 | Yes | Yes | Sub-300 ms Whisper Turbo + Agent + Orpheus TTS | [Groq](groq.md) |
-| **AssemblyAI Voice** | `assemblyai` | WebSocket PCM16 | Yes | Yes | High-accuracy Universal STT + PraisonAI Agent | [AssemblyAI](assemblyai.md) |
+| **Groq Voice** | `groq` | WebSocket PCM16 | Yes | Yes | Fast Whisper Turbo + Agent + Orpheus TTS | [Groq](groq.md) |
+| **AssemblyAI Voice** | `assemblyai` | WebSocket PCM16 | With `tts` (text replies otherwise) | Yes | High-accuracy Universal STT + PraisonAI Agent | [AssemblyAI](assemblyai.md) |
 | **Cartesia Sonic-2** | `cartesia` | WebSocket PCM16 | Yes | Pluggable | Ultra-low-latency Sonic-2 TTS + PraisonAI Agent | [Cartesia](cartesia.md) |
-| **Custom Pipeline** | `pipeline` | WebSocket PCM16 | Yes | Pluggable | Any STT + any PraisonAI Agent / Claude / Ollama + any TTS | [Custom Pipeline](custom-pipeline.md) |
+| **Custom Pipeline** | `pipeline` | WebSocket PCM16 | With `tts` (text replies otherwise) | Pluggable | Any STT + any PraisonAI Agent / Claude / Ollama + any TTS | [Custom Pipeline](custom-pipeline.md) |
 
 ## Quick Start (One Line to Enable)
 

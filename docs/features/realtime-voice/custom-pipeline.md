@@ -7,7 +7,7 @@ description: Mix and match any STT, any PraisonAI Agent (Claude, Ollama, multi-a
 
 Want realtime voice powered by **Anthropic Claude**, **local Ollama / vLLM**, or a **multi-agent PraisonAI workflow** with your exact choice of speech-to-text and text-to-speech? Use `PipelineRealtimeManager`.
 
-`PipelineRealtimeManager` handles PCM16 microphone buffering, WAV packaging, WebSocket streaming, live transcript events, and instant barge-in cancellation automatically — you only plug in `stt`, `responder`, and `tts`.
+`PipelineRealtimeManager` handles PCM16 microphone buffering, WAV packaging, WebSocket streaming, live transcript events, and instant barge-in cancellation automatically — you only plug in `stt`, `responder`, and `tts`. Without `stt` it falls back to OpenAI speech-to-text (`OPENAI_API_KEY`); without `tts` replies arrive as transcripts only.
 
 ## Quick Start (Uses Your `@aiui.reply` or PraisonAI Agent)
 

@@ -1,11 +1,11 @@
 ---
 title: Groq Ultra-Fast Voice
-description: Sub-300 ms Whisper Large v3 Turbo transcription, PraisonAI agent responses, and Orpheus TTS with Groq in PraisonAIUI.
+description: Fast Whisper Large v3 Turbo transcription, PraisonAI agent responses, and Orpheus TTS with Groq in PraisonAIUI.
 ---
 
 # Groq Ultra-Fast Voice
 
-Build blazing-fast voice agents with **Groq's `whisper-large-v3-turbo`** speech-to-text, your **PraisonAI Agent** (or `@aiui.reply` callback), and **Groq Orpheus TTS** (`canopylabs/orpheus-v1-english`) streamed over PraisonAIUI's bidirectional `/ws/realtime/{session_id}` protocol.
+Build fast voice agents with **Groq's `whisper-large-v3-turbo`** speech-to-text, your **PraisonAI Agent** (or `@aiui.reply` callback), and **Groq Orpheus TTS** (`canopylabs/orpheus-v1-english`) streamed over PraisonAIUI's bidirectional `/ws/realtime/{session_id}` protocol.
 
 ## Prerequisites
 

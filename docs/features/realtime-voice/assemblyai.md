@@ -40,6 +40,8 @@ aiui run app.py
 
 ## Pairing with Spoken TTS Output
 
+Without a `tts` callback, live voice replies arrive as assistant transcripts only (no audio).
+
 Pass any async `tts(text, voice) -> (pcm16_bytes, sample_rate)` callback (such as Cartesia Sonic-2 or OpenAI TTS) to hear your PraisonAI agent speak replies back in real time:
 
 ```python

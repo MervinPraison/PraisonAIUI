@@ -1,6 +1,6 @@
 ---
 title: OpenAI Realtime Voice
-description: Sub-200 ms WebRTC speech-to-speech conversations and speech-to-text dictation with OpenAI Realtime in PraisonAIUI.
+description: Low-latency WebRTC speech-to-speech conversations and speech-to-text dictation with OpenAI Realtime in PraisonAIUI.
 ---
 
 # OpenAI Realtime Voice

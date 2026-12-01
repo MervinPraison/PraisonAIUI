@@ -55,6 +55,10 @@ aiui run app.py
 | `api_version` | `2025-04-01-preview` | Azure Realtime sessions API version |
 | `voice` | `alloy` | Output voice (`alloy`, `ash`, `ballad`, `coral`, `echo`, `sage`, `shimmer`, `verse`, `marin`, `cedar`) |
 
+## Push-to-Talk Dictation
+
+`AzureOpenAIRealtimeManager` inherits `transcribe()` from `OpenAIRealtimeManager`, so the **Microphone** button calls OpenAI's speech-to-text endpoint with `OPENAI_API_KEY` (and `OPENAI_BASE_URL`), not your Azure resource. Set `OPENAI_API_KEY` to use dictation; live voice only needs the Azure variables.
+
 ## How It Works
 
 1. `AzureOpenAIRealtimeManager.create_session()` mints a short-lived ephemeral token from `{endpoint}/openai/realtimeapi/sessions?api-version=...`.
