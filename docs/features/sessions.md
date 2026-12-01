@@ -95,6 +95,36 @@ Use `--server` to target a different server:
 aiui sessions list --server http://localhost:3000
 ```
 
+## Steer and Queue while a turn is running
+
+When `POST /api/sessions/{id}/messages` arrives while that session is already
+running a turn, the session's busy mode decides what happens (default `queue`):
+
+| Mode | What happens |
+|---|---|
+| `queue` | The message waits (`202`, `status: "queued"`) and runs after the current turn, in order |
+| `steer` | The message is injected into the running turn (`202`, `status: "steered"`). If no live steer hook is registered, it is prepended to the next turn as `[Steering] ...` |
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/sessions/{id}/queue` | Busy mode and queued items |
+| `POST /api/sessions/{id}/queue` | Enqueue `{"content": ...}` and/or set `{"busy_mode": "steer"\|"queue"}` |
+| `DELETE /api/sessions/{id}/queue/{item_id}` | Remove a queued item |
+| `POST /api/sessions/{id}/queue/{item_id}/promote` | Turn a queued item into a steer |
+| `POST /api/sessions/{id}/steer` | Steer now: `{"instruction": ...}` |
+
+```bash
+aiui sessions queue <session_id> "Add tests"     # enqueue
+aiui sessions queue <session_id> --mode steer    # switch busy mode
+aiui sessions queue <session_id> --promote <id>  # promote to steer
+aiui sessions steer <session_id> "Prefer pytest fixtures"
+```
+
+The MCP server exposes `aiui_steer_session`, `aiui_queue_message` and
+`aiui_list_queue`. A host can swap the store with
+`praisonaiui.turn_queue.set_turn_queue()` (any `TurnQueueProtocol`) and deliver
+steering live with `get_turn_queue().register_steer_hook(session_id, callback)`.
+
 ## Feedback
 
 Chat thumbs up/down (`POST /api/feedback`, listed with totals by

@@ -56,6 +56,7 @@ class TurnQueueProtocol(Protocol):
     def register_steer_hook(self, session_id: str, callback: SteerCallback) -> None: ...
     def unregister_steer_hook(self, session_id: str) -> None: ...
     def steer(self, session_id: str, content: str, *, sender: str = "user") -> Dict[str, Any]: ...
+    def drain_steering(self, session_id: str) -> List[Dict[str, Any]]: ...
     def promote_to_steer(self, session_id: str, item_id: str) -> Optional[Dict[str, Any]]: ...
 
 
@@ -69,7 +70,7 @@ class InMemoryTurnQueue:
         self._modes: Dict[str, BusyDeliveryMode] = {}
         self._queues: Dict[str, List[QueuedMessage]] = {}
         self._steer_hooks: Dict[str, SteerCallback] = {}
-        self._steering_history: Dict[str, List[Dict[str, Any]]] = {}
+        self._pending_steering: Dict[str, List[Dict[str, Any]]] = {}
 
     def get_busy_mode(self, session_id: str) -> BusyDeliveryMode:
         return self._modes.get(session_id, self.default_mode)
@@ -131,9 +132,6 @@ class InMemoryTurnQueue:
     def unregister_steer_hook(self, session_id: str) -> None:
         self._steer_hooks.pop(session_id, None)
 
-    def has_steer_hook(self, session_id: str) -> bool:
-        return session_id in self._steer_hooks
-
     def steer(self, session_id: str, content: str, *, sender: str = "user") -> Dict[str, Any]:
         clean = (content or "").strip()
         if not clean:
@@ -141,8 +139,11 @@ class InMemoryTurnQueue:
         hook = self._steer_hooks.get(session_id)
         injected_live = False
         if hook is not None:
-            hook(clean, sender)
-            injected_live = True
+            try:
+                hook(clean, sender)
+                injected_live = True
+            except Exception:  # noqa: BLE001 - a broken hook falls back to the next turn
+                injected_live = False
         entry = {
             "id": f"st_{uuid.uuid4().hex[:8]}",
             "session_id": session_id,
@@ -151,11 +152,13 @@ class InMemoryTurnQueue:
             "injected_live": injected_live,
             "timestamp": time.time(),
         }
-        self._steering_history.setdefault(session_id, []).append(entry)
+        if not injected_live:
+            self._pending_steering.setdefault(session_id, []).append(entry)
         return entry
 
     def drain_steering(self, session_id: str) -> List[Dict[str, Any]]:
-        return self._steering_history.pop(session_id, [])
+        """Pop steering not delivered live; the next turn prepends it."""
+        return self._pending_steering.pop(session_id, [])
 
     def promote_to_steer(self, session_id: str, item_id: str) -> Optional[Dict[str, Any]]:
         items = self._queues.get(session_id)

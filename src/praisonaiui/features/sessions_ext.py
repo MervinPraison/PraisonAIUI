@@ -24,6 +24,126 @@ from ._base import BaseFeatureProtocol
 
 logger = logging.getLogger(__name__)
 
+# Sessions with a direct-API turn in flight, and sessions whose TurnQueue is
+# being drained (feature-owned state, R11).
+_busy_sessions: set = set()
+_draining_sessions: set = set()
+
+
+def _ws_task(sid: str) -> Any:
+    """The chat-protocol run task for ``sid`` when one is still running."""
+    from praisonaiui.server import _active_tasks
+
+    task = _active_tasks.get(sid)
+    return task if task is not None and not task.done() else None
+
+
+def _is_busy(sid: str) -> bool:
+    return sid in _busy_sessions or sid in _draining_sessions or _ws_task(sid) is not None
+
+
+async def _missing_session(sid: str) -> bool:
+    from praisonaiui.server import get_datastore
+
+    return await get_datastore().get_session(sid) is None
+
+
+def _kick_queue(sid: str) -> None:
+    """Start draining ``sid``'s TurnQueue once no turn is running."""
+    import asyncio
+
+    from praisonaiui.turn_queue import get_turn_queue
+
+    if sid in _busy_sessions or sid in _draining_sessions or not get_turn_queue().list_queue(sid):
+        return
+    task = _ws_task(sid)
+    if task is not None:
+        task.add_done_callback(lambda _t: _kick_queue(sid))
+        return
+    _draining_sessions.add(sid)
+    asyncio.get_running_loop().create_task(_drain_queue(sid))
+
+
+async def _drain_queue(sid: str) -> None:
+    from praisonaiui.turn_queue import get_turn_queue
+
+    try:
+        if await _missing_session(sid):  # deleted while waiting: drop its queue
+            get_turn_queue().clear(sid)
+            return
+        while (item := get_turn_queue().dequeue(sid)) is not None:
+            await _run_turn(sid, item.content, sender=item.sender, agent_name=item.metadata.get("agent"))
+    finally:
+        _draining_sessions.discard(sid)
+
+
+async def _run_turn(
+    sid: str,
+    content: str,
+    *,
+    role: str = "user",
+    sender: Optional[str] = None,
+    agent_name: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Persist a user turn, run the provider and persist its reply.
+
+    Steering left for this session with no live hook is prepended to the
+    prompt, so ``POST /steer`` always reaches the agent.
+    """
+    from praisonaiui.server import get_datastore, get_provider
+    from praisonaiui.turn_queue import get_turn_queue
+
+    ds = get_datastore()
+    incoming: Dict[str, Any] = {"role": role, "content": content, "timestamp": time.time()}
+    if sender:
+        incoming["metadata"] = {"sender": sender}
+    await ds.add_message(sid, incoming)
+
+    guidance = [e["content"] for e in get_turn_queue().drain_steering(sid)]
+    prompt = "\n".join(f"[Steering] {g}" for g in guidance) + "\n\n" + content if guidance else content
+
+    provider = get_provider()
+    tokens: List[str] = []
+    final_content = ""
+    error_msg = ""
+    tool_calls: List[Dict[str, Any]] = []
+    _busy_sessions.add(sid)
+    try:
+        async for ev in provider.run(prompt, session_id=sid, agent_name=agent_name):
+            etype = getattr(ev, "type", None)
+            ename = getattr(etype, "value", str(etype or ""))
+            if ename == "run_content" and getattr(ev, "token", None):
+                tokens.append(str(ev.token))
+            elif ename == "run_completed" and getattr(ev, "content", None):
+                final_content = str(ev.content)
+            elif ename == "tool_call_started" and getattr(ev, "name", None):
+                tool_calls.append({"name": ev.name, "args": getattr(ev, "args", None) or {}})
+            elif ename == "run_error":
+                error_msg = str(getattr(ev, "error", None) or "Provider error")
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Direct session message run failed: %s", type(exc).__name__)
+        error_msg = f"Agent execution failed: {type(exc).__name__}"
+    finally:
+        _busy_sessions.discard(sid)
+
+    reply_text = (final_content or "".join(tokens)).strip()
+    assistant_msg: Optional[Dict[str, Any]] = None
+    if reply_text:
+        assistant_msg = {"role": "assistant", "content": reply_text, "timestamp": time.time()}
+        if tool_calls:
+            assistant_msg["tool_calls"] = tool_calls
+        await ds.add_message(sid, assistant_msg)
+
+    return {
+        "session_id": sid,
+        "status": "error" if error_msg else "completed",
+        "user_message": incoming,
+        "assistant_message": assistant_msg,
+        "reply": reply_text,
+        "tool_calls": tool_calls,
+        **({"error": error_msg} if error_msg else {}),
+    }
+
 
 # ── Session Protocol ─────────────────────────────────────────────────
 
@@ -672,7 +792,7 @@ class SessionsFeature(BaseFeatureProtocol):
 
     async def _send_message(self, request: Request) -> JSONResponse:
         """Send a message directly into an existing session (CLI & cross-agent API)."""
-        from praisonaiui.server import get_datastore, get_provider
+        from praisonaiui.server import get_datastore
 
         sid = request.path_params["session_id"]
         try:
@@ -702,12 +822,24 @@ class SessionsFeature(BaseFeatureProtocol):
                 return JSONResponse({"error": "Session not found"}, status_code=404)
             await ds.create_session(sid)
 
-        incoming: Dict[str, Any] = {"role": role, "content": content, "timestamp": time.time()}
-        if sender:
-            incoming["metadata"] = {"sender": sender}
-        await ds.add_message(sid, incoming)
+        if should_run and role == "user" and _is_busy(sid):
+            # A turn is running: Steer injects now, Queue runs it next (FIFO).
+            from praisonaiui.turn_queue import get_turn_queue
+
+            tq = get_turn_queue()
+            if tq.get_busy_mode(sid) == "steer":
+                entry = tq.steer(sid, content, sender=sender or "user")
+                return JSONResponse({"session_id": sid, "status": "steered", "entry": entry}, status_code=202)
+            meta = {"agent": agent_name} if agent_name else None
+            item = tq.enqueue(sid, content, sender=sender or "user", metadata=meta)
+            _kick_queue(sid)
+            return JSONResponse({"session_id": sid, "status": "queued", "item": item.to_dict()}, status_code=202)
 
         if not should_run:
+            incoming: Dict[str, Any] = {"role": role, "content": content, "timestamp": time.time()}
+            if sender:
+                incoming["metadata"] = {"sender": sender}
+            await ds.add_message(sid, incoming)
             return JSONResponse(
                 {
                     "session_id": sid,
@@ -717,50 +849,11 @@ class SessionsFeature(BaseFeatureProtocol):
                 }
             )
 
-        provider = get_provider()
-        tokens: List[str] = []
-        final_content = ""
-        error_msg = ""
-        tool_calls: List[Dict[str, Any]] = []
-        try:
-            async for ev in provider.run(content, session_id=sid, agent_name=agent_name):
-                etype = getattr(ev, "type", None)
-                ename = getattr(etype, "value", str(etype or ""))
-                if ename == "run_content" and getattr(ev, "token", None):
-                    tokens.append(str(ev.token))
-                elif ename == "run_completed" and getattr(ev, "content", None):
-                    final_content = str(ev.content)
-                elif ename == "tool_call_started" and getattr(ev, "name", None):
-                    tool_calls.append({"name": ev.name, "args": getattr(ev, "args", None) or {}})
-                elif ename == "run_error":
-                    error_msg = str(getattr(ev, "error", None) or "Provider error")
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("Direct session message run failed: %s", type(exc).__name__)
-            error_msg = f"Agent execution failed: {type(exc).__name__}"
-
-        reply_text = (final_content or "".join(tokens)).strip()
-        assistant_msg: Optional[Dict[str, Any]] = None
-        if reply_text:
-            assistant_msg = {
-                "role": "assistant",
-                "content": reply_text,
-                "timestamp": time.time(),
-            }
-            if tool_calls:
-                assistant_msg["tool_calls"] = tool_calls
-            await ds.add_message(sid, assistant_msg)
-
+        result = await _run_turn(sid, content, role=role, sender=sender, agent_name=agent_name)
+        _kick_queue(sid)
         return JSONResponse(
-            {
-                "session_id": sid,
-                "status": "error" if error_msg else "completed",
-                "user_message": incoming,
-                "assistant_message": assistant_msg,
-                "reply": reply_text,
-                "tool_calls": tool_calls,
-                **({"error": error_msg} if error_msg else {}),
-            },
-            status_code=502 if error_msg and not reply_text else 200,
+            result,
+            status_code=502 if result.get("error") and not result["reply"] else 200,
         )
 
     async def _get_queue(self, request: Request) -> JSONResponse:
@@ -788,6 +881,8 @@ class SessionsFeature(BaseFeatureProtocol):
             return JSONResponse({"error": "Invalid JSON body"}, status_code=400)
         if not isinstance(body, dict):
             return JSONResponse({"error": "JSON object expected"}, status_code=400)
+        if await _missing_session(sid):
+            return JSONResponse({"error": "Session not found"}, status_code=404)
         tq = get_turn_queue()
         if body.get("busy_mode") and not (body.get("content") or body.get("message")):
             try:
@@ -810,6 +905,7 @@ class SessionsFeature(BaseFeatureProtocol):
             sender=str(body.get("sender") or "user"),
             metadata=body.get("metadata") if isinstance(body.get("metadata"), dict) else None,
         )
+        _kick_queue(sid)
         items = [m.to_dict() for m in tq.list_queue(sid)]
         return JSONResponse(
             {
@@ -858,6 +954,8 @@ class SessionsFeature(BaseFeatureProtocol):
         content = str(body.get("instruction") or body.get("content") or body.get("message") or "").strip()
         if not content:
             return JSONResponse({"error": "instruction or content is required"}, status_code=400)
+        if await _missing_session(sid):
+            return JSONResponse({"error": "Session not found"}, status_code=404)
         entry = get_turn_queue().steer(sid, content, sender=str(body.get("sender") or "user"))
         return JSONResponse({"steered": True, "entry": entry})
 
