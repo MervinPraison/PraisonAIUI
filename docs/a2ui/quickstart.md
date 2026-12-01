@@ -70,6 +70,11 @@ async def on_action(action: dict):
 aiui run app.py
 ```
 
+`aiui run --preset` and `--pages` replace the app's `set_pages()` list, so
+`aiui run app.py --preset agent` hides **Chat + Canvas** and **Canvas**
+(`aiui run` prints the hidden ids at startup). To combine them, list the pages:
+`aiui run app.py --pages chat,chat-canvas,canvas,sessions`.
+
 Open `http://127.0.0.1:8000` and switch between **Chat + Canvas**, **Canvas**, and **Agent Canvas**. Click **Increment** to watch the surface update live over WebSocket.
 
 ## Step 4 — Push updates from the CLI (JSON or JSONL)

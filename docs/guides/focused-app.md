@@ -56,6 +56,10 @@ picker still works.
 | A few specific built-in pages | `aiui.set_pages(["chat", "sessions", "usage"])` (ids: `aiui pages ids`) |
 | Every page (full Ops console) | `aiui.set_pages("ops")` / `aiui.set_pages("all")` or `aiui run app.py --preset ops` |
 
+`aiui run --preset` / `--pages` (and `AIUI_PAGES`) replace the app's
+`set_pages()` list rather than adding to it. At startup `aiui run` prints any
+page ids from the app's list that the flag hides; add them to `--pages` to keep them.
+
 ## 5-line function apps (`aiui.interface`)
 
 Wrap any Python function (sync, `async def`, or streaming `yield` generator) into an interactive page without writing separate `@aiui.page` and `@aiui.register_page_action` handlers:
