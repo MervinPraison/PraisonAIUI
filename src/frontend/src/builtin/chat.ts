@@ -22,7 +22,8 @@ const CHAT_PAGE = 'chat'
 /**
  * The catalog's "Chat + Canvas" page (same record, builtin.chat). Its vanilla
  * view is the dashboard's; in the app shell it is the React chat, which
- * shows the canvas beside the thread wherever the layout provides one.
+ * shows the canvas beside the thread wherever the layout provides one, plus
+ * the live A2UI surface when `aiui.set_chat_preview(True)` is set.
  */
 const CHAT_CANVAS_PAGE = 'chat-canvas'
 
@@ -56,7 +57,10 @@ export const chatBuiltin: BuiltinPlugin = {
   name: 'builtin.chat',
   pages: [CHAT_PAGE, CHAT_CANVAS_PAGE],
   activate(sdk, { pageIds }) {
-    for (const id of pageIds) registerChatPage(id)
+    for (const id of pageIds) {
+      if (id === CHAT_CANVAS_PAGE) registerChatPage(id, () => import('@/chat-engine/ChatPreviewPage'))
+      else registerChatPage(id)
+    }
     sdk.registerBlock('chat_panel', ChatPanelBlockLazy, { fallback: true })
     if (pageIds.includes(CHAT_PAGE)) {
       sdk.registerCommand({

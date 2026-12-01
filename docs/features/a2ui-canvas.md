@@ -41,6 +41,8 @@ Run the full example: [`examples/python/30-a2ui-canvas/app.py`](https://github.c
 
 Enable the split preview with [`set_chat_preview`](../api/python.md). Settings appear in `/ui-config.json` as `chat.preview: { enabled, surfaceId, width }`.
 
+Both UI styles read it. In the React app shell (`style: app`, the default) the `/chat-canvas` page shows the chat with an **A2UI · {surfaceId}** panel beside it (`aria-label="A2UI live preview"`), loaded from `GET /api/surfaces/{id}` and updated by `a2ui_surface` events on the chat WebSocket. The panel is hidden below the `md` breakpoint (use `/canvas` on a phone). `width` must be a plain CSS length (`%`, `px`, `rem`, `em`, `vw`); anything else falls back to `40%`. With the preview off, `/chat-canvas` is the plain chat.
+
 ## Agent integration
 
 Agents should call **`send_a2ui_messages`** (from `praisonaiagents.tools.a2ui_tools`) with A2UI message dicts:

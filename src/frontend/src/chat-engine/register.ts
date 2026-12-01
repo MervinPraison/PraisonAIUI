@@ -11,6 +11,8 @@
  * to chat (code-studio "Send to agent", the session search palette, jobs),
  * which is before the lazy chat chunk has loaded and started listening.
  */
+import type { ComponentType } from 'react'
+import type { ShellPage } from '@/sdk/manifest'
 import { getPage, registerPage } from '@/sdk/registry'
 
 /** A buffered event older than this is not replayed (the user went elsewhere). */
@@ -46,12 +48,13 @@ function take(b: Buffered | null): string | null {
  * Register the React chat page under `id` (default 'chat'). Idempotent: a
  * second call for an id whose registration is still ours does nothing (and
  * logs no "replaces an earlier registration" warning). If something else has
- * registered the id since, the chat page takes it back.
+ * registered the id since, the chat page takes it back. `load` swaps in a
+ * page that wraps the chat (the chat-canvas page's A2UI preview).
  */
-export function registerChatPage(id = 'chat'): void {
+export function registerChatPage(id = 'chat', load: () => Promise<{ default: ComponentType<{ page: ShellPage }> }> = () => import('./ChatPage')): void {
   const current = getPage(id)
   if (current === undefined || current !== registeredHere.get(id)) {
-    registerPage(id, () => import('./ChatPage'))
+    registerPage(id, load)
     registeredHere.set(id, getPage(id))
   }
   if (!installed && typeof window !== 'undefined') {
