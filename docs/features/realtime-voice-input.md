@@ -75,7 +75,6 @@ manager cannot transcribe, and 502 when the speech service fails (its message
 is logged by type only, never returned). Both routes need the same
 credentials as every other `/api` route.
 
-## Not included
+## Full-duplex speech-to-speech & multi-provider voice
 
-The reply is text. Speaking it aloud (see [TTS](tts.md)) and a hands-free,
-speech-to-speech session are not part of this feature.
+Looking for hands-free, bidirectional speech-to-speech conversations (WebRTC or streaming PCM16 WebSocket with live audio bars and barge-in) across **10 built-in providers** (OpenAI, Gemini Live, xAI Grok, Azure OpenAI, ElevenLabs, Deepgram, Groq, AssemblyAI, Cartesia, and Custom Pipelines)? See [Realtime Voice](realtime-voice/index.md) or [TTS](tts.md).

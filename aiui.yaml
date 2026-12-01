@@ -94,6 +94,19 @@ navigation:
             - features/mcp
             - features/tts
             - features/realtime-voice-input
+            - group: "Realtime Voice"
+              pages:
+                - features/realtime-voice/index
+                - features/realtime-voice/openai
+                - features/realtime-voice/gemini
+                - features/realtime-voice/xai
+                - features/realtime-voice/azure
+                - features/realtime-voice/elevenlabs
+                - features/realtime-voice/deepgram
+                - features/realtime-voice/groq
+                - features/realtime-voice/assemblyai
+                - features/realtime-voice/cartesia
+                - features/realtime-voice/custom-pipeline
         - group: "Integrations"
           icon: zap
           pages:
