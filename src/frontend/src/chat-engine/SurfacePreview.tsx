@@ -11,7 +11,6 @@
 import { useCallback, useEffect, useState, type JSX } from 'react'
 import { PanelRightClose, PanelRightOpen, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
 import { SurfaceHost } from '@/surfaces/SurfaceHost'
 import { fetchSurfaceMessages, readPreviewConfig, type ChatPreviewConfig } from './surfacePreviewConfig'
 
@@ -77,8 +76,8 @@ export default function SurfacePreview({ refreshKey, sessionId }: { refreshKey?:
   const title = `A2UI · ${cfg.surfaceId}`
   return (
     <aside
-      className={cn('hidden min-h-0 shrink-0 flex-col border-l border-border/70 bg-card lg:flex', !collapsed && 'max-w-[55%] min-w-[280px]')}
-      style={collapsed ? undefined : { width: cfg.width }}
+      className="hidden min-h-0 shrink-0 flex-col border-l border-border/70 bg-card lg:flex"
+      style={collapsed ? undefined : { width: cfg.width, maxWidth: '55%', minWidth: '280px' }}
       aria-label="A2UI live preview"
       data-testid="a2ui-preview"
       data-surface-id={cfg.surfaceId}
