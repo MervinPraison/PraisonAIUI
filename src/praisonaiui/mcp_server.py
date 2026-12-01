@@ -100,6 +100,64 @@ MCP_TOOLS: List[Dict[str, Any]] = [
             required=["session_id"],
         ),
     },
+    {
+        "name": "aiui_list_subagents",
+        "description": "List subagents and live running counts on the PraisonAIUI server.",
+        "inputSchema": _obj_schema(
+            {
+                "session_id": {"type": "string", "description": "Optional session ID filter."},
+                "status": {"type": "string", "enum": ["running", "completed", "failed", "cancelled"], "description": "Optional status filter."},
+            }
+        ),
+    },
+    {
+        "name": "aiui_spawn_subagent",
+        "description": (
+            "Spawn a subagent to work on a task. Runs in the background by default (background=true) "
+            "so the main agent stays responsive; set background=false to block until completion."
+        ),
+        "inputSchema": _obj_schema(
+            {
+                "task": {"type": "string", "description": "Task instructions for the subagent."},
+                "session_id": {"type": "string", "description": "Parent session ID (default 'default')."},
+                "agent_name": {"type": "string", "description": "Subagent display name/role (e.g. 'researcher', 'reviewer')."},
+                "parent_agent": {"type": "string", "description": "Parent agent name (default 'main')."},
+                "background": {"type": "boolean", "description": "Run asynchronously in background (default true). Set false for foreground."},
+                "sender": {"type": "string", "description": "Optional caller agent identifier."},
+            },
+            required=["task"],
+        ),
+    },
+    {
+        "name": "aiui_get_subagent",
+        "description": "Get full status, output, and message history for a specific subagent.",
+        "inputSchema": _obj_schema(
+            {"subagent_id": {"type": "string", "description": "Subagent ID."}},
+            required=["subagent_id"],
+        ),
+    },
+    {
+        "name": "aiui_send_subagent_message",
+        "description": "Send a follow-up message or instruction directly to an existing subagent.",
+        "inputSchema": _obj_schema(
+            {
+                "subagent_id": {"type": "string", "description": "Subagent ID."},
+                "content": {"type": "string", "description": "Message text to send to the subagent."},
+                "sender": {"type": "string", "description": "Sender agent identifier (default 'main')."},
+                "run": {"type": "boolean", "description": "Trigger subagent execution (default true)."},
+                "background": {"type": "boolean", "description": "Run in background (default inherits subagent mode)."},
+            },
+            required=["subagent_id", "content"],
+        ),
+    },
+    {
+        "name": "aiui_cancel_subagent",
+        "description": "Cancel a running background subagent.",
+        "inputSchema": _obj_schema(
+            {"subagent_id": {"type": "string", "description": "Subagent ID."}},
+            required=["subagent_id"],
+        ),
+    },
 ]
 
 
@@ -176,6 +234,29 @@ def call_tool(
     if name == "aiui_delete_session":
         sid = quote(str(args["session_id"]), safe="")
         return requester(server, f"/sessions/{sid}", method="DELETE", token=token)
+    if name == "aiui_list_subagents":
+        params = {k: args[k] for k in ("session_id", "status") if args.get(k) is not None}
+        qs = f"?{urlencode(params)}" if params else ""
+        return requester(server, f"/api/subagents{qs}", token=token)
+    if name == "aiui_spawn_subagent":
+        body = {"task": str(args["task"])}
+        for key in ("session_id", "agent_name", "parent_agent", "background", "sender"):
+            if key in args and args[key] is not None:
+                body[key] = args[key]
+        return requester(server, "/api/subagents", method="POST", payload=body, token=token)
+    if name == "aiui_get_subagent":
+        sub_id = quote(str(args["subagent_id"]), safe="")
+        return requester(server, f"/api/subagents/item/{sub_id}", token=token)
+    if name == "aiui_send_subagent_message":
+        sub_id = quote(str(args["subagent_id"]), safe="")
+        body = {"content": str(args["content"])}
+        for key in ("sender", "run", "background"):
+            if key in args and args[key] is not None:
+                body[key] = args[key]
+        return requester(server, f"/api/subagents/item/{sub_id}/messages", method="POST", payload=body, token=token)
+    if name == "aiui_cancel_subagent":
+        sub_id = quote(str(args["subagent_id"]), safe="")
+        return requester(server, f"/api/subagents/item/{sub_id}/cancel", method="POST", payload={}, token=token)
     raise ValueError(f"Unknown MCP tool: {name}")
 
 
