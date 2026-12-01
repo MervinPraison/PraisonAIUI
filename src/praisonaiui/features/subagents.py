@@ -61,7 +61,7 @@ class SubagentManager(SubagentProtocol):
         self.default_mode = default_mode
         self._spawns: List[Dict[str, Any]] = []
         self._by_id: Dict[str, Dict[str, Any]] = {}
-        self._tasks: Dict[str, asyncio.Task[Any]] = {}
+        self._tasks: Dict[str, set] = {}
         self._locks: Dict[str, asyncio.Lock] = {}
 
     def _public(self, rec: Dict[str, Any], *, include_messages: bool = False) -> Dict[str, Any]:
@@ -117,13 +117,26 @@ class SubagentManager(SubagentProtocol):
         rec = self._by_id.get(subagent_id)
         if rec is None:
             return None
-        task = self._tasks.pop(subagent_id, None)
-        if task is not None and not task.done():
-            task.cancel()
+        for task in self._tasks.pop(subagent_id, set()):
+            if not task.done():
+                task.cancel()
         if rec["status"] == "running":
             now = time.time()
             rec.update(status="cancelled", updated_at=now, completed_at=now)
         return self._public(rec, include_messages=True)
+
+    def _track(self, sid: str, task: "asyncio.Task[Any]") -> None:
+        tasks = self._tasks.setdefault(sid, set())
+        tasks.add(task)
+
+        def _done(t: "asyncio.Task[Any]") -> None:
+            remaining = self._tasks.get(sid)
+            if remaining is not None:
+                remaining.discard(t)
+                if not remaining:
+                    self._tasks.pop(sid, None)
+
+        task.add_done_callback(_done)
 
     def _build_turn_prompt(self, rec: Dict[str, Any], prompt: str) -> str:
         prior = [
@@ -180,9 +193,7 @@ class SubagentManager(SubagentProtocol):
         rec = self._by_id[sub_id]
         rec["messages"].append({"role": "user", "content": clean_task, "sender": sender or parent_agent or "main", "timestamp": rec["created_at"]})
         if use_bg:
-            bg_task = asyncio.create_task(self._run_turn(rec, clean_task, runner=runner), name=f"aiui-subagent-{sub_id}")
-            self._tasks[sub_id] = bg_task
-            bg_task.add_done_callback(lambda _t, sid=sub_id: self._tasks.pop(sid, None))
+            self._track(sub_id, asyncio.create_task(self._run_turn(rec, clean_task, runner=runner), name=f"aiui-subagent-{sub_id}"))
             return self._public(rec, include_messages=True)
         await self._run_turn(rec, clean_task, runner=runner)
         return self._public(rec, include_messages=True)
@@ -212,9 +223,7 @@ class SubagentManager(SubagentProtocol):
         use_bg = bool(rec.get("background", True)) if background is None else bool(background)
         if use_bg:
             rec["status"] = "running"
-            bg_task = asyncio.create_task(self._run_turn(rec, clean, runner=runner), name=f"aiui-subagent-{subagent_id}-msg")
-            self._tasks[subagent_id] = bg_task
-            bg_task.add_done_callback(lambda _t, sid=subagent_id: self._tasks.pop(sid, None))
+            self._track(subagent_id, asyncio.create_task(self._run_turn(rec, clean, runner=runner), name=f"aiui-subagent-{subagent_id}-msg"))
             return self._public(rec, include_messages=True)
         await self._run_turn(rec, clean, runner=runner)
         return self._public(rec, include_messages=True)
@@ -276,13 +285,22 @@ def _subscribe_sdk_handoff_hooks(mgr: SubagentManager) -> None:
     try:
         from praisonaiagents.hooks import add_hook
 
+        def _on_handoff(event: Any) -> None:
+            payload = event if isinstance(event, dict) else {}
+            parent = payload.get("parent_agent") or payload.get("from_agent") or "parent"
+            child = payload.get("child_agent") or payload.get("to_agent") or "child"
+            session_id = payload.get("session_id") or "default"
+            mgr.register_spawn(str(parent), str(child), str(session_id))
+
+        add_hook("handoff", _on_handoff)
+
         def _on_subagent_stop(event: Any) -> None:
             payload = event if isinstance(event, dict) else (event.to_dict() if hasattr(event, "to_dict") else {})
             agent_name = str(payload.get("agent_name") or "subagent")
             success = bool(payload.get("success", True))
             output, error = str(payload.get("output") or ""), str(payload.get("error") or "")
             for rec in reversed(mgr._spawns):
-                if rec["child"] == agent_name and rec["status"] == "running":
+                if rec["child"] == agent_name and rec["status"] == "running" and rec["id"] not in mgr._locks and rec["id"] not in mgr._tasks:
                     mgr.complete(rec["id"], output=output) if success else mgr.fail(rec["id"], error=error or "subagent failed")
                     return
             sid = mgr.register_spawn("main", agent_name, str(payload.get("session_id") or "default"), task=str(payload.get("task") or ""))

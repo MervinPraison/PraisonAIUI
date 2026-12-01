@@ -1499,7 +1499,11 @@ Subagent hierarchy and delegation tree (`builtin.agents`). See [Subagent Tree](.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/subagents` | List all recorded subagent runs |
+| `GET` | `/api/subagents` | List subagents (`?session_id=`, `?status=`) with `running_count` and `summary` |
+| `POST` | `/api/subagents` | Spawn a subagent; background (202) by default, `background: false` blocks (200) |
+| `GET` | `/api/subagents/item/{subagent_id}` | One subagent with output and messages |
+| `POST` | `/api/subagents/item/{subagent_id}/messages` | Send a follow-up message (`run: false` only records it) |
+| `POST` | `/api/subagents/item/{subagent_id}/cancel` | Cancel a running subagent |
 | `GET` | `/api/subagents/{session_id}` | Get subagent delegation tree for a session |
 
 ---

@@ -285,6 +285,16 @@ aiui sessions delete SESSION_ID
 aiui sessions messages SESSION_ID
 ```
 
+### `subagents`
+
+```bash
+aiui subagents list [--session S] [--status running]
+aiui subagents spawn "TASK" [--name researcher] [--foreground]
+aiui subagents get SUBAGENT_ID
+aiui subagents send SUBAGENT_ID "MESSAGE" [--no-run]
+aiui subagents cancel SUBAGENT_ID
+```
+
 ### `session-ext`
 
 ```bash

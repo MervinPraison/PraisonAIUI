@@ -34,8 +34,34 @@ server's `SubagentManager`:
 3. The tree for a session is built from its spawn records; an agent that is
    never a child is a root.
 
-Records are kept in memory and cleared on restart. Every record has
-`status: "running"`; completion is not tracked yet.
+4. When the SDK fires its `subagent_stop` hook, the matching running record is
+   marked `completed` or `failed`.
+5. `POST /api/subagents` (or `mgr.spawn()`) runs a subagent through the active
+   provider, in the background by default, so the caller stays unblocked.
+
+Records are kept in memory and cleared on restart. `status` is one of
+`running`, `completed`, `failed` or `cancelled`.
+
+## Background subagents
+
+```bash
+# Spawn (returns 202 immediately; add "background": false to wait for the reply)
+curl -X POST http://localhost:8000/api/subagents \
+  -H 'Content-Type: application/json' \
+  -d '{"task": "Audit the auth routes", "session_id": "my-session", "agent_name": "auditor"}'
+
+# Inspect, follow up, cancel
+curl http://localhost:8000/api/subagents/item/sub_1234abcd
+curl -X POST http://localhost:8000/api/subagents/item/sub_1234abcd/messages \
+  -H 'Content-Type: application/json' -d '{"content": "Also check the WebSocket"}'
+curl -X POST http://localhost:8000/api/subagents/item/sub_1234abcd/cancel
+```
+
+Follow-up turns to one subagent run one at a time; cancelling stops the
+running turn and any queued ones. The same operations are available as
+`aiui subagents list|spawn|get|send|cancel` and as the MCP tools
+`aiui_list_subagents`, `aiui_spawn_subagent`, `aiui_get_subagent`,
+`aiui_send_subagent_message` and `aiui_cancel_subagent`.
 
 ## Configuration
 
@@ -64,7 +90,11 @@ tree = mgr.get_tree("my-session")
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/subagents` | GET | All spawn records (`{"spawns": [...]}`) |
+| `/api/subagents` | GET | Spawn records (`spawns`, `subagents`, `running_count`, `summary`, `default_mode`); filters `?session_id=`, `?status=` |
+| `/api/subagents` | POST | Spawn a subagent (`task`, `session_id`, `agent_name`, `background`) |
+| `/api/subagents/item/{subagent_id}` | GET | One subagent with output and messages |
+| `/api/subagents/item/{subagent_id}/messages` | POST | Send a follow-up (`content`, `run`, `background`) |
+| `/api/subagents/item/{subagent_id}/cancel` | POST | Cancel a running subagent |
 | `/api/subagents/{session_id}` | GET | Get tree for a session |
 
 ### Get Tree
