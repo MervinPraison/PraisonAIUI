@@ -31,3 +31,21 @@ def test_list_route_reports_running_count(monkeypatch):
     resp = asyncio.run(sa._subagent_list(SimpleNamespace(query_params={})))
     body = json.loads(resp.body)
     assert body["running_count"] == 1 and len(body["spawns"]) == 1
+
+
+def test_sdk_subagent_stop_hook_closes_running_record(monkeypatch):
+    import sys
+
+    hooks: dict = {}
+    fake = SimpleNamespace(add_hook=lambda name, fn: hooks.setdefault(name, fn))
+    monkeypatch.setitem(sys.modules, "praisonaiagents", SimpleNamespace(hooks=fake))
+    monkeypatch.setitem(sys.modules, "praisonaiagents.hooks", fake)
+    monkeypatch.setattr(sa, "_handoff_subscription_attempted", False)
+    mgr = sa.SubagentManager()
+    sid = mgr.register_spawn("main", "researcher", "s1")
+    sa._subscribe_sdk_handoff_hooks(mgr)
+    on_stop = hooks["subagent_stop"]
+    on_stop({"agent_name": "researcher", "success": True, "output": "ok"})
+    assert mgr.get(sid)["status"] == "completed"
+    on_stop({"agent_name": "writer", "success": False, "error": "x", "session_id": "s1"})
+    assert mgr.summary("s1") == {"running": 0, "completed": 1, "failed": 1, "cancelled": 0, "total": 2}
