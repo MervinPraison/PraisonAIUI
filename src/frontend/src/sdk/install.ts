@@ -51,7 +51,7 @@ import {
   useThemeMode,
 } from './services'
 import { useLiveData } from './liveData'
-import { getWsTicket, openWebSocket, useWebSocket } from './realtime'
+import { getWsTicket, openWebSocket, useRemoteControl, useWebSocket } from './realtime'
 import { BlockTree } from './blockTree'
 import { registerNavGroup, registerSettingsSection, registerThemePreset } from './contributions'
 import { getLayouts, provideLayoutData, registerLayout, setLayout, useLayout, useLayoutData } from './layouts'
@@ -142,6 +142,7 @@ export const sdkApi = Object.freeze({
   useWebSocket,
   setThemeMode,
   toggleThemeMode,
+  useRemoteControl,
 } satisfies { [K in SdkExportName]: unknown })
 
 // Compile-time check that the published typings (./aiui-sdk.d.ts, the types a
