@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import VoiceInput from './VoiceInput'
+import LiveVoice from './LiveVoice'
+import { downsampleToPcm16, pcm16Base64ToFloat32, sampleBars } from './liveAudio'
 import { loadVoiceConfig, parseVoiceConfig, resetVoiceConfigForTests, VOICE_URL } from './voice'
 import { clock, MIC_BLOCKED, micErrorMessage, pickRecordingType, withTranscript } from './voiceRecorder'
 
@@ -63,4 +65,55 @@ test('the button at rest: a named, unpressed toggle with a polite status region'
   assert.match(html, /aria-pressed="false"/)
   assert.match(html, /role="status" aria-live="polite"/)
   assert.match(html, /lucide-mic/)
+})
+
+test('parseVoiceConfig: parses live_enabled provider metadata cleanly (even if dictation is off)', () => {
+  const cfg = parseVoiceConfig({
+    enabled: false,
+    live_enabled: true,
+    provider: 'gemini',
+    transport: 'websocket',
+    model: 'gemini-2.5-flash-native-audio-latest',
+    voice: 'Puck',
+    input_sample_rate: 16000,
+    output_sample_rate: 24000,
+  })
+  assert.deepEqual(cfg, {
+    enabled: false,
+    maxSeconds: 120,
+    maxBytes: 8 * 1024 * 1024,
+    liveEnabled: true,
+    provider: 'gemini',
+    transport: 'websocket',
+    model: 'gemini-2.5-flash-native-audio-latest',
+    voice: 'Puck',
+    inputSampleRate: 16000,
+    outputSampleRate: 24000,
+  })
+})
+
+test('liveAudio PCM16 roundtrip and bar sampler', () => {
+  const input = new Float32Array([0, 0.5, -0.5, 1, -1, 0.25])
+  const buf = downsampleToPcm16(input, 48000, 16000)
+  assert.equal(buf.byteLength, 4) // 2 samples * 2 bytes
+  const bytes = new Uint8Array(buf)
+  let bin = ''
+  for (const b of bytes) bin += String.fromCharCode(b)
+  const decoded = pcm16Base64ToFloat32(btoa(bin))
+  assert.equal(decoded.length, 2)
+  assert.ok(Math.abs(decoded[0] - 0) < 0.01)
+  assert.ok(Math.abs(decoded[1] - 0.083) < 0.02)
+  assert.equal(sampleBars(null, 5).length, 5)
+})
+
+test('LiveVoice & VoiceInput dual controls render accessible buttons with liveEnabled', () => {
+  const liveOnly = renderToStaticMarkup(createElement(LiveVoice, { provider: 'openai', transport: 'webrtc' }))
+  assert.match(liveOnly, /data-live-voice="idle"/)
+  assert.match(liveOnly, /aria-label="Start live voice conversation"/)
+
+  const both = renderToStaticMarkup(
+    createElement(VoiceInput, { enabled: true, liveEnabled: true, provider: 'gemini', transport: 'websocket', maxSeconds: 60, maxBytes: 1000 }),
+  )
+  assert.match(both, /aria-label="Record a voice message"/)
+  assert.match(both, /aria-label="Start live voice conversation"/)
 })
