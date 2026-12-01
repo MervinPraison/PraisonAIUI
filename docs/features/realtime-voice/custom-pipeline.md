@@ -59,14 +59,14 @@ aiui.set_realtime_manager(
 )
 ```
 
-## Migrating from Chainlit Realtime Audio
+## Migrating from Low-Level Audio Chunk Hooks
 
-| Chainlit Pattern | PraisonAIUI Equivalent |
+| Low-Level Audio Hook Pattern | PraisonAIUI Equivalent |
 |---|---|
 | `config.toml` `audio.enabled = true` | `aiui.set_realtime_manager(...)` |
-| `@cl.on_audio_start` / `@cl.on_audio_chunk` / `@cl.on_audio_end` + manual OpenAI bridge | Built-in `OpenAIRealtimeManager`, `GeminiLiveRealtimeManager`, `XAIRealtimeManager`, `ElevenLabsRealtimeManager`, `DeepgramRealtimeManager`, or `PipelineRealtimeManager` |
-| `cl.context.emitter.send_audio_chunk()` / `send_audio_interrupt()` | Handled automatically by `RealtimeFeature`'s bidirectional `/ws/realtime/{session_id}` + `PcmStreamPlayer` |
-| `AudioPresence` visualizer | Built-in token-themed 5-bar Audio Presence visualizer in the chat composer |
+| Manual `on_audio_start` / `on_audio_chunk` / `on_audio_end` + custom upstream bridge | Built-in `OpenAIRealtimeManager`, `GeminiLiveRealtimeManager`, `XAIRealtimeManager`, `ElevenLabsRealtimeManager`, `DeepgramRealtimeManager`, or `PipelineRealtimeManager` |
+| Manual `send_audio_chunk()` / `send_audio_interrupt()` emitters | Handled automatically by `RealtimeFeature`'s bidirectional `/ws/realtime/{session_id}` + `PcmStreamPlayer` |
+| Custom `AudioPresence` canvas component | Built-in token-themed 5-bar Audio Presence visualizer in the chat composer |
 
 ## Registering Your Own Provider ID
 
