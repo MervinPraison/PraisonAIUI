@@ -329,6 +329,7 @@ aiui test all --server http://127.0.0.1:8082
 | `aiui test chat` | Sends messages, checks the reply lands in the session history and that two sessions stay separate |
 | `aiui test memory` | Stores a fact in one session and recalls it in another (recall is skipped, not failed, when the fact is stored but the model does not use it) |
 | `aiui test sessions` | The session is persisted in the server's datastore (`GET /sessions/{id}`, any backend or `AIUI_DATA_DIR`) |
+| `aiui test canvas` | The chat-canvas REST features round-trip: pushes an A2UI message to a throwaway surface, reads it back and clears it (`/api/surfaces`), then stores a code artifact in a throwaway session, lists it and deletes it (`/api/artifacts`). Each part is skipped, not failed, when its feature is not mounted; artifacts mount with the `chat-canvas` layout. It does not call a model |
 | `aiui test all` | All of the above in sequence |
 
 The only option is `--server` / `-s` (default `http://127.0.0.1:8082`).
