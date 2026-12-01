@@ -2737,56 +2737,47 @@ subagents_app = typer.Typer(
 app.add_typer(subagents_app, name="subagents")
 
 
+def _subagents_run_or_exit(fn, *, as_json: bool) -> dict:
+    import json as _json
+
+    try:
+        data = fn()
+    except Exception as e:
+        console.print(f"[red]Error:[/red] {e}")
+        raise typer.Exit(code=1)
+    if as_json:
+        typer.echo(_json.dumps(data, indent=2))
+    return data
+
+
 @subagents_app.command("list")
 def subagents_list(
     session_id: Optional[str] = typer.Option(None, "--session", help="Filter by parent session ID"),
-    status: Optional[str] = typer.Option(None, "--status", help="Filter by status (running|completed|failed|cancelled)"),
+    status: Optional[str] = typer.Option(None, "--status", help="Filter by status"),
     server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
     token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
     as_json: bool = typer.Option(False, "--json", help="Print raw JSON output"),
 ) -> None:
     """List subagents and running counts."""
-    import json as _json
     from urllib.parse import urlencode as _urlencode
 
     from rich.table import Table
 
-    params = {}
-    if session_id:
-        params["session_id"] = session_id
-    if status:
-        params["status"] = status
+    params = {k: v for k, v in (("session_id", session_id), ("status", status)) if v}
     qs = f"?{_urlencode(params)}" if params else ""
-    try:
-        data = _session_http(server, f"/api/subagents{qs}", token=token)
-        if as_json:
-            typer.echo(_json.dumps(data, indent=2))
-            return
-        items = data.get("subagents", data.get("spawns", []))
-        running = data.get("running_count", 0)
-        if not items:
-            console.print("[dim]No subagents found.[/dim]")
-            return
-        table = Table(title=f"Subagents ({running} running / {len(items)} total)")
-        table.add_column("ID", style="cyan")
-        table.add_column("Agent", style="magenta")
-        table.add_column("Mode", style="blue")
-        table.add_column("Status", style="green")
-        table.add_column("Session", style="dim")
-        table.add_column("Task")
-        for s in items:
-            table.add_row(
-                str(s.get("id", "")),
-                str(s.get("child", "")),
-                str(s.get("mode", "background")),
-                str(s.get("status", "")),
-                str(s.get("session_id", "")),
-                str(s.get("task", ""))[:60],
-            )
-        console.print(table)
-    except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
-        raise typer.Exit(code=1)
+    data = _subagents_run_or_exit(lambda: _session_http(server, f"/api/subagents{qs}", token=token), as_json=as_json)
+    if as_json:
+        return
+    items = data.get("subagents", data.get("spawns", []))
+    if not items:
+        console.print("[dim]No subagents found.[/dim]")
+        return
+    table = Table(title=f"Subagents ({data.get('running_count', 0)} running / {len(items)} total)")
+    for col, style in (("ID", "cyan"), ("Agent", "magenta"), ("Mode", "blue"), ("Status", "green"), ("Session", "dim"), ("Task", "")):
+        table.add_column(col, style=style or None)
+    for s in items:
+        table.add_row(str(s.get("id", "")), str(s.get("child", "")), str(s.get("mode", "background")), str(s.get("status", "")), str(s.get("session_id", "")), str(s.get("task", ""))[:60])
+    console.print(table)
 
 
 @subagents_app.command("spawn")
@@ -2794,38 +2785,22 @@ def subagents_spawn(
     task: str = typer.Argument(..., help="Task description for the subagent"),
     session_id: str = typer.Option("default", "--session", help="Parent session ID"),
     name: str = typer.Option("subagent", "--name", "-n", help="Subagent role/name"),
-    background: bool = typer.Option(True, "--background/--foreground", help="Run in background (default) or block in foreground"),
+    background: bool = typer.Option(True, "--background/--foreground", help="Run in background (default) or foreground"),
     sender: Optional[str] = typer.Option(None, "--sender", help="Caller agent identifier"),
     server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
     token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
     as_json: bool = typer.Option(False, "--json", help="Print raw JSON output"),
 ) -> None:
     """Spawn a subagent (background by default; pass --foreground to block)."""
-    import json as _json
-
-    payload: dict = {
-        "task": task,
-        "session_id": session_id,
-        "agent_name": name,
-        "background": background,
-    }
+    payload: dict = {"task": task, "session_id": session_id, "agent_name": name, "background": background}
     if sender:
         payload["sender"] = sender
-    try:
-        data = _session_http(server, "/api/subagents", method="POST", payload=payload, token=token)
-        if as_json:
-            typer.echo(_json.dumps(data, indent=2))
-            return
+    data = _subagents_run_or_exit(lambda: _session_http(server, "/api/subagents", method="POST", payload=payload, token=token), as_json=as_json)
+    if not as_json:
         sub = data.get("subagent", {})
-        console.print(
-            f"[green]✓[/green] Spawned subagent [bold]{sub.get('id')}[/bold] "
-            f"({sub.get('mode')}, status={sub.get('status')})"
-        )
+        console.print(f"[green]✓[/green] Spawned subagent [bold]{sub.get('id')}[/bold] ({sub.get('mode')}, status={sub.get('status')})")
         if sub.get("output"):
             console.print(sub["output"])
-    except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
-        raise typer.Exit(code=1)
 
 
 @subagents_app.command("get")
@@ -2836,26 +2811,16 @@ def subagents_get(
     as_json: bool = typer.Option(False, "--json", help="Print raw JSON output"),
 ) -> None:
     """Inspect a subagent's status, output, and full message history."""
-    import json as _json
     from urllib.parse import quote as _quote
 
-    try:
-        data = _session_http(server, f"/api/subagents/item/{_quote(subagent_id, safe='')}", token=token)
-        if as_json:
-            typer.echo(_json.dumps(data, indent=2))
-            return
+    data = _subagents_run_or_exit(lambda: _session_http(server, f"/api/subagents/item/{_quote(subagent_id, safe='')}", token=token), as_json=as_json)
+    if not as_json:
         sub = data.get("subagent", {})
-        console.print(
-            f"[bold]{sub.get('id')}[/bold] ({sub.get('child')}) "
-            f"mode={sub.get('mode')} status={sub.get('status')}"
-        )
+        console.print(f"[bold]{sub.get('id')}[/bold] ({sub.get('child')}) mode={sub.get('mode')} status={sub.get('status')}")
         for msg in sub.get("messages", []):
             role = msg.get("role", "?")
             color = "cyan" if role == "user" else "green"
             console.print(f"[{color}]{role}[/{color}]: {msg.get('content', '')}")
-    except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
-        raise typer.Exit(code=1)
 
 
 @subagents_app.command("send")
@@ -2870,30 +2835,20 @@ def subagents_send(
     as_json: bool = typer.Option(False, "--json", help="Print raw JSON output"),
 ) -> None:
     """Send a message directly to a running or completed subagent."""
-    import json as _json
     from urllib.parse import quote as _quote
 
     payload: dict = {"content": message, "sender": sender, "run": run}
     if background is not None:
         payload["background"] = background
-    try:
-        data = _session_http(
-            server,
-            f"/api/subagents/item/{_quote(subagent_id, safe='')}/messages",
-            method="POST",
-            payload=payload,
-            token=token,
-        )
-        if as_json:
-            typer.echo(_json.dumps(data, indent=2))
-            return
+    data = _subagents_run_or_exit(
+        lambda: _session_http(server, f"/api/subagents/item/{_quote(subagent_id, safe='')}/messages", method="POST", payload=payload, token=token),
+        as_json=as_json,
+    )
+    if not as_json:
         sub = data.get("subagent", {})
         console.print(f"[green]✓[/green] Sent to {subagent_id} (status={sub.get('status')})")
         if sub.get("output") and sub.get("status") == "completed":
             console.print(sub["output"])
-    except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
-        raise typer.Exit(code=1)
 
 
 @subagents_app.command("cancel")
@@ -2904,25 +2859,14 @@ def subagents_cancel(
     as_json: bool = typer.Option(False, "--json", help="Print raw JSON output"),
 ) -> None:
     """Cancel a running background subagent."""
-    import json as _json
     from urllib.parse import quote as _quote
 
-    try:
-        data = _session_http(
-            server,
-            f"/api/subagents/item/{_quote(subagent_id, safe='')}/cancel",
-            method="POST",
-            payload={},
-            token=token,
-        )
-        if as_json:
-            typer.echo(_json.dumps(data, indent=2))
-            return
-        sub = data.get("subagent", {})
-        console.print(f"[yellow]✓[/yellow] Subagent {subagent_id} status={sub.get('status')}")
-    except Exception as e:
-        console.print(f"[red]Error:[/red] {e}")
-        raise typer.Exit(code=1)
+    data = _subagents_run_or_exit(
+        lambda: _session_http(server, f"/api/subagents/item/{_quote(subagent_id, safe='')}/cancel", method="POST", payload={}, token=token),
+        as_json=as_json,
+    )
+    if not as_json:
+        console.print(f"[yellow]✓[/yellow] Subagent {subagent_id} status={data.get('subagent', {}).get('status')}")
 
 
 # ---------------------------------------------------------------------------
