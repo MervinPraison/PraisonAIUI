@@ -105,6 +105,13 @@ A2UI surfaces. The extraction rules live only in the client. The server stores w
 sends: the index for each session, so the nav can count artifacts across sessions, and the
 versions the user edited.
 
+Deriving and storing run only while the Chat and Canvas layout is on screen: under any other
+layout (`chat` included, even on the `/chat-canvas` page) the browser sends no `PUT`. A code fence
+needs 3 or more lines (`whiteboard` and `sheet` fences need none), and a table 2 or more body
+rows, to be an artifact; a shorter one stays in the reply as a plain code block or table and is
+not stored. To check storage end to end, open the Chat and Canvas layout and ask for a reply with
+a fence of at least 3 lines.
+
 | Route | Does |
 |---|---|
 | `GET /api/artifacts?session_id=&limit=` | The latest version of every key, newest first, without content: `{artifacts, count, sessions}` |
