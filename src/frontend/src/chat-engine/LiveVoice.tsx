@@ -41,8 +41,11 @@ export default function LiveVoice({
   const [bars, setBars] = useState<number[]>(DEFAULT_BARS)
   const [lastLine, setLastLine] = useState<LiveTranscriptLine | null>(null)
   const handleRef = useRef<LiveSessionHandle | null>(null)
+  // Bumped by endCall so a session that finishes connecting after End/unmount is stopped, not kept live.
+  const attempt = useRef(0)
 
   const endCall = useCallback(async () => {
+    attempt.current += 1
     const h = handleRef.current
     handleRef.current = null
     setMuted(false)
@@ -67,6 +70,7 @@ export default function LiveVoice({
   const startCall = async () => {
     if (handleRef.current || phase !== 'idle') return
     setLastLine(null)
+    const mine = ++attempt.current
     try {
       const handle = await startLiveVoiceSession({
         transport,
@@ -85,8 +89,13 @@ export default function LiveVoice({
           setBars(DEFAULT_BARS)
         },
       })
+      if (mine !== attempt.current) {
+        await handle.stop()
+        return
+      }
       handleRef.current = handle
     } catch (err) {
+      if (mine !== attempt.current) return
       const msg = err instanceof DOMException ? micErrorMessage(err) : err instanceof Error ? err.message : 'Could not start live voice.'
       void notify(msg, { type: 'error', duration: 8000 })
       setPhase('idle')

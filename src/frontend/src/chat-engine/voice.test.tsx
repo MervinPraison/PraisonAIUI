@@ -5,7 +5,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import VoiceInput from './VoiceInput'
 import LiveVoice from './LiveVoice'
-import { downsampleToPcm16, pcm16Base64ToFloat32, sampleBars } from './liveAudio'
+import { downsampleToPcm16, pcm16Base64ToFloat32, sampleBars, startLiveVoiceSession } from './liveAudio'
 import { loadVoiceConfig, parseVoiceConfig, resetVoiceConfigForTests, VOICE_URL } from './voice'
 import { clock, MIC_BLOCKED, micErrorMessage, pickRecordingType, withTranscript } from './voiceRecorder'
 
@@ -116,4 +116,52 @@ test('LiveVoice & VoiceInput dual controls render accessible buttons with liveEn
   )
   assert.match(both, /aria-label="Record a voice message"/)
   assert.match(both, /aria-label="Start live voice conversation"/)
+})
+
+test('liveAudio WebRTC: a failed SDP exchange releases the peer connection, audio context and mic', async () => {
+  const g = globalThis as Record<string, unknown>
+  const saved = { fetch: g.fetch, RTCPeerConnection: g.RTCPeerConnection, AudioContext: g.AudioContext, document: g.document }
+  const savedNav = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  const closed: string[] = []
+  const node = { connect: () => undefined, fftSize: 0 }
+  g.document = { createElement: () => ({}) }
+  g.AudioContext = class {
+    createAnalyser = () => node
+    createMediaStreamSource = () => node
+    close = async () => void closed.push('ctx')
+  }
+  g.RTCPeerConnection = class {
+    addTrack() {}
+    createDataChannel = () => ({})
+    createOffer = async () => ({ type: 'offer', sdp: 'v=0' })
+    async setLocalDescription() {}
+    close = () => void closed.push('pc')
+  }
+  g.fetch = async () => {
+    throw new TypeError('network down')
+  }
+  const track = { stop: () => void closed.push('track') }
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [track] }) } },
+  })
+  try {
+    const phases: string[] = []
+    await assert.rejects(
+      startLiveVoiceSession({
+        transport: 'webrtc',
+        onPhase: (p) => void phases.push(p),
+        onLevel: () => undefined,
+        onTranscript: () => undefined,
+        onError: () => undefined,
+        onEnded: () => undefined,
+      }),
+      /network down/,
+    )
+    assert.deepEqual(closed.sort(), ['ctx', 'pc', 'track'])
+    assert.deepEqual(phases, ['connecting', 'idle'])
+  } finally {
+    Object.assign(g, saved)
+    if (savedNav) Object.defineProperty(globalThis, 'navigator', savedNav)
+  }
 })

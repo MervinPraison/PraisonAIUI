@@ -201,25 +201,26 @@ async function startWebRtcSession(opts: LiveSessionOptions, stream: MediaStream)
     }
   }
 
-  const offer = await pc.createOffer()
-  await pc.setLocalDescription(offer)
-
-  const qs = new URLSearchParams()
-  if (opts.model) qs.set('model', opts.model)
-  if (opts.voice) qs.set('voice', opts.voice)
-  const url = qs.size ? `${REALTIME_SDP_URL}?${qs.toString()}` : REALTIME_SDP_URL
-  const res = await fetch(url, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/sdp' },
-    body: offer.sdp ?? '',
-  })
-  if (!res.ok) {
+  try {
+    const offer = await pc.createOffer()
+    await pc.setLocalDescription(offer)
+    const qs = new URLSearchParams()
+    if (opts.model) qs.set('model', opts.model)
+    if (opts.voice) qs.set('voice', opts.voice)
+    const query = qs.toString()
+    const res = await fetch(query ? `${REALTIME_SDP_URL}?${query}` : REALTIME_SDP_URL, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/sdp' },
+      body: offer.sdp ?? '',
+    })
+    if (!res.ok) throw new Error(`Could not start live WebRTC session (HTTP ${res.status}).`)
+    await pc.setRemoteDescription({ type: 'answer', sdp: await res.text() })
+  } catch (err) {
     pc.close()
     await audioCtx.close().catch(() => undefined)
-    throw new Error(`Could not start live WebRTC session (HTTP ${res.status}).`)
+    throw err
   }
-  await pc.setRemoteDescription({ type: 'answer', sdp: await res.text() })
   opts.onPhase('listening')
 
   let stopped = false
@@ -289,7 +290,18 @@ async function startWebSocketSession(opts: LiveSessionOptions, stream: MediaStre
   const sessionId = session.session_id
   const inRate = session.input_sample_rate || opts.inputSampleRate || 16000
   const outRate = session.output_sample_rate || opts.outputSampleRate || 24000
-  const ws = await openWebSocket(`/ws/realtime/${encodeURIComponent(sessionId)}`)
+  const closeSession = () =>
+    fetch(`${REALTIME_SESSION_URL}/${encodeURIComponent(sessionId)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    }).catch(() => undefined)
+  let ws: WebSocket
+  try {
+    ws = await openWebSocket(`/ws/realtime/${encodeURIComponent(sessionId)}`)
+  } catch (err) {
+    await closeSession()
+    throw err
+  }
 
   let muted = false
   let stopped = false
@@ -367,10 +379,7 @@ async function startWebSocketSession(opts: LiveSessionOptions, stream: MediaStre
     if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) ws.close()
     await micCtx.close().catch(() => undefined)
     await player.close()
-    await fetch(`${REALTIME_SESSION_URL}/${encodeURIComponent(sessionId)}`, {
-      method: 'DELETE',
-      credentials: 'same-origin',
-    }).catch(() => undefined)
+    await closeSession()
     opts.onPhase('idle')
     opts.onEnded()
   }
