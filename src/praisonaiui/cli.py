@@ -1767,7 +1767,8 @@ def _apply_pages_flag(pages: str) -> list[str]:
         _srv.set_pages([p.strip() for p in value.split(",") if p.strip()])
     if _srv._enabled_pages is None:
         return []
-    return sorted(before - _srv._enabled_pages)
+    # @aiui.page / register_page ids always show, so the flag never hides them.
+    return sorted(before - _srv._enabled_pages - _srv._custom_page_ids)
 
 
 def app_sessions_dir(app_file: Path) -> Path:

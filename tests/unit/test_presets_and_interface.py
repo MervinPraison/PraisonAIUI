@@ -75,6 +75,12 @@ class TestPagePresets:
         aiui.set_pages(["chat-canvas", "canvas"])
         assert _apply_pages_flag("ops") == []  # every page shown
 
+        srv.reset_state()
+        aiui.set_pages(["chat-canvas", "chat", "agent-canvas"])
+        srv.register_page("agent-canvas", title="Agent Canvas", handler=lambda: {})
+        # A custom page always shows, so it is not reported as hidden.
+        assert _apply_pages_flag("agent") == ["chat-canvas"]
+
 
 class TestInterfaceSugar:
     def test_sync_interface_with_shorthand_inputs(self, tmp_path, monkeypatch):
