@@ -61,6 +61,20 @@ class TestPagePresets:
         _apply_pages_flag("chat,logs")
         assert srv._enabled_pages == {"chat", "logs"}
 
+    def test_cli_pages_flag_reports_app_pages_it_hides(self):
+        # #712: --preset agent replaces app.py's set_pages(); aiui run names what it hides.
+        srv.reset_state()
+        aiui.set_pages(["chat-canvas", "chat", "canvas"])
+        assert _apply_pages_flag("agent") == ["canvas", "chat-canvas"]
+        assert "chat-canvas" not in srv._enabled_pages
+
+        srv.reset_state()
+        assert _apply_pages_flag("agent") == []  # app never called set_pages()
+
+        srv.reset_state()
+        aiui.set_pages(["chat-canvas", "canvas"])
+        assert _apply_pages_flag("ops") == []  # every page shown
+
 
 class TestInterfaceSugar:
     def test_sync_interface_with_shorthand_inputs(self, tmp_path, monkeypatch):

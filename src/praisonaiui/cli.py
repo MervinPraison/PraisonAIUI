@@ -1751,15 +1751,23 @@ def _load_user_module(app_file: Path):
     return user_module
 
 
-def _apply_pages_flag(pages: str) -> None:
-    """``aiui run --pages minimal|agent|ops|all|id,id``: same as ``aiui.set_pages()``."""
-    from praisonaiui.server import PAGE_PRESETS, set_pages
+def _apply_pages_flag(pages: str) -> list[str]:
+    """``aiui run --pages minimal|agent|ops|all|id,id``: same as ``aiui.set_pages()``.
 
+    The flag wins over the app's own ``set_pages()``. Returns the page ids the
+    app listed that the flag now hides (sorted), so ``aiui run`` can say so.
+    """
+    from praisonaiui import server as _srv
+
+    before = set(_srv._enabled_pages or ()) if _srv._pages_configured else set()
     value = pages.strip()
-    if value in PAGE_PRESETS:
-        set_pages(value)
+    if value in _srv.PAGE_PRESETS:
+        _srv.set_pages(value)
     else:
-        set_pages([p.strip() for p in value.split(",") if p.strip()])
+        _srv.set_pages([p.strip() for p in value.split(",") if p.strip()])
+    if _srv._enabled_pages is None:
+        return []
+    return sorted(before - _srv._enabled_pages)
 
 
 def app_sessions_dir(app_file: Path) -> Path:
@@ -2219,8 +2227,9 @@ def run(
                         # If source inspection fails, continue with standalone
                         pass
 
+    hidden_pages: list[str] = []
     if pages is not None:
-        _apply_pages_flag(pages)
+        hidden_pages = _apply_pages_flag(pages)
     elif preset is not None:
         from praisonaiui.server import PAGE_PRESETS
 
@@ -2228,9 +2237,9 @@ def run(
             valid = ", ".join(k for k in PAGE_PRESETS if k != "all")
             console.print(f"[red]Error:[/red] Unknown --preset {preset!r}. Choose one of: {valid}")
             raise typer.Exit(code=2)
-        _apply_pages_flag(preset)
+        hidden_pages = _apply_pages_flag(preset)
     elif os.environ.get("AIUI_PAGES"):
-        _apply_pages_flag(os.environ["AIUI_PAGES"])
+        hidden_pages = _apply_pages_flag(os.environ["AIUI_PAGES"])
     elif not is_yaml:
         from praisonaiui import server as _srv
 
@@ -2239,6 +2248,11 @@ def run(
             console.print(
                 "[dim]Focused mode (Chat + your pages). Pass --preset agent or --preset ops for built-in ops pages.[/dim]"
             )
+    if hidden_pages:
+        console.print(
+            f"[yellow]Note:[/yellow] --pages/--preset/AIUI_PAGES replaces the app's set_pages(); "
+            f"hidden: {', '.join(hidden_pages)}. Add them to --pages to keep them."
+        )
 
     # ── Resolve final style ──────────────────────────────────────
     # Priority: CLI --style > YAML style > aiui.set_style() > auto-detect >
