@@ -1,0 +1,116 @@
+/**
+ * The live A2UI preview beside the React chat on the `chat-canvas` page
+ * (lazy chunk; ChatPage loads it on that page only). Python
+ * `aiui.set_chat_preview(enabled, surface_id, width)` writes `chat.preview`
+ * into /ui-config.json; this panel reads it, and renders nothing when it is
+ * off. The surface comes from GET /api/surfaces/{id}: on mount, when a run
+ * ends (`refreshKey`), from the refresh button, and every few seconds while
+ * the tab is visible (so `push_surface()` from an action handler shows up).
+ * Desktop only, as the dashboard's chat-canvas view; collapsible.
+ */
+import { useCallback, useEffect, useState, type JSX } from 'react'
+import { PanelRightClose, PanelRightOpen, RefreshCw } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { SurfaceHost } from '@/surfaces/SurfaceHost'
+import { fetchSurfaceMessages, readPreviewConfig, type ChatPreviewConfig } from './surfacePreviewConfig'
+
+const POLL_MS = 4000
+
+function applyMessages(
+  prev: Record<string, unknown>[],
+  next: Record<string, unknown>[] | null,
+): Record<string, unknown>[] {
+  if (next === null) return prev
+  return JSON.stringify(prev) === JSON.stringify(next) ? prev : next
+}
+
+export default function SurfacePreview({ refreshKey, sessionId }: { refreshKey?: unknown; sessionId?: string | null }): JSX.Element | null {
+  const [cfg, setCfg] = useState<ChatPreviewConfig | null>(null)
+  const [messages, setMessages] = useState<Record<string, unknown>[]>([])
+  const [collapsed, setCollapsed] = useState(false)
+  const surfaceId = cfg?.surfaceId
+  const enabled = cfg?.enabled === true
+
+  useEffect(() => {
+    let alive = true
+    fetch('/ui-config.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => alive && setCfg(readPreviewConfig(body)))
+      .catch(() => alive && setCfg(readPreviewConfig(null)))
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const refresh = useCallback(() => {
+    if (!surfaceId) return
+    void fetchSurfaceMessages(surfaceId).then((next) => {
+      setMessages((prev) => applyMessages(prev, next))
+    })
+  }, [surfaceId])
+
+  useEffect(() => {
+    if (!enabled || !surfaceId) return
+    const controller = new AbortController()
+    void fetchSurfaceMessages(surfaceId, controller.signal).then((next) => {
+      if (!controller.signal.aborted) {
+        setMessages((prev) => applyMessages(prev, next))
+      }
+    })
+    return () => controller.abort()
+  }, [enabled, surfaceId, refreshKey])
+
+  useEffect(() => {
+    if (!enabled || collapsed || !surfaceId) return
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void fetchSurfaceMessages(surfaceId).then((next) => {
+          setMessages((prev) => applyMessages(prev, next))
+        })
+      }
+    }, POLL_MS)
+    return () => window.clearInterval(id)
+  }, [enabled, collapsed, surfaceId])
+
+  if (!enabled || !cfg) return null
+  const title = `A2UI · ${cfg.surfaceId}`
+  return (
+    <aside
+      className="hidden min-h-0 shrink-0 flex-col border-l border-border/70 bg-card lg:flex"
+      style={collapsed ? undefined : { width: cfg.width, maxWidth: '55%', minWidth: '280px' }}
+      aria-label="A2UI live preview"
+      data-testid="a2ui-preview"
+      data-surface-id={cfg.surfaceId}
+    >
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border/70 px-2">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground hover:text-foreground"
+          onClick={() => setCollapsed((c) => !c)}
+          aria-label={collapsed ? 'Show preview' : 'Hide preview'}
+          aria-expanded={!collapsed}
+        >
+          {collapsed ? <PanelRightOpen /> : <PanelRightClose />}
+        </Button>
+        {!collapsed && (
+          <>
+            <span className="min-w-0 flex-1 truncate text-sm font-medium text-muted-foreground">{title}</span>
+            <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-foreground" onClick={refresh} aria-label="Refresh preview">
+              <RefreshCw />
+            </Button>
+          </>
+        )}
+      </div>
+      {!collapsed && (
+        <div className="min-h-0 flex-1 overflow-auto p-3">
+          {messages.length ? (
+            <SurfaceHost mode="auto" messages={messages} surfaceId={cfg.surfaceId} sessionId={sessionId ?? undefined} />
+          ) : (
+            <p className="text-sm text-muted-foreground">Nothing on this surface yet.</p>
+          )}
+        </div>
+      )}
+    </aside>
+  )
+}

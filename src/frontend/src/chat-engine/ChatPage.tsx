@@ -52,6 +52,18 @@ function preloadRailSheet() {
 }
 
 /**
+ * The A2UI preview beside the chat on the `chat-canvas` page
+ * (`aiui.set_chat_preview()`); its own chunk, never loaded on other pages.
+ */
+const SurfacePreview = lazy(() =>
+  import('./SurfacePreview').catch((err: unknown) => {
+    console.warn('[aiui chat] A2UI preview failed to load', err)
+    return { default: () => null }
+  }),
+)
+const PREVIEW_PAGE = 'chat-canvas'
+
+/**
  * The layout presentation host, loaded the first time a layout declares
  * `meta.chat` (the page suspends for it once). A chunk that fails to load
  * resolves to null: the default chat, with a warning.
@@ -434,6 +446,11 @@ export default function ChatPage({ page, transport: transportProp, embedded }: C
         </div>
       </section>
       {presentation?.host && <presentation.host.Aside presentation={presentation} slot={asideSlot} />}
+      {!embedded && page.id === PREVIEW_PAGE && (
+        <Suspense fallback={null}>
+          <SurfacePreview refreshKey={running.size} sessionId={threadSessionId} />
+        </Suspense>
+      )}
     </div>
   )
 }

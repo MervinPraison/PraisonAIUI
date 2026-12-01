@@ -330,6 +330,7 @@ It scopes navigation only — it is **not** an authorization boundary for API ro
 ### `aiui.set_chat_preview(enabled, *, surface_id, width)`
 
 Configure the **chat + canvas** split preview (`chat-canvas` page). The vanilla `chat` page is unchanged.
+Both the dashboard style and the React app shell (`style: app`) show the preview panel on the `chat-canvas` page.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
