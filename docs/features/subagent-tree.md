@@ -26,16 +26,19 @@ graph TD
 Each spawn is a record of parent agent, child agent and session in the
 server's `SubagentManager`:
 
-1. When `praisonaiagents` is installed, the manager subscribes to its `handoff`
-   hook, so every agent handoff is recorded (parent, child and session id come
-   from the hook payload; missing values become `parent`, `child` and
-   `default`).
-2. Your own code can record spawns with `register_spawn()`.
+1. When `praisonaiagents` is installed, the manager subscribes to its
+   `subagent_stop` hook, so every subagent that finishes is recorded as
+   `completed` or `failed` (with `error`). The child name is the hook's
+   `agent_name`. A matching `running` record is closed; otherwise a new
+   record is added under parent `main` (session defaults to `default`).
+2. Your own code can record spawns with `register_spawn()` (status `running`)
+   and end them with `complete(id, output)`, `fail(id, error)` or `cancel(id)`.
 3. The tree for a session is built from its spawn records; an agent that is
    never a child is a root.
 
-Records are kept in memory and cleared on restart. Every record has
-`status: "running"`; completion is not tracked yet.
+Records are kept in memory and cleared on restart. `summary(session_id=None)`
+returns per-status counts; `running_count` in API responses is its `running`
+value.
 
 ## Configuration
 
@@ -51,12 +54,18 @@ spawn_id = mgr.register_spawn(
     session_id="my-session",
 )
 
+# Mark it done (or mgr.fail(spawn_id, "error") / mgr.cancel(spawn_id))
+mgr.complete(spawn_id, output="done")
+
 # Get the tree
 tree = mgr.get_tree("my-session")
 # {
 #   "session_id": "my-session",
 #   "roots": [{"name": "orchestrator", "children": [{"name": "researcher", ...}]}],
-#   "total_spawns": 1
+#   "total_spawns": 1,
+#   "running_count": 0,
+#   "summary": {...},
+#   "subagents": [...]
 # }
 ```
 
@@ -64,7 +73,7 @@ tree = mgr.get_tree("my-session")
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/subagents` | GET | All spawn records (`{"spawns": [...]}`) |
+| `/api/subagents` | GET | Spawn records plus `running_count` and `summary` (filter with `?session_id=` / `?status=`) |
 | `/api/subagents/{session_id}` | GET | Get tree for a session |
 
 ### Get Tree
@@ -87,7 +96,8 @@ curl http://localhost:8000/api/subagents/my-session
       ]
     }
   ],
-  "total_spawns": 3
+  "total_spawns": 3,
+  "running_count": 1
 }
 ```
 
