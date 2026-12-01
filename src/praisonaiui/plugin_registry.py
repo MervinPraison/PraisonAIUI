@@ -994,7 +994,8 @@ class PluginRegistry:
         that is not allowed for that request answer 404.
         """
         from starlette.routing import Mount, Router
-        from starlette.staticfiles import StaticFiles
+
+        from praisonaiui.static_gzip import NoCacheStaticFiles
 
         mounts: list = []
         for rec in self.active():
@@ -1022,7 +1023,7 @@ class PluginRegistry:
             d = self.static_dir_of(rec)
             if d is None:
                 continue
-            static = StaticFiles(directory=str(d))
+            static = NoCacheStaticFiles(directory=str(d))
             mounts.append(
                 Mount(f"/_plugins/{rec.name}", app=_GatedStatic(self, rec, static, is_restricted))
             )
