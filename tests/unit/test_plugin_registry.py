@@ -490,6 +490,7 @@ def test_plugin_routes_static_and_feature_mounted(site):
     assert client.get("/api/plugins/fakeplug/pages/fake-report").json()["_components"]
     r = client.get("/_plugins/fakeplug/pages/kanban.js")
     assert r.status_code == 200 and "export default" in r.text
+    assert r.headers.get("cache-control") == "no-cache"
     # traversal never escapes the plugin static dir (SPA fallback or 404, never the file)
     for path in ("/_plugins/fakeplug/../secret.txt", "/_plugins/fakeplug/%2e%2e/secret.txt",
                  "/_plugins/fakeplug/..%2fsecret.txt", "/_plugins/fakeplug/%2e%2e%2f..%2fsecret.txt"):
