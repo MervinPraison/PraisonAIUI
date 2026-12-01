@@ -10,6 +10,7 @@ Usage::
     aiui test memory -s http://127.0.0.1:8082
     aiui test sessions -s http://127.0.0.1:8082
     aiui test endpoints -s http://127.0.0.1:8082
+    aiui test canvas -s http://127.0.0.1:8082
 """
 
 from __future__ import annotations
@@ -994,6 +995,75 @@ def test_features(server: str = _SERVER_OPT) -> None:
         raise typer.Exit(code=1)
 
 
+@test_app.command("canvas")
+def test_canvas(server: str = _SERVER_OPT) -> None:
+    """Round-trip the chat-canvas REST features: A2UI surfaces and artifacts.
+
+    Each feature is skipped (not failed) when the server does not mount it, e.g.
+    the default layout without ``set_layout("chat-canvas")``.
+    """
+    r = _Results()
+    console.print(Panel("[bold]Canvas Tests[/bold]", border_style="blue"))
+
+    if not _check_server(server):
+        console.print(f"[red]Cannot reach server at {server}[/red]")
+        raise typer.Exit(code=1)
+
+    try:
+        names = {f.get("name") for f in _get(server, "/api/features").get("features", [])}
+    except Exception as e:
+        r.check("GET /api/features", False, str(e))
+        names = set()
+
+    # ── Surfaces: capabilities → push → get → clear ─────────────
+    console.print("\n[dim]Surfaces: Push → Get → Clear[/dim]")
+    if "surfaces" not in names:
+        r.skip("Surfaces", "feature not mounted")
+    else:
+        sid = f"test-surface-{uuid.uuid4().hex[:8]}"
+        try:
+            caps = _get(server, "/api/surfaces/capabilities")
+            r.check("Surface capabilities", isinstance(caps, dict))
+            messages = [
+                {"createSurface": {"surfaceId": sid}},
+                {
+                    "updateComponents": {
+                        "surfaceId": sid,
+                        "components": [{"id": "root", "component": "Text", "text": "aiui test"}],
+                    }
+                },
+            ]
+            pushed = _post(server, f"/api/surfaces/{sid}/messages", {"messages": messages})
+            r.check("Push surface messages", pushed.get("message_count", 0) > 0, str(pushed)[:120])
+            state = _get(server, f"/api/surfaces/{sid}")
+            r.check("Surface round-trip", bool(state.get("messages")), str(state)[:120])
+            cleared = _delete(server, f"/api/surfaces/{sid}")
+            r.check("Clear surface", cleared.get("status") == "deleted", str(cleared)[:120])
+        except Exception as e:
+            r.check("Surfaces round-trip", False, str(e))
+
+    # ── Artifacts: put → list → delete ──────────────────────────
+    console.print("\n[dim]Artifacts: Put → List → Delete[/dim]")
+    if "artifacts" not in names:
+        r.skip("Artifacts", "feature not mounted (use the chat-canvas layout)")
+    else:
+        sid = f"test-artifacts-{uuid.uuid4().hex[:8]}"
+        try:
+            body = {"kind": "code", "title": "t", "content": "x = 1", "language": "python"}
+            put = _put(server, f"/api/artifacts/{sid}/snippet-1", body)
+            r.check("Put artifact", bool(put.get("artifact")), str(put)[:120])
+            listed = _get(server, f"/api/artifacts/{sid}").get("artifacts", [])
+            r.check("Artifact listed", any(a.get("key") == "snippet-1" for a in listed))
+            gone = _delete(server, f"/api/artifacts/{sid}")
+            r.check("Delete artifacts", bool(gone.get("deleted")), str(gone)[:120])
+        except Exception as e:
+            r.check("Artifacts round-trip", False, str(e))
+
+    ok = r.summary()
+    if not ok:
+        raise typer.Exit(code=1)
+
+
 @test_app.command("all")
 def test_all(server: str = _SERVER_OPT) -> None:
     """Run all integration tests."""
@@ -1042,6 +1112,13 @@ def test_all(server: str = _SERVER_OPT) -> None:
     console.print("\n" + "═" * 50)
     try:
         test_features(server)
+    except SystemExit as e:
+        if e.code:
+            failed = True
+
+    console.print("\n" + "═" * 50)
+    try:
+        test_canvas(server)
     except SystemExit as e:
         if e.code:
             failed = True

@@ -251,7 +251,7 @@ opens it.
 | `aiui doctor` | `--server, -s` (default `http://127.0.0.1:8000`), `--json` | Structured diagnostics against a running server. The first two checks need no server: `aiui Version` (the imported version against PyPI's latest) and `aiui Install` (the version and folder actually imported; warns when pip's metadata names another version, as a stale editable install does, and prints the reinstall command) |
 | `aiui health-check` | `--server, -s`, `--detailed, -d` | Server health; `--detailed` shows each feature |
 | `aiui health` | same | Alias of `health-check` |
-| `aiui test <suite>` | `--server, -s` (default `http://127.0.0.1:8082`) | Integration tests against a running server: `chat`, `memory`, `sessions`, `endpoints`, `features`, `all`. See [API Testing](testing.md) |
+| `aiui test <suite>` | `--server, -s` (default `http://127.0.0.1:8082`) | Integration tests against a running server: `chat`, `memory`, `sessions`, `endpoints`, `features`, `canvas`, `all`. See [API Testing](testing.md) |
 
 ## Plugins
 
