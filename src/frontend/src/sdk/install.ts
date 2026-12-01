@@ -44,12 +44,14 @@ import {
   pageHref,
   pageLinkProps,
   registerCommand,
+  setThemeMode,
+  toggleThemeMode,
   useManifest,
   usePageId,
   useThemeMode,
 } from './services'
 import { useLiveData } from './liveData'
-import { getWsTicket, openWebSocket } from './realtime'
+import { getWsTicket, openWebSocket, useWebSocket } from './realtime'
 import { BlockTree } from './blockTree'
 import { registerNavGroup, registerSettingsSection, registerThemePreset } from './contributions'
 import { getLayouts, provideLayoutData, registerLayout, setLayout, useLayout, useLayoutData } from './layouts'
@@ -136,6 +138,9 @@ export const sdkApi = Object.freeze({
   useLiveData,
   getWsTicket,
   openWebSocket,
+  useWebSocket,
+  setThemeMode,
+  toggleThemeMode,
   BlockTree,
 } satisfies { [K in SdkExportName]: unknown })
 

@@ -31,7 +31,9 @@
     "page-links",
     "live-data",
     "ws-transport",
-    "block-tree"
+    "block-tree",
+    "ws-hook",
+    "theme-control"
   ],
   "react": "19.2.4",
   "modules": {
@@ -148,7 +150,10 @@
       "useLiveData",
       "getWsTicket",
       "openWebSocket",
-      "BlockTree"
+      "BlockTree",
+      "useWebSocket",
+      "setThemeMode",
+      "toggleThemeMode"
     ]
   }
 }

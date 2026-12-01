@@ -83,6 +83,10 @@ export const SDK_EXPORTS = [
   'openWebSocket',
   // Lazy block tree renderer for React plugins (feature block-tree).
   'BlockTree',
+  // Reconnecting authenticated WebSocket hook and theme control (features ws-hook, theme-control).
+  'useWebSocket',
+  'setThemeMode',
+  'toggleThemeMode',
 ] as const
 export type SdkExportName = (typeof SDK_EXPORTS)[number]
 
@@ -147,6 +151,10 @@ export const SDK_FEATURES = [
   'ws-transport',
   // BlockTree: lazy renderer for built-in and plugin blocks inside React plugins
   'block-tree',
+  // useWebSocket(): authenticated, auto-reconnecting same-origin WebSocket hook
+  'ws-hook',
+  // setThemeMode() / toggleThemeMode(): switch active light/dark colour mode
+  'theme-control',
 ] as const
 export type SdkFeature = (typeof SDK_FEATURES)[number]
 

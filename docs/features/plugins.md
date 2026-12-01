@@ -378,6 +378,8 @@ Shell services and components:
 | `useManifest()` | React hook returning the shell manifest (`pages`, `plugins`, `site`, `layout`) |
 | `getPageId()`, `usePageId()` | The id of the page on screen (`''` at `/`), read the way the shell's router reads the URL; the hook re-renders on navigation. Never parse `location` yourself |
 | `useThemeMode()` | React hook returning `'light'` or `'dark'`, updated when the viewer or the OS switches |
+| `setThemeMode(mode)`, `toggleThemeMode()` | Switch or flip the active colour mode (`'light'` / `'dark'`), persisted by the shell (feature `theme-control`) |
+| `useWebSocket(path, options?)` | React hook for an authenticated, auto-reconnecting same-origin WebSocket with `status`, `connected`, `send`, `sendJson`, `reconnect`, and `onJson` / `onMessage` callbacks (feature `ws-hook`) |
 | `dismiss(id?)` | Close a toast raised with `notify(message, { id })` (all toasts without an id) |
 | `Markdown` | The shell's Markdown renderer: `<Markdown variant="docs">{text}</Markdown>` |
 
@@ -650,7 +652,8 @@ the `settings()` hook), `nav-groups` (`registerNavGroup`, `nav_groups()`),
 `layouts`), `layout-data` (`provideLayoutData`, `useLayoutData`),
 `slots.dispose` (`registerSlot` returns a remover), `page-links`
 (`pageHref`, `pageLinkProps`), `live-data` (`useLiveData`),
-`ws-transport` (`getWsTicket`, `openWebSocket`) and `block-tree`
+`ws-transport` (`getWsTicket`, `openWebSocket`), `ws-hook` (`useWebSocket`),
+`theme-control` (`setThemeMode`, `toggleThemeMode`) and `block-tree`
 (`BlockTree`). A shell older than the
 services has no `SDK_FEATURES`.
 

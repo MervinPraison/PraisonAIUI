@@ -1,6 +1,14 @@
 import { test, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { getWsTicket, openWebSocket, TOKEN_STORAGE_KEY, WS_TICKET_URL, wsAuthQuery } from '@/sdk/realtime'
+import {
+  createWebSocketController,
+  getWsTicket,
+  openWebSocket,
+  TOKEN_STORAGE_KEY,
+  WS_TICKET_URL,
+  wsAuthQuery,
+  type WebSocketStatus,
+} from '@/sdk/realtime'
 
 const g = globalThis as unknown as Record<string, unknown>
 
@@ -142,4 +150,121 @@ test('openWebSocket never attaches credentials to cross-origin or protocol-relat
 
   assert.equal(fetchCalled, false)
   assert.deepEqual(opened, ['wss://other.example/stream', 'ws://evil.example/stream'])
+})
+
+test('createWebSocketController delivers JSON/raw messages, sends frames, and reconnects with backoff', async () => {
+  class MockSocket {
+    readyState = 0
+    sent: unknown[] = []
+    closed = false
+    private listeners = new Map<string, Set<(ev: Event) => void>>()
+    addEventListener(type: string, fn: (ev: Event) => void) {
+      if (!this.listeners.has(type)) this.listeners.set(type, new Set())
+      this.listeners.get(type)!.add(fn)
+    }
+    emit(type: string, ev: unknown = {}) {
+      for (const fn of this.listeners.get(type) ?? []) fn(ev as Event)
+    }
+    send(data: unknown) {
+      this.sent.push(data)
+    }
+    close() {
+      this.closed = true
+      this.readyState = 3
+    }
+  }
+
+  const sockets: MockSocket[] = []
+  const timers: { delay: number; fn: () => void }[] = []
+  const statuses: WebSocketStatus[] = []
+  const jsonSeen: unknown[] = []
+  const rawSeen: string[] = []
+
+  const ctrl = createWebSocketController(
+    {
+      path: '/api/plugins/code/ws/events',
+      enabled: true,
+      reconnect: true,
+      reconnectDelayMs: 500,
+      maxReconnectDelayMs: 2000,
+      onStatus: (s) => statuses.push(s),
+      onMessage: (ev) => rawSeen.push(String(ev.data)),
+      onJson: (d) => jsonSeen.push(d),
+    },
+    {
+      open: async () => {
+        const s = new MockSocket()
+        sockets.push(s)
+        return s as unknown as WebSocket
+      },
+      setTimeout: (fn, ms) => {
+        timers.push({ delay: ms, fn })
+        return timers.length as unknown as ReturnType<typeof setTimeout>
+      },
+      clearTimeout: () => {},
+    },
+  )
+
+  ctrl.connect()
+  await Promise.resolve()
+  assert.equal(sockets.length, 1)
+  assert.equal(ctrl.send('before-open'), false)
+
+  sockets[0].readyState = 1
+  sockets[0].emit('open')
+  assert.equal(ctrl.sendJson({ ping: 1 }), true)
+  assert.deepEqual(sockets[0].sent, ['{"ping":1}'])
+
+  sockets[0].emit('message', { data: '{"type":"run.started"}' })
+  sockets[0].emit('message', { data: 'not-json' })
+  assert.deepEqual(jsonSeen, [{ type: 'run.started' }])
+  assert.deepEqual(rawSeen, ['{"type":"run.started"}', 'not-json'])
+
+  // Unexpected close triggers reconnect with initial 500 ms backoff
+  sockets[0].readyState = 3
+  sockets[0].emit('close', {})
+  assert.equal(timers.length, 1)
+  assert.equal(timers[0].delay, 500)
+  timers[0].fn()
+  await Promise.resolve()
+  assert.equal(sockets.length, 2)
+
+  // Explicit close tears down socket and stops reconnects
+  ctrl.close()
+  assert.equal(sockets[1].closed, true)
+  assert.equal(statuses.at(-1), 'closed')
+})
+
+test('createWebSocketController closes socket resolved after unmount/close', async () => {
+  let resolveOpen!: (ws: WebSocket) => void
+  let closed = false
+  const fake = {
+    readyState: 0,
+    addEventListener: () => {},
+    close: () => {
+      closed = true
+    },
+  } as unknown as WebSocket
+
+  const ctrl = createWebSocketController(
+    {
+      path: '/api/plugins/code/ws/events',
+      enabled: true,
+      reconnect: false,
+      reconnectDelayMs: 500,
+      maxReconnectDelayMs: 1000,
+      onStatus: () => {},
+    },
+    {
+      open: () => new Promise<WebSocket>((r) => { resolveOpen = r }),
+      setTimeout: () => 0 as unknown as ReturnType<typeof setTimeout>,
+      clearTimeout: () => {},
+    },
+  )
+
+  ctrl.connect()
+  ctrl.close()
+  resolveOpen(fake)
+  await Promise.resolve()
+  assert.equal(closed, true)
 })

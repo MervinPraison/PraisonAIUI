@@ -230,6 +230,39 @@ class PluginTestHarness:
                 if mod_url.startswith("/"):
                     mod_resp = self.client.get(mod_url, headers=headers)
                     assert mod_resp.status_code == 200, f"GET {mod_url} returned {mod_resp.status_code}"
+                    if mod_url.startswith("/_plugins/"):
+                        assert mod_resp.headers.get("cache-control") == "no-cache", (
+                            f"Expected Cache-Control: no-cache on {mod_url}, got {mod_resp.headers.get('cache-control')!r}"
+                        )
+
+        # 2b. Every layout declared by the plugin is present in manifest.layouts and serves its JS/CSS + SRI.
+        layouts_hook = getattr(self.plugin, "layouts", None)
+        if callable(layouts_hook):
+            declared_layouts = list(layouts_hook() or [])
+            available_layouts = {
+                entry["id"]: entry
+                for entry in (manifest.get("layouts") or {}).get("available", [])
+                if entry.get("source") == f"plugin:{name}"
+            }
+            assert len(available_layouts) == len(declared_layouts), (
+                f"Expected {len(declared_layouts)} layouts for plugin {name!r}, found {len(available_layouts)}"
+            )
+            if check_static:
+                for entry in available_layouts.values():
+                    for field_name, sri_field in (("module", "integrity"), ("css", "cssIntegrity")):
+                        asset_url = entry.get(field_name)
+                        if asset_url and str(asset_url).startswith("/"):
+                            asset_resp = self.client.get(str(asset_url), headers=headers)
+                            assert asset_resp.status_code == 200, (
+                                f"GET {asset_url} returned {asset_resp.status_code}"
+                            )
+                            if str(asset_url).startswith("/_plugins/"):
+                                assert asset_resp.headers.get("cache-control") == "no-cache", (
+                                    f"Expected Cache-Control: no-cache on {asset_url}"
+                                )
+                                assert str(entry.get(sri_field, "")).startswith("sha384-"), (
+                                    f"Expected sha384 {sri_field} for {asset_url}"
+                                )
 
         # 3. WebSocket ticket endpoint works when open or authenticated headers are supplied.
         if check_ws_ticket and (not self.require_auth or headers):

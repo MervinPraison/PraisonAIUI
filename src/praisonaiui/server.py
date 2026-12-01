@@ -1316,6 +1316,7 @@ _FALLBACK_EXTERNALS: dict[str, list[str]] = {
         "registerLayout", "getLayouts", "useLayout", "setLayout", "provideLayoutData",
         "useLayoutData", "notifications", "useNotifications", "pageHref", "pageLinkProps",
         "useLiveData", "getWsTicket", "openWebSocket", "BlockTree",
+        "useWebSocket", "setThemeMode", "toggleThemeMode",
     ],
 }
 
