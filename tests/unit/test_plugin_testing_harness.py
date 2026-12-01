@@ -134,3 +134,41 @@ def test_plugin_test_client_reports_unmounted_builtins_and_isolates_config(tmp_p
         assert "builtin.notifications" in manifest["builtins"]["unmounted"]
 
     assert srv._config_cache == before_config
+
+
+def test_plugin_test_client_verifies_layout_assets_sri_and_no_cache(tmp_path: Path):
+    from praisonaiui.plugin_registry import LayoutSpec
+
+    static = tmp_path / "static"
+    static.mkdir(parents=True, exist_ok=True)
+    (static / "layout.js").write_text("export default function Frame() { return null; }\n", encoding="utf-8")
+    (static / "layout.css").write_text(".demo-frame { display: flex; }\n", encoding="utf-8")
+
+    class _LayoutPlugin:
+        name = "layout_harness"
+        version = "1.0.0"
+        sdk = 1
+
+        def static_dir(self) -> Path:
+            return static
+
+        def pages(self):
+            return [PageSpec(id="demo", title="Demo", kind="react", module="layout.js", layout="full-bleed")]
+
+        def layouts(self):
+            return [
+                LayoutSpec(
+                    id="demo-frame",
+                    title="Demo Frame",
+                    module="layout.js",
+                    css="layout.css",
+                    home="demo",
+                )
+            ]
+
+    with plugin_test_client(_LayoutPlugin()) as harness:
+        manifest = harness.assert_contract()
+        avail = {entry["id"]: entry for entry in manifest["layouts"]["available"]}
+        assert "demo-frame" in avail
+        assert avail["demo-frame"]["integrity"].startswith("sha384-")
+        assert avail["demo-frame"]["cssIntegrity"].startswith("sha384-")

@@ -23,6 +23,8 @@ import {
   provideShellHost,
   registerCommand,
   resetServicesForTests,
+  setThemeMode,
+  toggleThemeMode,
   type ShellCommand,
 } from '@/sdk/services'
 
@@ -171,13 +173,34 @@ test('getPageId reads the first path segment without a shell, and asks the shell
   }
 })
 
-test('getThemeMode follows the dark class on <html>', () => {
+test('getThemeMode, setThemeMode, and toggleThemeMode work standalone and through ShellHost', () => {
   const classes = new Set<string>()
-  g.document = { documentElement: { classList: { contains: (c: string) => classes.has(c) } } }
+  g.document = {
+    documentElement: {
+      classList: {
+        contains: (c: string) => classes.has(c),
+        toggle: (c: string, force?: boolean) => {
+          if (force === true) classes.add(c)
+          else if (force === false) classes.delete(c)
+          else if (classes.has(c)) classes.delete(c)
+          else classes.add(c)
+          return classes.has(c)
+        },
+      },
+    },
+  }
   try {
     assert.equal(getThemeMode(), 'light')
-    classes.add('dark')
+    setThemeMode('dark')
     assert.equal(getThemeMode(), 'dark')
+    assert.equal(toggleThemeMode(), 'light')
+    assert.equal(getThemeMode(), 'light')
+    assert.throws(() => setThemeMode('sepia' as unknown as 'dark'), TypeError)
+
+    const seen: string[] = []
+    provideShellHost({ setThemeMode: (m) => void seen.push(m) })
+    setThemeMode('dark')
+    assert.deepEqual(seen, ['dark'])
   } finally {
     delete g.document
   }

@@ -190,7 +190,8 @@ const defaultLayoutFirstScreen = [
     // 277,400 B (+100 B, 2026-11-28): diagram/visual fence registrations + chunk hash renames (Linux CI zlib: 277.31 kB).
     // 277,550 B (+150 B, 2026-11-29): manifest.builtins.{disabled,unmounted} R2 gating (Linux CI zlib: 277.43 kB).
     // 277,850 B (+300 B, 2026-11-30): BlockTree stable lazy wrapper + interactive Retry boundary (+Linux CI zlib headroom).
-    limit: '277850 B',
+    // 278,800 B (+950 B, 2026-12-01): @aiui/sdk useWebSocket hook + setThemeMode/toggleThemeMode (Linux CI zlib: 278.67 kB).
+    limit: '278800 B',
     gzip: true,
   },
 ]
@@ -258,7 +259,8 @@ export default [
   // 152.45 kB (+800 B, 2026-11-28): @aiui/sdk lazy BlockTree wrapper (+Linux CI zlib headroom).
   // 152.6 kB (+150 B, 2026-11-29): manifest.builtins.{disabled,unmounted} R2 gating (Linux CI zlib: 152.54 kB).
   // 152.9 kB (+300 B, 2026-11-30): BlockTree stable lazy wrapper + interactive Retry boundary (+Linux CI zlib headroom).
-  { name: 'shell boot (JS + CSS before first paint)', path: abs(bootAll), limit: '152.9 kB', gzip: true },
+  // 153.8 kB (+900 B, 2026-12-01): @aiui/sdk useWebSocket hook + setThemeMode/toggleThemeMode (Linux CI zlib: 153.66 kB).
+  { name: 'shell boot (JS + CSS before first paint)', path: abs(bootAll), limit: '153.8 kB', gzip: true },
   // +0.5 kB / +1 kB: the app pages (src/app-pages, lazy) share icon modules
   // with the chat's lazy children, so Rollup splits two of them (x, pause)
   // into chunks of their own: 140.15 kB and 250.4 kB measured. The chat's
@@ -406,10 +408,12 @@ export default [
   // 265,400 B (+800 B, 2026-11-28): @aiui/sdk lazy BlockTree wrapper (+Linux CI zlib headroom).
   // 265,550 B (+150 B, 2026-11-29): manifest.builtins.{disabled,unmounted} R2 gating (Linux CI zlib: 265.48 kB).
   // 265,850 B (+300 B, 2026-11-30): BlockTree stable lazy wrapper + interactive Retry boundary (+Linux CI zlib headroom).
-  { name: '/chat first screen JS (boot + chat route)', path: abs([...bootJs, ...chatRouteJs]), limit: '265850 B', gzip: true },
+  // 266,850 B (+1,000 B, 2026-12-01): @aiui/sdk useWebSocket hook + setThemeMode/toggleThemeMode (Linux CI zlib: 266.72 kB).
+  { name: '/chat first screen JS (boot + chat route)', path: abs([...bootJs, ...chatRouteJs]), limit: '266850 B', gzip: true },
   // 23.4 kB after dropping the sources no build includes from the Tailwind scan.
   // 26.05 kB (+50 B, 2026-11-27): :not([data-aiui-component-preview] *) isolation on article.prose (Linux CI zlib).
-  { name: 'index.css', path: abs(['assets/index.css']), limit: '26.05 kB', gzip: true },
+  // 26.1 kB (+50 B, 2026-12-01): Linux CI zlib measured 26,054 B (+4 B variance from Tailwind scan).
+  { name: 'index.css', path: abs(['assets/index.css']), limit: '26.1 kB', gzip: true },
   // The 145 kB budget was set with `gzip -9` (reference zlib), which gives
   // 144.8 kB for this chunk. size-limit compresses with Node's zlib (Chromium's
   // fork), which gives 146.6 kB for the same bytes: 147 kB was that budget.
@@ -607,5 +611,6 @@ export default [
   // 11,798,100 B (+100 B, 2026-11-29): gate built-ins on manifest.builtins.{disabled,unmounted} (closes R2 gap & skips 404 server streams in create_shell_app).
   // 11,806,600 B (+8,500 B, 2026-11-30): native form named actions + onFormState observer + lazy origin-gated PreviewFrameBlock chunk.
   // 12,050,000 B (+243,400 B, 2026-11-30): lazy rich_text_input block + ProseMirror engine chunk (0 B on boot, /chat, or index.css).
-  { name: 'wheel: all of dist/assets (uncompressed)', path: allAssets, limit: '12050000 B', brotli: false },
+  // 12,055,000 B (+5,000 B, 2026-12-01): @aiui/sdk useWebSocket hook + setThemeMode/toggleThemeMode.
+  { name: 'wheel: all of dist/assets (uncompressed)', path: allAssets, limit: '12055000 B', brotli: false },
 ]

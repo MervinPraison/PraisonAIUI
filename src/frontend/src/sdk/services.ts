@@ -50,6 +50,8 @@ export interface ShellHost {
   getPageId(): string
   /** Call `cb` on every URL change; returns the unsubscribe function. */
   subscribeLocation(cb: () => void): () => void
+  /** Set the active colour mode (`'light'` or `'dark'`). */
+  setThemeMode(mode: ThemeMode): void
 }
 
 /** `aiui:locationchange`: the shell's router dispatches it on push/replaceState. */
@@ -81,6 +83,12 @@ const defaultHost: ShellHost = {
       window.removeEventListener('popstate', cb)
       window.removeEventListener(LOCATION_CHANGE_EVENT, cb)
     }
+  },
+  setThemeMode(mode) {
+    if (typeof document === 'undefined') return
+    const root = document.documentElement
+    root.classList.toggle('dark', mode === 'dark')
+    root.classList.toggle('light', mode === 'light')
   },
 }
 
@@ -189,6 +197,21 @@ const lightMode = (): ThemeMode => 'light'
 /** React hook: 'light' or 'dark', updated when the viewer (or the OS, in system mode) switches. */
 export function useThemeMode(): ThemeMode {
   return useSyncExternalStore(subscribeThemeMode, getThemeMode, lightMode)
+}
+
+/** Switch the active colour mode (`'light'` or `'dark'`), persisted by the shell's theme provider. */
+export function setThemeMode(mode: ThemeMode): void {
+  if (mode !== 'light' && mode !== 'dark') {
+    throw new TypeError(`[aiui sdk] setThemeMode: expected 'light' or 'dark', got ${String(mode)}`)
+  }
+  host.setThemeMode(mode)
+}
+
+/** Flip the active colour mode between `'dark'` and `'light'` and return the new mode. */
+export function toggleThemeMode(): ThemeMode {
+  const next: ThemeMode = getThemeMode() === 'dark' ? 'light' : 'dark'
+  host.setThemeMode(next)
+  return next
 }
 
 // ── fetchJson ────────────────────────────────────────────────────────

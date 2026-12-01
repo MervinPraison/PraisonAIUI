@@ -2,12 +2,12 @@
  * Root component: theme provider, manifest bootstrap, plugin loading, toaster.
  */
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { ThemeProvider } from 'next-themes'
+import { ThemeProvider, useTheme } from 'next-themes'
 import { preloadLegacyRuntime } from '@/legacy/runtime'
 import { fetchManifest, type ShellManifest } from '@/sdk/manifest'
 import { useToasterRequested } from '@/sdk/notify'
 import { getPage } from '@/sdk/registry'
-import { activateShell } from '@/sdk/services'
+import { activateShell, provideShellHost } from '@/sdk/services'
 import { seedManifestContributions } from '@/sdk/contributions'
 import { loadManifestPlugins } from '@/sdk/install'
 import { BootError, BootSkeleton, TokenGate } from './BootScreen'
@@ -82,6 +82,14 @@ function ShellReady({ manifest }: { manifest: ShellManifest }) {
       <ReactShell />
     </ShellContext.Provider>
   )
+}
+
+function ThemeHostBridge() {
+  const { setTheme } = useTheme()
+  useEffect(() => {
+    provideShellHost({ setThemeMode: (mode) => setTheme(mode) })
+  }, [setTheme])
+  return null
 }
 
 function ToasterHost() {
@@ -188,6 +196,7 @@ export function ShellApp({ initialManifest }: { initialManifest: ShellManifest |
 
   return (
     <ThemeProvider attribute="class" storageKey="aiui-theme-preference" defaultTheme={shellDefaultTheme()} enableSystem disableTransitionOnChange>
+      <ThemeHostBridge />
       {boot.status === 'ready' ? (
         <ShellReady manifest={boot.manifest} />
       ) : boot.status === 'auth' ? (

@@ -855,6 +855,50 @@ declare module '@aiui/sdk' {
    */
   export function openWebSocket(path: string, protocols?: string | string[]): Promise<WebSocket>
 
+  export type WebSocketStatus = 'connecting' | 'open' | 'closed'
+  export interface UseWebSocketOptions {
+    /** Set false to close and stay disconnected (default true). */
+    enabled?: boolean
+    /** Automatically reconnect with exponential backoff on unexpected close (default true). */
+    reconnect?: boolean
+    /** Initial reconnect delay in ms (default 1000). */
+    reconnectDelayMs?: number
+    /** Cap for exponential reconnect backoff in ms (default 30000). */
+    maxReconnectDelayMs?: number
+    /** Optional WebSocket subprotocols. */
+    protocols?: string | string[]
+    /** Called for every incoming MessageEvent. */
+    onMessage?: (event: MessageEvent) => void
+    /** Called with JSON-decoded payload for text frames (malformed JSON is ignored). */
+    onJson?: (data: unknown) => void
+    /** Called when the WebSocket transitions to open. */
+    onOpen?: (socket: WebSocket) => void
+    /** Called when the WebSocket closes. */
+    onClose?: (event: CloseEvent) => void
+  }
+  export interface UseWebSocketResult {
+    readonly status: WebSocketStatus
+    readonly connected: boolean
+    readonly send: (data: string | ArrayBufferLike | Blob | ArrayBufferView) => boolean
+    readonly sendJson: (payload: unknown) => boolean
+    readonly reconnect: () => void
+  }
+  /**
+   * Authenticated, auto-reconnecting same-origin WebSocket hook (feature `'ws-hook'`).
+   * Exchanges a fresh single-use ticket on every connect and reconnect.
+   */
+  export function useWebSocket(
+    path: string | null | undefined,
+    options?: UseWebSocketOptions,
+  ): UseWebSocketResult
+
+  // ── theme control (feature 'theme-control') ────────────────────────
+
+  /** Switch the active colour mode (`'light'` or `'dark'`), persisted by the shell. */
+  export function setThemeMode(mode: ThemeMode): void
+  /** Flip the active colour mode between `'dark'` and `'light'` and return the new mode. */
+  export function toggleThemeMode(): ThemeMode
+
   // ── block tree renderer (feature 'block-tree') ─────────────────────
 
   export interface BlockTreeAction {

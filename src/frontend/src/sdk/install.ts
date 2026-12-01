@@ -44,12 +44,14 @@ import {
   pageHref,
   pageLinkProps,
   registerCommand,
+  setThemeMode,
+  toggleThemeMode,
   useManifest,
   usePageId,
   useThemeMode,
 } from './services'
 import { useLiveData } from './liveData'
-import { getWsTicket, openWebSocket } from './realtime'
+import { getWsTicket, openWebSocket, useWebSocket } from './realtime'
 import { BlockTree } from './blockTree'
 import { registerNavGroup, registerSettingsSection, registerThemePreset } from './contributions'
 import { getLayouts, provideLayoutData, registerLayout, setLayout, useLayout, useLayoutData } from './layouts'
@@ -137,6 +139,9 @@ export const sdkApi = Object.freeze({
   getWsTicket,
   openWebSocket,
   BlockTree,
+  useWebSocket,
+  setThemeMode,
+  toggleThemeMode,
 } satisfies { [K in SdkExportName]: unknown })
 
 // Compile-time check that the published typings (./aiui-sdk.d.ts, the types a
