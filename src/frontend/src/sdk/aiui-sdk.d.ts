@@ -903,7 +903,8 @@ declare module '@aiui/sdk' {
     readonly namespace: string
     readonly action?: string
     readonly payload: Record<string, unknown>
-    readonly timestamp?: string
+    /** Server epoch seconds. */
+  readonly timestamp?: number
   }
   export interface UseRemoteControlOptions {
     /** Set false to pause listening (default true). */

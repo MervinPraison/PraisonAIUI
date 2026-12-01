@@ -913,6 +913,9 @@ class SessionsFeature(BaseFeatureProtocol):
             after_seq = int(ws.query_params.get("after_seq", "0"))
         except ValueError:
             after_seq = 0
+        # A cursor ahead of this process (server restarted) is stale: replay all.
+        if after_seq > _UI_CONTROL_SEQ:
+            after_seq = 0
         await ws.accept()
         q: _asyncio.Queue[Dict[str, Any]] = _asyncio.Queue(maxsize=128)
         _UI_CONTROL_SUBS.add(q)

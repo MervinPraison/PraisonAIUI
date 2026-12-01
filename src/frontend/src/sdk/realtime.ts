@@ -463,7 +463,8 @@ export interface RemoteControlFrame {
   readonly namespace: string
   readonly action?: string
   readonly payload: Record<string, unknown>
-  readonly timestamp?: string
+  /** Server epoch seconds. */
+  readonly timestamp?: number
 }
 
 export interface UseRemoteControlOptions {
@@ -496,7 +497,7 @@ export function useRemoteControl(
         namespace: ns,
         action: typeof obj.action === 'string' ? obj.action : undefined,
         payload,
-        timestamp: typeof obj.timestamp === 'string' ? obj.timestamp : undefined,
+        timestamp: typeof obj.timestamp === 'number' ? obj.timestamp : undefined,
       })
     },
     [namespace, handler],

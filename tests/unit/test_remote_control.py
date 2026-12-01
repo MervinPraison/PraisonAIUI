@@ -44,3 +44,14 @@ def test_ui_control_requires_auth_when_enforced(monkeypatch):
     with pytest.raises(Exception):
         with client.websocket_connect("/ws/ui/control"):
             pass
+
+
+def test_ui_control_stale_cursor_after_restart_replays():
+    """A cursor ahead of the server (process restarted) must not suppress frames."""
+    from praisonaiui.features import sessions_ext
+
+    app = create_app()
+    with TestClient(app) as client:
+        seq = client.post("/api/ui/control", json={"namespace": "code"}).json()["frame"]["seq"]
+        with client.websocket_connect(f"/ws/ui/control?after_seq={seq + 10_000}") as ws:
+            assert ws.receive_json()["seq"] <= sessions_ext._UI_CONTROL_SEQ

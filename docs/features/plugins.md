@@ -380,6 +380,8 @@ Shell services and components:
 | `useThemeMode()` | React hook returning `'light'` or `'dark'`, updated when the viewer or the OS switches |
 | `setThemeMode(mode)`, `toggleThemeMode()` | Switch or flip the active colour mode (`'light'` / `'dark'`), persisted by the shell (feature `theme-control`) |
 | `useWebSocket(path, options?)` | React hook for an authenticated, auto-reconnecting same-origin WebSocket with `status`, `connected`, `send`, `sendJson`, `reconnect`, and `onJson` / `onMessage` callbacks (feature `ws-hook`) |
+| `useWebSocket(path, { cursorParam, getSeq })` | Lossless resume: tracks the highest `seq` (or `getSeq(data)`) from incoming JSON frames and reconnects with `?<cursorParam>=<seq>` (feature `ws-cursor`) |
+| `useRemoteControl(namespace, handler, options?)` | Receive `ui.control` frames for `namespace` (or `'*'`) pushed by `POST /api/ui/control` `{namespace, action, payload}`, so a CLI/MCP agent can drive an open tab over the authenticated `/ws/ui/control` socket (feature `remote-control`) |
 | `dismiss(id?)` | Close a toast raised with `notify(message, { id })` (all toasts without an id) |
 | `Markdown` | The shell's Markdown renderer: `<Markdown variant="docs">{text}</Markdown>` |
 
@@ -653,8 +655,9 @@ the `settings()` hook), `nav-groups` (`registerNavGroup`, `nav_groups()`),
 `slots.dispose` (`registerSlot` returns a remover), `page-links`
 (`pageHref`, `pageLinkProps`), `live-data` (`useLiveData`),
 `ws-transport` (`getWsTicket`, `openWebSocket`), `ws-hook` (`useWebSocket`),
-`theme-control` (`setThemeMode`, `toggleThemeMode`) and `block-tree`
-(`BlockTree`). A shell older than the
+`theme-control` (`setThemeMode`, `toggleThemeMode`), `block-tree`
+(`BlockTree`), `ws-cursor` (`useWebSocket` `cursorParam`), `remote-control`
+(`useRemoteControl`) and `toast-position` (shell toasts default to top-right). A shell older than the
 services has no `SDK_FEATURES`.
 
 ### Authenticated WebSockets (`openWebSocket`, `getWsTicket`)
