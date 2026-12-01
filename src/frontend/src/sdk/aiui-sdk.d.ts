@@ -875,6 +875,10 @@ declare module '@aiui/sdk' {
     onOpen?: (socket: WebSocket) => void
     /** Called when the WebSocket closes. */
     onClose?: (event: CloseEvent) => void
+    /** Optional query parameter name (e.g. `'after_seq'`) updated from incoming frames for lossless reconnect (feature `'ws-cursor'`). */
+    cursorParam?: string
+    /** Optional cursor extractor for `cursorParam`; defaults to numeric `data.seq`. */
+    getSeq?: (data: unknown) => number | undefined
   }
   export interface UseWebSocketResult {
     readonly status: WebSocketStatus
@@ -890,6 +894,28 @@ declare module '@aiui/sdk' {
   export function useWebSocket(
     path: string | null | undefined,
     options?: UseWebSocketOptions,
+  ): UseWebSocketResult
+
+  // ── remote UI control (feature 'remote-control') ───────────────────
+
+  export interface RemoteControlFrame {
+    readonly seq?: number
+    readonly namespace: string
+    readonly action?: string
+    readonly payload: Record<string, unknown>
+    readonly timestamp?: string
+  }
+  export interface UseRemoteControlOptions {
+    /** Set false to pause listening (default true). */
+    enabled?: boolean
+    /** Override WebSocket endpoint (default `'/ws/ui/control'`). */
+    path?: string
+  }
+  /** Subscribe to shell-wide `ui.control` frames for a plugin namespace (feature `'remote-control'`). */
+  export function useRemoteControl(
+    namespace: string,
+    handler: (payload: Record<string, unknown>, frame: RemoteControlFrame) => void,
+    options?: UseRemoteControlOptions,
   ): UseWebSocketResult
 
   // ── theme control (feature 'theme-control') ────────────────────────

@@ -136,6 +136,14 @@ export interface UseWebSocketOptions {
   onOpen?: (socket: WebSocket) => void
   /** Called when the WebSocket closes. */
   onClose?: (event: CloseEvent) => void
+  /**
+   * Optional query parameter name (e.g. `'after_seq'`) updated automatically
+   * from incoming JSON frames so reconnects resume without missing events
+   * (feature `'ws-cursor'`).
+   */
+  cursorParam?: string
+  /** Optional cursor extractor for `cursorParam`; defaults to reading numeric `data.seq`. */
+  getSeq?: (data: unknown) => number | undefined
 }
 
 export interface UseWebSocketResult {
@@ -175,6 +183,25 @@ export interface WebSocketControllerConfig {
   onJson?: (data: unknown) => void
   onOpen?: (socket: WebSocket) => void
   onClose?: (event: CloseEvent) => void
+  cursorParam?: string
+  getSeq?: (data: unknown) => number | undefined
+}
+
+function withQueryParam(path: string, key: string, value: string): string {
+  const qIdx = path.indexOf('?')
+  const base = qIdx === -1 ? path : path.slice(0, qIdx)
+  const params = new URLSearchParams(qIdx === -1 ? '' : path.slice(qIdx + 1))
+  params.set(key, value)
+  return `${base}?${params.toString()}`
+}
+
+function extractSeq(data: unknown, custom?: (d: unknown) => number | undefined): number | undefined {
+  if (custom) return custom(data)
+  if (data && typeof data === 'object' && 'seq' in data) {
+    const n = (data as { seq?: unknown }).seq
+    if (typeof n === 'number' && Number.isFinite(n)) return n
+  }
+  return undefined
 }
 
 export interface WebSocketController {
@@ -197,6 +224,8 @@ export function createWebSocketController(
   let attempt = 0
   let closed = true
   let gen = 0
+  let lastSeq = 0
+  let lastPath = initial.path
 
   const clearTimer = () => {
     env.clearTimeout(timer)
@@ -233,9 +262,11 @@ export function createWebSocketController(
       return
     }
     cfg.onStatus('connecting')
+    const targetPath =
+      cfg.cursorParam && lastSeq > 0 ? withQueryParam(cfg.path, cfg.cursorParam, String(lastSeq)) : cfg.path
     let ws: WebSocket
     try {
-      ws = await env.open(cfg.path, cfg.protocols)
+      ws = await env.open(targetPath, cfg.protocols)
     } catch {
       if (closed || myGen !== gen) return
       cfg.onStatus('closed')
@@ -261,9 +292,14 @@ export function createWebSocketController(
       if (closed || myGen !== gen || socket !== ws) return
       const msgEv = ev as MessageEvent
       cfg.onMessage?.(msgEv)
-      if (cfg.onJson) {
+      if (cfg.onJson || cfg.cursorParam) {
         try {
-          cfg.onJson(JSON.parse(String(msgEv.data)))
+          const parsed = JSON.parse(String(msgEv.data))
+          if (cfg.cursorParam) {
+            const seq = extractSeq(parsed, cfg.getSeq)
+            if (seq !== undefined && seq > lastSeq) lastSeq = seq
+          }
+          cfg.onJson?.(parsed)
         } catch {
           // Ignore non-JSON frames.
         }
@@ -314,6 +350,10 @@ export function createWebSocketController(
 
   return {
     updateConfig: (next) => {
+      if (next.path !== lastPath) {
+        lastPath = next.path
+        lastSeq = 0
+      }
       cfg = { ...next }
     },
     connect,
@@ -356,6 +396,8 @@ export function useWebSocket(
       onJson: options.onJson,
       onOpen: options.onOpen,
       onClose: options.onClose,
+      cursorParam: options.cursorParam,
+      getSeq: options.getSeq,
     }),
   )
 
@@ -372,6 +414,8 @@ export function useWebSocket(
       onJson: options.onJson,
       onOpen: options.onOpen,
       onClose: options.onClose,
+      cursorParam: options.cursorParam,
+      getSeq: options.getSeq,
     })
   }, [
     ctrl,
@@ -385,6 +429,8 @@ export function useWebSocket(
     options.onJson,
     options.onOpen,
     options.onClose,
+    options.cursorParam,
+    options.getSeq,
   ])
 
   useEffect(() => {
@@ -410,4 +456,54 @@ export function useWebSocket(
     sendJson,
     reconnect,
   }
+}
+
+export interface RemoteControlFrame {
+  readonly seq?: number
+  readonly namespace: string
+  readonly action?: string
+  readonly payload: Record<string, unknown>
+  readonly timestamp?: string
+}
+
+export interface UseRemoteControlOptions {
+  /** Set false to pause listening (default true). */
+  enabled?: boolean
+  /** Override WebSocket endpoint (default `'/ws/ui/control'`). */
+  path?: string
+}
+
+/**
+ * Subscribe to shell-wide `ui.control` remote-control frames for a plugin
+ * namespace (feature `'remote-control'`), allowing CLI/MCP clients to drive the
+ * live open browser UI.
+ */
+export function useRemoteControl(
+  namespace: string,
+  handler: (payload: Record<string, unknown>, frame: RemoteControlFrame) => void,
+  options: UseRemoteControlOptions = {},
+): UseWebSocketResult {
+  const onJson = useCallback(
+    (raw: unknown) => {
+      if (!raw || typeof raw !== 'object') return
+      const obj = raw as Record<string, unknown>
+      const ns = typeof obj.namespace === 'string' ? obj.namespace : ''
+      if (!ns || (ns !== namespace && ns !== '*')) return
+      const payload =
+        obj.payload && typeof obj.payload === 'object' ? (obj.payload as Record<string, unknown>) : {}
+      handler(payload, {
+        seq: typeof obj.seq === 'number' ? obj.seq : undefined,
+        namespace: ns,
+        action: typeof obj.action === 'string' ? obj.action : undefined,
+        payload,
+        timestamp: typeof obj.timestamp === 'string' ? obj.timestamp : undefined,
+      })
+    },
+    [namespace, handler],
+  )
+  return useWebSocket(options.path ?? '/ws/ui/control', {
+    enabled: options.enabled ?? true,
+    cursorParam: 'after_seq',
+    onJson,
+  })
 }

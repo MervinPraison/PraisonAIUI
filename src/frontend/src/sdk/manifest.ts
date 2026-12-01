@@ -87,6 +87,8 @@ export const SDK_EXPORTS = [
   'useWebSocket',
   'setThemeMode',
   'toggleThemeMode',
+  // Shell-wide remote UI control hook (feature remote-control).
+  'useRemoteControl',
 ] as const
 export type SdkExportName = (typeof SDK_EXPORTS)[number]
 
@@ -155,6 +157,12 @@ export const SDK_FEATURES = [
   'ws-hook',
   // setThemeMode() / toggleThemeMode(): switch active light/dark colour mode
   'theme-control',
+  // useWebSocket({ cursorParam, getSeq }): lossless cursor resume on reconnect
+  'ws-cursor',
+  // useRemoteControl(): shell-wide CLI/MCP -> live browser UI control channel
+  'remote-control',
+  // ShellToaster defaults to top-right so toasts never occlude bottom composers
+  'toast-position',
 ] as const
 export type SdkFeature = (typeof SDK_FEATURES)[number]
 

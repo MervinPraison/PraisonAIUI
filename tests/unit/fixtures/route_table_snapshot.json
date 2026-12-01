@@ -293,6 +293,7 @@
  ["Route", "/api/training/status", ["GET", "HEAD"]],
  ["Route", "/api/tts/synthesize", ["POST"]],
  ["Route", "/api/tts/voices", ["GET", "HEAD"]],
+ ["Route", "/api/ui/control", ["POST"]],
  ["Route", "/api/usage", ["GET", "HEAD"]],
  ["Route", "/api/usage/agents", ["GET", "HEAD"]],
  ["Route", "/api/usage/costs", ["GET", "HEAD"]],
@@ -361,5 +362,6 @@
  ["Route", "/{path:path}", ["GET", "HEAD"]],
  ["WebSocketRoute", "/api/chat/ws", []],
  ["WebSocketRoute", "/api/logs/stream", []],
- ["WebSocketRoute", "/ws/realtime/{session_id}", []]
+ ["WebSocketRoute", "/ws/realtime/{session_id}", []],
+ ["WebSocketRoute", "/ws/ui/control", []]
 ]

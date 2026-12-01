@@ -18,7 +18,8 @@ from typing import Any, Dict, List, Optional
 
 from starlette.requests import Request
 from starlette.responses import JSONResponse
-from starlette.routing import Route
+from starlette.routing import BaseRoute, Route, WebSocketRoute
+from starlette.websockets import WebSocket, WebSocketDisconnect
 
 from ._base import BaseFeatureProtocol
 
@@ -151,6 +152,33 @@ def _get_metadata(session_id: str) -> Dict[str, Any]:
     return _session_metadata[session_id]
 
 
+# Shell-wide ui.control event ring & subscribers (CLI/MCP -> live browser).
+_UI_CONTROL_SEQ = 0
+_UI_CONTROL_HISTORY: List[Dict[str, Any]] = []
+_UI_CONTROL_SUBS: set = set()
+
+
+def _publish_ui_control(namespace: str, action: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    global _UI_CONTROL_SEQ
+    _UI_CONTROL_SEQ += 1
+    frame = {
+        "seq": _UI_CONTROL_SEQ,
+        "namespace": namespace,
+        "action": action,
+        "payload": payload,
+        "timestamp": time.time(),
+    }
+    _UI_CONTROL_HISTORY.append(frame)
+    if len(_UI_CONTROL_HISTORY) > 200:
+        del _UI_CONTROL_HISTORY[:-200]
+    for q in list(_UI_CONTROL_SUBS):
+        try:
+            q.put_nowait(frame)
+        except Exception:
+            pass
+    return frame
+
+
 class SessionsFeature(BaseFeatureProtocol):
     """Extended session management wired to praisonaiagents.session."""
 
@@ -165,7 +193,7 @@ class SessionsFeature(BaseFeatureProtocol):
     def description(self) -> str:
         return self.feature_description
 
-    def routes(self) -> List[Route]:
+    def routes(self) -> List[BaseRoute]:
         return [
             Route("/api/sessions", self._list_sessions, methods=["GET"]),
             Route("/api/sessions/search", self._search_sessions, methods=["GET"]),
@@ -186,6 +214,8 @@ class SessionsFeature(BaseFeatureProtocol):
             Route("/api/sessions/{session_id}/queue/{item_id}", self._delete_queue_item, methods=["DELETE"]),
             Route("/api/sessions/{session_id}/queue/{item_id}/promote", self._promote_queue_item, methods=["POST"]),
             Route("/api/sessions/{session_id}/steer", self._steer_session, methods=["POST"]),
+            Route("/api/ui/control", self._post_ui_control, methods=["POST"]),
+            WebSocketRoute("/ws/ui/control", self._ws_ui_control),
         ]
 
     def cli_commands(self) -> List[Dict[str, Any]]:
@@ -860,6 +890,48 @@ class SessionsFeature(BaseFeatureProtocol):
             return JSONResponse({"error": "instruction or content is required"}, status_code=400)
         entry = get_turn_queue().steer(sid, content, sender=str(body.get("sender") or "user"))
         return JSONResponse({"steered": True, "entry": entry})
+
+    async def _post_ui_control(self, request: Request) -> JSONResponse:
+        try:
+            body = await request.json()
+        except Exception:
+            return JSONResponse({"error": "Invalid JSON body"}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "JSON object expected"}, status_code=400)
+        namespace = str(body.get("namespace") or "").strip()
+        if not namespace or len(namespace) > 64:
+            return JSONResponse({"error": "namespace is required (1-64 chars)"}, status_code=400)
+        action = str(body.get("action") or "update").strip()[:64]
+        payload = body.get("payload") if isinstance(body.get("payload"), dict) else {}
+        frame = _publish_ui_control(namespace, action, payload)
+        return JSONResponse({"dispatched": True, "frame": frame})
+
+    async def _ws_ui_control(self, ws: WebSocket) -> None:
+        import asyncio as _asyncio
+
+        try:
+            after_seq = int(ws.query_params.get("after_seq", "0"))
+        except ValueError:
+            after_seq = 0
+        await ws.accept()
+        q: _asyncio.Queue[Dict[str, Any]] = _asyncio.Queue(maxsize=128)
+        _UI_CONTROL_SUBS.add(q)
+        try:
+            last_sent = after_seq
+            for ev in list(_UI_CONTROL_HISTORY):
+                if ev["seq"] > last_sent:
+                    await ws.send_json(ev)
+                    last_sent = ev["seq"]
+            while True:
+                ev = await q.get()
+                if ev["seq"] <= last_sent:
+                    continue
+                last_sent = ev["seq"]
+                await ws.send_json(ev)
+        except (WebSocketDisconnect, _asyncio.CancelledError):
+            pass
+        finally:
+            _UI_CONTROL_SUBS.discard(q)
 
 
 # Backward-compat alias

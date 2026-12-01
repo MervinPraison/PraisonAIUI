@@ -20,7 +20,7 @@ export default function ShellToaster() {
   return (
     <Toaster
       theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      position="bottom-right"
+      position="top-right"
       closeButton
       visibleToasts={4}
       style={toasterStyle}

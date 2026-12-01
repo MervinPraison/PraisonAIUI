@@ -268,3 +268,74 @@ test('createWebSocketController closes socket resolved after unmount/close', asy
   await Promise.resolve()
   assert.equal(closed, true)
 })
+
+
+test('createWebSocketController resumes with cursorParam after reconnect and resets on path change', async () => {
+  const openedPaths: string[] = []
+  const timers: Array<{ delay: number; fn: () => void }> = []
+  type Listener = (ev: unknown) => void
+  const sockets: Array<{ readyState: number; emit: (t: string, e?: unknown) => void; close: () => void }> = []
+
+  const ctrl = createWebSocketController(
+    {
+      path: '/ws/runs/r1?after_seq=0',
+      enabled: true,
+      reconnect: true,
+      reconnectDelayMs: 250,
+      maxReconnectDelayMs: 1000,
+      cursorParam: 'after_seq',
+      onStatus: () => {},
+    },
+    {
+      open: async (path) => {
+        openedPaths.push(path)
+        const listeners: Record<string, Listener[]> = {}
+        const sock = {
+          readyState: 1,
+          addEventListener: (t: string, fn: Listener) => {
+            ;(listeners[t] ??= []).push(fn)
+          },
+          close: () => {
+            sock.readyState = 3
+          },
+          emit: (t: string, e?: unknown) => {
+            for (const fn of listeners[t] ?? []) fn(e)
+          },
+        }
+        sockets.push(sock)
+        return sock as unknown as WebSocket
+      },
+      setTimeout: (fn, ms) => {
+        timers.push({ delay: ms, fn })
+        return timers.length as unknown as ReturnType<typeof setTimeout>
+      },
+      clearTimeout: () => {},
+    },
+  )
+
+  ctrl.connect()
+  await Promise.resolve()
+  assert.equal(openedPaths[0], '/ws/runs/r1?after_seq=0')
+
+  sockets[0].emit('message', { data: JSON.stringify({ seq: 42, type: 'step' }) })
+  sockets[0].readyState = 3
+  sockets[0].emit('close', {})
+  timers[0].fn()
+  await Promise.resolve()
+  assert.equal(openedPaths[1], '/ws/runs/r1?after_seq=42')
+
+  // Switching path resets cursor back to the new path's initial query
+  ctrl.updateConfig({
+    path: '/ws/runs/r2?after_seq=0',
+    enabled: true,
+    reconnect: true,
+    reconnectDelayMs: 250,
+    maxReconnectDelayMs: 1000,
+    cursorParam: 'after_seq',
+    onStatus: () => {},
+  })
+  ctrl.connect()
+  await Promise.resolve()
+  assert.equal(openedPaths[2], '/ws/runs/r2?after_seq=0')
+  ctrl.close()
+})

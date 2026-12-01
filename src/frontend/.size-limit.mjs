@@ -192,7 +192,8 @@ const defaultLayoutFirstScreen = [
     // 277,850 B (+300 B, 2026-11-30): BlockTree stable lazy wrapper + interactive Retry boundary (+Linux CI zlib headroom).
     // 278,800 B (+950 B, 2026-12-01): @aiui/sdk useWebSocket hook + setThemeMode/toggleThemeMode (Linux CI zlib: 278.67 kB).
     // 279,100 B (+300 B, 2026-12-01): VoiceConfig live voice metadata fields in chat-engine/voice.ts + Thread.tsx (+Linux CI zlib headroom).
-    limit: '279100 B',
+    // 279,500 B (+400 B, 2026-12-01): @aiui/sdk useWebSocket cursor resume (ws-cursor) + useRemoteControl (remote-control) (+Linux CI zlib headroom).
+    limit: '279500 B',
     gzip: true,
   },
 ]
@@ -262,7 +263,8 @@ export default [
   // 152.9 kB (+300 B, 2026-11-30): BlockTree stable lazy wrapper + interactive Retry boundary (+Linux CI zlib headroom).
   // 153.8 kB (+900 B, 2026-12-01): @aiui/sdk useWebSocket hook + setThemeMode/toggleThemeMode (Linux CI zlib: 153.66 kB).
   // 154.0 kB (+200 B, 2026-12-01): lazy LiveVoice chunk Tailwind utilities + Linux CI zlib headroom.
-  { name: 'shell boot (JS + CSS before first paint)', path: abs(bootAll), limit: '154.0 kB', gzip: true },
+  // 154.4 kB (+400 B, 2026-12-01): @aiui/sdk useWebSocket cursor resume (ws-cursor) + useRemoteControl (remote-control) (+Linux CI zlib headroom).
+  { name: 'shell boot (JS + CSS before first paint)', path: abs(bootAll), limit: '154.4 kB', gzip: true },
   // +0.5 kB / +1 kB: the app pages (src/app-pages, lazy) share icon modules
   // with the chat's lazy children, so Rollup splits two of them (x, pause)
   // into chunks of their own: 140.15 kB and 250.4 kB measured. The chat's
@@ -413,7 +415,8 @@ export default [
   // 265,850 B (+300 B, 2026-11-30): BlockTree stable lazy wrapper + interactive Retry boundary (+Linux CI zlib headroom).
   // 266,850 B (+1,000 B, 2026-12-01): @aiui/sdk useWebSocket hook + setThemeMode/toggleThemeMode (Linux CI zlib: 266.72 kB).
   // 267,150 B (+300 B, 2026-12-01): VoiceConfig live voice metadata fields in chat-engine/voice.ts (+Linux CI zlib headroom).
-  { name: '/chat first screen JS (boot + chat route)', path: abs([...bootJs, ...chatRouteJs]), limit: '267150 B', gzip: true },
+  // 267,550 B (+400 B, 2026-12-01): @aiui/sdk useWebSocket cursor resume (ws-cursor) + useRemoteControl (remote-control) (+Linux CI zlib headroom).
+  { name: '/chat first screen JS (boot + chat route)', path: abs([...bootJs, ...chatRouteJs]), limit: '267550 B', gzip: true },
   // 23.4 kB after dropping the sources no build includes from the Tailwind scan.
   // 26.05 kB (+50 B, 2026-11-27): :not([data-aiui-component-preview] *) isolation on article.prose (Linux CI zlib).
   // 26.1 kB (+50 B, 2026-12-01): Linux CI zlib measured 26,054 B (+4 B variance from Tailwind scan).
