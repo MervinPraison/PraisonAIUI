@@ -15,12 +15,31 @@ import { cn } from '@/lib/utils'
 import { PREFILL_EVENT } from './feeds'
 import type { VoiceConfig } from './voice'
 import { clock, micErrorMessage, pickRecordingType, TRANSCRIBE_URL, withTranscript } from './voiceRecorder'
+import LiveVoice from './LiveVoice'
 
 type Phase = 'idle' | 'starting' | 'recording' | 'sending'
 
 const ERROR_TOAST = { type: 'error', duration: 8000 } as const
 
-export default function VoiceInput({ maxSeconds, maxBytes }: Pick<VoiceConfig, 'maxSeconds' | 'maxBytes'>): JSX.Element {
+export type VoiceInputProps = Pick<
+  VoiceConfig,
+  'maxSeconds' | 'maxBytes' | 'liveEnabled' | 'provider' | 'transport' | 'model' | 'voice' | 'inputSampleRate' | 'outputSampleRate'
+> & {
+  enabled?: boolean
+}
+
+export default function VoiceInput({
+  enabled = true,
+  maxSeconds,
+  maxBytes,
+  liveEnabled,
+  provider,
+  transport,
+  model,
+  voice,
+  inputSampleRate,
+  outputSampleRate,
+}: VoiceInputProps): JSX.Element {
   const [phase, setPhase] = useState<Phase>('idle')
   const [elapsed, setElapsed] = useState(0)
   const button = useRef<HTMLButtonElement>(null)
@@ -155,27 +174,39 @@ export default function VoiceInput({ maxSeconds, maxBytes }: Pick<VoiceConfig, '
   const label = recording ? 'Stop recording and transcribe' : phase === 'sending' ? 'Transcribing your recording' : 'Record a voice message'
 
   return (
-    <span className="flex shrink-0 items-center" data-voice-input={phase}>
-      {/* Recording, the stop button carries the running time (one pill, so the composer row keeps Send at 390 px). */}
-      <Button
-        ref={button}
-        type="button"
-        variant={recording ? 'destructive' : 'ghost'}
-        size={recording ? 'sm' : 'icon-sm'}
-        className={cn('shrink-0 rounded-lg', recording ? 'tabular-nums' : 'text-muted-foreground hover:text-foreground')}
-        aria-label={label}
-        aria-pressed={recording}
-        aria-disabled={busy || undefined}
-        title={recording ? 'Stop (Esc discards)' : 'Voice input'}
-        onClick={() => {
-          if (busy) return
-          if (recording) stop(false)
-          else void start()
-        }}
-      >
-        {busy ? <Spinner size="sm" /> : recording ? <Square className="fill-current motion-safe:animate-pulse" /> : <Mic />}
-        {recording && <span aria-hidden="true">{clock(elapsed)}</span>}
-      </Button>
+    <span className="flex shrink-0 items-center gap-0.5" data-voice-input={phase}>
+      {enabled && (
+        /* Recording, the stop button carries the running time (one pill, so the composer row keeps Send at 390 px). */
+        <Button
+          ref={button}
+          type="button"
+          variant={recording ? 'destructive' : 'ghost'}
+          size={recording ? 'sm' : 'icon-sm'}
+          className={cn('shrink-0 rounded-lg', recording ? 'tabular-nums' : 'text-muted-foreground hover:text-foreground')}
+          aria-label={label}
+          aria-pressed={recording}
+          aria-disabled={busy || undefined}
+          title={recording ? 'Stop (Esc discards)' : 'Voice input'}
+          onClick={() => {
+            if (busy) return
+            if (recording) stop(false)
+            else void start()
+          }}
+        >
+          {busy ? <Spinner size="sm" /> : recording ? <Square className="fill-current motion-safe:animate-pulse" /> : <Mic />}
+          {recording && <span aria-hidden="true">{clock(elapsed)}</span>}
+        </Button>
+      )}
+      {liveEnabled && !recording && (
+        <LiveVoice
+          provider={provider}
+          transport={transport}
+          model={model}
+          voice={voice}
+          inputSampleRate={inputSampleRate}
+          outputSampleRate={outputSampleRate}
+        />
+      )}
       <span className="sr-only" role="status" aria-live="polite">
         {recording ? 'Recording. Press the button again to stop, or Escape to discard.' : phase === 'sending' ? 'Transcribing.' : ''}
       </span>

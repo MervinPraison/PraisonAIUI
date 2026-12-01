@@ -620,7 +620,18 @@ const ComposerVoice: FC = () => {
   if (!voice) return null
   return (
     <LazyBoundary fallback={null} failed={<></>}>
-      <VoiceInputLazy maxSeconds={voice.maxSeconds} maxBytes={voice.maxBytes} />
+      <VoiceInputLazy
+        enabled={voice.enabled}
+        maxSeconds={voice.maxSeconds}
+        maxBytes={voice.maxBytes}
+        liveEnabled={voice.liveEnabled}
+        provider={voice.provider}
+        transport={voice.transport}
+        model={voice.model}
+        voice={voice.voice}
+        inputSampleRate={voice.inputSampleRate}
+        outputSampleRate={voice.outputSampleRate}
+      />
     </LazyBoundary>
   )
 }

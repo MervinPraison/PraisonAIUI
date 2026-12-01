@@ -230,10 +230,10 @@ for `innerHTML`, `dangerouslySetInnerHTML`, new rehype lists.
 
 | Budget | Limit |
 |---|---|
-| Shell boot (JS + CSS before first paint) | 153.8 kB |
-| Chat route (added by `/chat`) | 144,500 B |
-| `/chat` first-screen JS (boot + chat route) | 266,850 B |
-| `index.css` | 26.1 kB |
+| Shell boot (JS + CSS before first paint) | 154.0 kB |
+| Chat route (added by `/chat`) | 144,750 B |
+| `/chat` first-screen JS (boot + chat route) | 267,150 B |
+| `index.css` | 26.25 kB |
 | Streamdown renderer chunk (collapsible chat code blocks included; the HTML parser is a chunk of its own) | 100 kB |
 | shikiPlugin chunk | 55 kB |
 | Legacy App path (entry + legacy-app-entry closure) | 250 kB |
@@ -244,10 +244,10 @@ for `innerHTML`, `dangerouslySetInnerHTML`, new rehype lists.
 | Layout kit `layout-kit` (ADR cap 10 kB) | 8.3 kB |
 | Layout features `lf-run-inspector` / `lf-command-bar` / `lf-step-tracker` / `lf-mission-board` (ADR caps 14 / 6 / 6 / 22 kB) | 9.2 / 1.6 / 5.6 / 11.8 kB |
 | Layout feature `lf-artifacts` (track A) | 30 kB |
-| `/chat` first-screen JS with the default layout (boot + `layout-chat-canvas` + kit + chat route) | 278,800 B |
+| `/chat` first-screen JS with the default layout (boot + `layout-chat-canvas` + kit + chat route) | 279,100 B |
 | Pro fonts: Geist + Geist Mono latin woff2 (as served; fetched only by Pro pages) | 58 kB |
 | Paper fonts: Newsreader + Source Sans 3 + JetBrains Mono latin woff2 (as served; fetched only while the Paper look is on) | 140 kB |
-| Wheel: all of `dist/assets` (uncompressed) | 12,055,000 B |
+| Wheel: all of `dist/assets` (uncompressed) | 12,075,000 B |
 
 Streamdown, Shiki, Mermaid, KaTeX, `@assistant-ui`, recharts and ProseMirror never enter the static
 closure of the entry, the shell or the legacy App (`npm run check:closure`).

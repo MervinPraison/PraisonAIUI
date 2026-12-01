@@ -16,15 +16,42 @@ export interface VoiceConfig {
   maxSeconds: number
   /** The server refuses a larger clip. */
   maxBytes: number
+  /** Full-duplex live voice conversation is enabled by the app's realtime manager. */
+  liveEnabled?: boolean
+  provider?: string
+  transport?: 'webrtc' | 'websocket'
+  model?: string
+  voice?: string
+  inputSampleRate?: number
+  outputSampleRate?: number
 }
 
 const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : fallback)
+const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
 
 /** The server's answer as a VoiceConfig (anything unexpected is "off"). */
 export function parseVoiceConfig(data: unknown): VoiceConfig | null {
-  if (!data || typeof data !== 'object' || (data as { enabled?: unknown }).enabled !== true) return null
-  const d = data as { max_seconds?: unknown; max_bytes?: unknown }
-  return { enabled: true, maxSeconds: num(d.max_seconds, 120), maxBytes: num(d.max_bytes, 8 * 1024 * 1024) }
+  if (!data || typeof data !== 'object') return null
+  const d = data as Record<string, unknown>
+  const enabled = d.enabled === true
+  const liveEnabled = d.live_enabled === true
+  if (!enabled && !liveEnabled) return null
+  const base: VoiceConfig = {
+    enabled,
+    maxSeconds: num(d.max_seconds, 120),
+    maxBytes: num(d.max_bytes, 8 * 1024 * 1024),
+  }
+  if (!liveEnabled) return base
+  return {
+    ...base,
+    liveEnabled: true,
+    provider: str(d.provider),
+    transport: d.transport === 'webrtc' ? 'webrtc' : 'websocket',
+    model: str(d.model),
+    voice: str(d.voice),
+    inputSampleRate: typeof d.input_sample_rate === 'number' ? d.input_sample_rate : undefined,
+    outputSampleRate: typeof d.output_sample_rate === 'number' ? d.output_sample_rate : undefined,
+  }
 }
 
 let probe: Promise<VoiceConfig | null> | null = null
