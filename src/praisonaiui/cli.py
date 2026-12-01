@@ -2503,39 +2503,51 @@ def run(
 # ---------------------------------------------------------------------------
 sessions_app = typer.Typer(
     name="sessions",
-    help="Manage chat sessions (list, create, get, delete, messages)",
+    help="Manage chat sessions (list, create, get, delete, messages, send, watch)",
     add_completion=False,
 )
 app.add_typer(sessions_app, name="sessions")
 
 
+def _session_http(
+    server: str,
+    path: str,
+    *,
+    method: str = "GET",
+    payload: Optional[dict] = None,
+    token: Optional[str] = None,
+) -> dict:
+    from praisonaiui.mcp_server import http_json
+
+    return http_json(server, path, method=method, payload=payload, token=token)
+
+
 @sessions_app.command("list")
 def sessions_list(
-    server: str = typer.Option(
-        "http://127.0.0.1:8000",
-        "--server",
-        "-s",
-        help="Server URL",
-    ),
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
 ) -> None:
     """List all sessions."""
     import json as _json
-    from urllib.request import urlopen
 
     try:
-        with urlopen(f"{server}/sessions") as resp:
-            data = _json.loads(resp.read())
-            sessions = data.get("sessions", [])
-            if not sessions:
-                console.print("[dim]No sessions found.[/dim]")
-                return
-            console.print(f"[bold]Sessions ({len(sessions)}):[/bold]")
-            for s in sessions:
-                console.print(
-                    f"  • {s['id']}  "
-                    f"[dim]{s.get('message_count', 0)} messages  "
-                    f"{s.get('created_at', '?')}[/dim]"
-                )
+        data = _session_http(server, "/sessions", token=token)
+        if as_json:
+            typer.echo(_json.dumps(data, indent=2))
+            return
+        sessions = data.get("sessions", [])
+        if not sessions:
+            console.print("[dim]No sessions found.[/dim]")
+            return
+        console.print(f"[bold]Sessions ({len(sessions)}):[/bold]")
+        for s in sessions:
+            title = f"  {s.get('title')}" if s.get("title") else ""
+            console.print(
+                f"  • {s['id']}{title}  "
+                f"[dim]{s.get('message_count', 0)} messages  "
+                f"{s.get('created_at', '?')}[/dim]"
+            )
     except Exception as e:
         console.print(f"[red]Error:[/red] {e}")
         raise typer.Exit(code=1)
@@ -2543,23 +2555,19 @@ def sessions_list(
 
 @sessions_app.command("create")
 def sessions_create(
-    server: str = typer.Option(
-        "http://127.0.0.1:8000",
-        "--server",
-        "-s",
-        help="Server URL",
-    ),
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
 ) -> None:
     """Create a new session."""
     import json as _json
-    from urllib.request import Request, urlopen
 
     try:
-        req = Request(f"{server}/sessions", method="POST", data=b"")
-        req.add_header("Content-Type", "application/json")
-        with urlopen(req) as resp:
-            data = _json.loads(resp.read())
-            console.print(f"[green]✓[/green] Session created: {data.get('session_id')}")
+        data = _session_http(server, "/sessions", method="POST", payload={}, token=token)
+        if as_json:
+            typer.echo(_json.dumps(data, indent=2))
+            return
+        console.print(f"[green]✓[/green] Session created: {data.get('session_id')}")
     except Exception as e:
         console.print(f"[red]Error:[/red] {e}")
         raise typer.Exit(code=1)
@@ -2568,21 +2576,19 @@ def sessions_create(
 @sessions_app.command("get")
 def sessions_get(
     session_id: str = typer.Argument(..., help="Session ID"),
-    server: str = typer.Option(
-        "http://127.0.0.1:8000",
-        "--server",
-        "-s",
-        help="Server URL",
-    ),
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
 ) -> None:
     """Get session details."""
     import json as _json
-    from urllib.request import urlopen
 
     try:
-        with urlopen(f"{server}/sessions/{session_id}") as resp:
-            data = _json.loads(resp.read())
-            console.print_json(_json.dumps(data, indent=2))
+        data = _session_http(server, f"/sessions/{session_id}", token=token)
+        if as_json:
+            typer.echo(_json.dumps(data, indent=2))
+            return
+        console.print_json(_json.dumps(data, indent=2))
     except Exception as e:
         console.print(f"[red]Error:[/red] {e}")
         raise typer.Exit(code=1)
@@ -2591,22 +2597,19 @@ def sessions_get(
 @sessions_app.command("delete")
 def sessions_delete(
     session_id: str = typer.Argument(..., help="Session ID"),
-    server: str = typer.Option(
-        "http://127.0.0.1:8000",
-        "--server",
-        "-s",
-        help="Server URL",
-    ),
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
 ) -> None:
     """Delete a session."""
     import json as _json
-    from urllib.request import Request, urlopen
 
     try:
-        req = Request(f"{server}/sessions/{session_id}", method="DELETE")
-        with urlopen(req) as resp:
-            data = _json.loads(resp.read())
-            console.print(f"[green]✓[/green] Session {session_id}: {data.get('status')}")
+        data = _session_http(server, f"/sessions/{session_id}", method="DELETE", token=token)
+        if as_json:
+            typer.echo(_json.dumps(data, indent=2))
+            return
+        console.print(f"[green]✓[/green] Session {session_id}: {data.get('status')}")
     except Exception as e:
         console.print(f"[red]Error:[/red] {e}")
         raise typer.Exit(code=1)
@@ -2615,33 +2618,149 @@ def sessions_delete(
 @sessions_app.command("messages")
 def sessions_messages(
     session_id: str = typer.Argument(..., help="Session ID"),
-    server: str = typer.Option(
-        "http://127.0.0.1:8000",
-        "--server",
-        "-s",
-        help="Server URL",
-    ),
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+    limit: Optional[int] = typer.Option(None, "--limit", "-n", help="Show last N messages"),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
 ) -> None:
     """Get message history for a session."""
     import json as _json
-    from urllib.request import urlopen
 
     try:
-        with urlopen(f"{server}/sessions/{session_id}/runs") as resp:
-            data = _json.loads(resp.read())
-            runs = data.get("runs", [])
-            if not runs:
-                console.print("[dim]No messages in this session.[/dim]")
-                return
-            for msg in runs:
-                role = msg.get("role", "?")
-                content = msg.get("content", "")
-                ts = msg.get("timestamp", "")
-                color = "cyan" if role == "user" else "green"
-                console.print(f"  [{color}]{role}[/{color}] {content}  [dim]{ts}[/dim]")
+        qs = f"?limit={limit}" if limit and limit > 0 else ""
+        try:
+            data = _session_http(server, f"/api/sessions/{session_id}/messages{qs}", token=token)
+            msgs = data.get("messages", [])
+        except Exception:
+            data = _session_http(server, f"/sessions/{session_id}/runs", token=token)
+            msgs = data.get("runs", [])
+        if as_json:
+            typer.echo(_json.dumps(data, indent=2))
+            return
+        if not msgs:
+            console.print("[dim]No messages in this session.[/dim]")
+            return
+        for msg in msgs:
+            role = msg.get("role", "?")
+            sender = (msg.get("metadata") or {}).get("sender")
+            label = f"{role} ({sender})" if sender else role
+            content = msg.get("content", "")
+            ts = msg.get("timestamp", "")
+            color = "cyan" if role == "user" else "green"
+            console.print(f"  [{color}]{label}[/{color}] {content}  [dim]{ts}[/dim]")
     except Exception as e:
         console.print(f"[red]Error:[/red] {e}")
         raise typer.Exit(code=1)
+
+
+@sessions_app.command("send")
+def sessions_send(
+    session_id: str = typer.Argument(..., help="Target session ID"),
+    message: str = typer.Argument(..., help="Message text to send to the session"),
+    run: bool = typer.Option(True, "--run/--no-run", help="Run the active agent and return its reply (default: --run)"),
+    role: str = typer.Option("user", "--role", help="Message role: user, assistant, or system"),
+    sender: Optional[str] = typer.Option(None, "--sender", help="External agent identifier (e.g. claude-code, codex)"),
+    agent: Optional[str] = typer.Option(None, "--agent", help="Optional target agent name"),
+    create: bool = typer.Option(False, "--create", help="Create the session if it does not exist yet"),
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON"),
+) -> None:
+    """Send a message directly into an existing session (and optionally get the agent reply)."""
+    import json as _json
+
+    payload: dict = {
+        "content": message,
+        "role": role,
+        "run": run,
+        "create_if_missing": create,
+    }
+    if sender:
+        payload["sender"] = sender
+    if agent:
+        payload["agent"] = agent
+    try:
+        data = _session_http(server, f"/api/sessions/{session_id}/messages", method="POST", payload=payload, token=token)
+        if as_json:
+            typer.echo(_json.dumps(data, indent=2))
+            return
+        if data.get("reply"):
+            console.print(data["reply"])
+        else:
+            console.print(f"[green]✓[/green] Posted to session {session_id} ({data.get('status')})")
+    except Exception as e:
+        console.print(f"[red]Error:[/red] {e}")
+        raise typer.Exit(code=1)
+
+
+@sessions_app.command("watch")
+def sessions_watch(
+    session_id: str = typer.Argument(..., help="Session ID to watch"),
+    interval: float = typer.Option(1.0, "--interval", help="Polling interval in seconds"),
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+    as_json: bool = typer.Option(False, "--json", help="Emit each new message as JSON line"),
+) -> None:
+    """Stream newly added messages from a live session until interrupted (Ctrl+C)."""
+    import json as _json
+    import time as _time
+
+    cursor = 0
+    try:
+        while True:
+            data = _session_http(server, f"/api/sessions/{session_id}/messages?after={cursor}", token=token)
+            msgs = data.get("messages", [])
+            for msg in msgs:
+                cursor += 1
+                if as_json:
+                    typer.echo(_json.dumps(msg))
+                else:
+                    role = msg.get("role", "?")
+                    color = "cyan" if role == "user" else "green"
+                    console.print(f"[{color}]{role}[/{color}]: {msg.get('content', '')}")
+            _time.sleep(max(0.2, interval))
+    except KeyboardInterrupt:
+        return
+    except Exception as e:
+        console.print(f"[red]Error:[/red] {e}")
+        raise typer.Exit(code=1)
+
+
+# ---------------------------------------------------------------------------
+# Subcommands: mcp (built-in core MCP server for external agents)
+# ---------------------------------------------------------------------------
+mcp_app = typer.Typer(
+    name="mcp",
+    help="Built-in MCP server so external agents can inspect and message PraisonAIUI sessions",
+    add_completion=False,
+)
+app.add_typer(mcp_app, name="mcp")
+
+
+@mcp_app.command("serve")
+def mcp_serve(
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Target PraisonAIUI server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Bearer auth token (or AIUI_TOKEN env)"),
+) -> None:
+    """Start the core PraisonAIUI MCP stdio server."""
+    from praisonaiui.mcp_server import serve_stdio
+
+    serve_stdio(server=server, token=token)
+
+
+@mcp_app.command("config")
+def mcp_config(
+    server: str = typer.Option("http://127.0.0.1:8000", "--server", "-s", help="Target PraisonAIUI server URL"),
+    token: Optional[str] = typer.Option(None, "--token", "-t", help="Optional Bearer token"),
+) -> None:
+    """Print ready-to-paste MCP client configuration JSON (Claude, Cursor, Antigravity, Codex)."""
+    import json as _json
+
+    args = ["mcp", "serve", "--server", server]
+    cfg: dict = {"mcpServers": {"praisonaiui": {"command": "aiui", "args": args}}}
+    if token:
+        cfg["mcpServers"]["praisonaiui"]["env"] = {"AIUI_TOKEN": token}
+    typer.echo(_json.dumps(cfg, indent=2))
 
 
 # ---------------------------------------------------------------------------

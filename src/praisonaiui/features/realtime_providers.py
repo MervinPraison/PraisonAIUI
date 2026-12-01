@@ -57,7 +57,7 @@ def _wav_to_pcm16(wav_bytes: bytes) -> tuple[bytes, int]:
 
 async def _default_agent_reply(prompt: str, session_id: str) -> str:
     """Run the active PraisonAIUI provider (or @aiui.reply) and collect text."""
-    from praisonaiui.provider import get_provider
+    from praisonaiui.server import get_provider
 
     provider = get_provider()
     parts: List[str] = []
