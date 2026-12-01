@@ -201,6 +201,8 @@
  ["Route", "/api/provider", ["GET", "HEAD"]],
  ["Route", "/api/provider/health", ["GET", "HEAD"]],
  ["Route", "/api/pwa/config", ["GET", "HEAD"]],
+ ["Route", "/api/realtime/providers", ["GET", "HEAD"]],
+ ["Route", "/api/realtime/sdp", ["POST"]],
  ["Route", "/api/realtime/session", ["POST"]],
  ["Route", "/api/realtime/session/{session_id}", ["DELETE"]],
  ["Route", "/api/realtime/transcribe", ["POST"]],
@@ -345,8 +347,8 @@
  ["Route", "/v1/moderations", ["POST"]],
  ["Route", "/v1/responses", ["POST"]],
  ["Route", "/welcome", ["POST"]],
- ["Route", "/ws/realtime/{session_id}", ["GET", "HEAD"]],
  ["Route", "/{path:path}", ["GET", "HEAD"]],
  ["WebSocketRoute", "/api/chat/ws", []],
- ["WebSocketRoute", "/api/logs/stream", []]
+ ["WebSocketRoute", "/api/logs/stream", []],
+ ["WebSocketRoute", "/ws/realtime/{session_id}", []]
 ]

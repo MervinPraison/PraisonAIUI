@@ -129,7 +129,7 @@ def is_public_http(scope: dict) -> bool:
         return False
     if path.startswith(PUBLIC_PREFIXES) or path.startswith(PUBLIC_API_PREFIXES):
         return True
-    if path.startswith("/api/"):
+    if path.startswith(("/api/", "/ws/")):
         return False
     endpoint = _matched_endpoint(scope)
     marker = getattr(endpoint, PUBLIC_ATTR, None)
