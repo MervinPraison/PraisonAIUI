@@ -47,7 +47,7 @@ These features are **registered, healthy, and serving API routes** right now.
 | 18 | `schedules` | Scheduled job management (cron, interval, one-shot) | 9 | ✅ | ✅ ok | `schedules.js` | `schedules.py` |
 | 19 | `sessions_ext` | Extended session management (state, context, labels) | 10 | ✅ | ✅ ok | `sessions.js` | `sessions_ext.py` |
 | 20 | `skills` | Agent tool and skill management | 8 | ✅ | ✅ ok | `skills.js` | `skills.py` |
-| 21 | `subagents` | Subagent spawning tree view and hierarchy | 2 | ❌ | ✅ ok | — | `subagents.py` |
+| 21 | `subagents` | Background-by-default subagents, lifecycle and tree view | 7 | ❌ | ✅ ok | — | `subagents.py` |
 | 22 | `theme` | Theme system with light/dark/custom support | 2 | ❌ | ✅ ok | — | `theme.py` |
 | 23 | `usage` | Token usage and cost analytics | 9 | ✅ | ✅ ok | `usage.js` | `usage.py` |
 | 24 | `workflows` | Multi-step workflow management (Pipeline, Route, Parallel, Loop) | 8 | ✅ | ✅ ok | — | `workflows.py` |
@@ -94,7 +94,7 @@ All located in `src/praisonaiui/templates/frontend/plugins/views/`:
 
 ## API Route Inventory (164 Routes)
 
-### Chat & Communication (20 routes)
+### Chat & Communication (24 routes)
 
 | Endpoint | Method | Feature |
 |----------|--------|---------|
@@ -117,7 +117,11 @@ All located in `src/praisonaiui/templates/frontend/plugins/views/`:
 | `/api/protocol` | GET | protocol |
 | `/api/protocol/negotiate` | POST | protocol |
 | `/api/subagents` | GET | subagents |
+| `/api/subagents` | POST | subagents |
 | `/api/subagents/{session_id}` | GET | subagents |
+| `/api/subagents/item/{subagent_id}` | GET | subagents |
+| `/api/subagents/item/{subagent_id}/messages` | POST | subagents |
+| `/api/subagents/item/{subagent_id}/cancel` | POST | subagents |
 
 ### Agent Management (18 routes)
 
@@ -305,7 +309,7 @@ graph TD
             F3["attachments (3)"]
             F6["channels (9)"]
             F17["protocol (2)"]
-            F21["subagents (2)"]
+            F21["subagents (7)"]
             F25["tts (2)"]
         end
         subgraph "Agent Management"
