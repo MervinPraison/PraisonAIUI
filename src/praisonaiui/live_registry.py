@@ -27,6 +27,19 @@ def get_default_live_dir() -> Path:
 def _is_pid_alive(pid: int) -> bool:
     if pid <= 0:
         return False
+    if os.name == "nt":
+        # os.kill(pid, 0) on Windows calls TerminateProcess: probe via the Win32 API.
+        import ctypes
+
+        k32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        handle = k32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return k32.GetLastError() == 5  # ERROR_ACCESS_DENIED: exists, not ours
+        code = ctypes.c_ulong()
+        try:
+            return bool(k32.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259
+        finally:
+            k32.CloseHandle(handle)  # 259 == STILL_ACTIVE
     try:
         os.kill(pid, 0)
         return True
@@ -164,11 +177,11 @@ def discover_live_sessions(
     for entry in root.glob("*.json"):
         try:
             data = json.loads(entry.read_text(encoding="utf-8"))
+            pid = int(data.get("pid") or 0)
         except Exception:
             if prune_stale:
                 entry.unlink(missing_ok=True)
             continue
-        pid = int(data.get("pid") or 0)
         if not _is_pid_alive(pid):
             if prune_stale:
                 entry.unlink(missing_ok=True)

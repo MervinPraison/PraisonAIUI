@@ -78,3 +78,27 @@ def test_live_session_registry_atomic_discovery_and_stale_pruning(tmp_path: Path
     assert discover_live_sessions(kind="other", live_dir=live_dir) == []
     reg.unregister()
     assert not manifest_file.exists()
+
+
+def test_sqlite_plugin_store_backfills_fts_for_pre_upgrade_rows(tmp_path: Path):
+    import sqlite3
+
+    db = tmp_path / "old.sqlite"
+    store = SQLitePluginStore(db, namespace="code")
+    store.set("run:1", {"title": "Legacy OAuth run"})
+    # Simulate a store written before the FTS table existed.
+    with sqlite3.connect(str(db)) as conn:
+        conn.execute("DROP TABLE aiui_kv_fts")
+    reopened = SQLitePluginStore(db, namespace="code")
+    assert [k for k, _ in reopened.search("oauth")] == ["run:1"]
+
+
+def test_discover_prunes_malformed_manifests(tmp_path: Path):
+    live_dir = tmp_path / "live"
+    live_dir.mkdir()
+    bad_pid = live_dir / "1.json"
+    bad_pid.write_text('{"pid": "not-a-pid"}', encoding="utf-8")
+    not_dict = live_dir / "2.json"
+    not_dict.write_text("[1, 2]", encoding="utf-8")
+    assert discover_live_sessions(live_dir=live_dir) == []
+    assert not bad_pid.exists() and not not_dict.exists()

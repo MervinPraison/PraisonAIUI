@@ -149,6 +149,9 @@ class SQLitePluginStore:
                 )
                 """
             )
+            existed = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'aiui_kv_fts'"
+            ).fetchone()
             try:
                 conn.execute(
                     """
@@ -157,6 +160,17 @@ class SQLitePluginStore:
                     """
                 )
                 self._fts_enabled = True
+                if not existed:
+                    # Index rows written before FTS existed (pre-upgrade stores).
+                    conn.executemany(
+                        "INSERT INTO aiui_kv_fts (namespace, key, body) VALUES (?, ?, ?)",
+                        (
+                            (ns, k, f"{k} {_extract_search_text(json.loads(v))}")
+                            for ns, k, v in conn.execute(
+                                "SELECT namespace, key, value_json FROM aiui_kv"
+                            ).fetchall()
+                        ),
+                    )
             except sqlite3.OperationalError:
                 self._fts_enabled = False
 

@@ -322,6 +322,21 @@ features, keeps the required feature mounted and logs a warning. Disabling
   of their features). Without the parameter the endpoint lists
   third-party plugins only, as before.
 
+### Plugin storage search and live-server discovery
+
+- `praisonaiui.plugin_store`: `InMemoryPluginStore` and `SQLitePluginStore`
+  have `search(query, *, prefix="", limit=20)` returning `(key, value)` pairs.
+  The SQLite store ranks with FTS5 (BM25) when the SQLite build has it and
+  falls back to a substring scan otherwise; rows saved before the upgrade are
+  indexed on first open. `set(key, value, *, search_text=None)` overrides the
+  indexed text (default: the value's strings and numbers, capped at 8000 chars).
+- `praisonaiui.live_registry`: `LiveSessionRegistry().register(kind=..., url=...)`
+  writes `~/.praisonai/live/<pid>.json` (`$PRAISONAI_HOME/live`, mode `0600`,
+  no tokens); `update(...)` and `unregister()` keep it current.
+  `discover_live_sessions(kind=...)` lists live servers newest first and deletes
+  entries whose process is gone. The `aiui` server does not register itself yet
+  **(planned)**; a plugin or CLI calls these directly.
+
 ## The browser side
 
 A plugin module is plain ESM. Write it by hand (the example uses
