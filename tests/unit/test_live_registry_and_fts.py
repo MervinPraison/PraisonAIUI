@@ -38,14 +38,62 @@ def test_sqlite_plugin_store_fts5_search_and_sync(tmp_path: Path):
     assert store.clear("run:") == 1
     assert [k for k, _ in store.search("PKCE")] == ["note:1"]
 
+    # Punctuation-only queries must not return unrelated rows.
+    assert store.search("???") == []
+    assert store.search("()") == []
+
+
+def test_sqlite_plugin_store_backfills_fts5_for_legacy_db(tmp_path: Path):
+    import json
+    import sqlite3
+
+    db = tmp_path / "legacy.sqlite"
+    with sqlite3.connect(str(db)) as conn:
+        conn.execute(
+            """
+            CREATE TABLE aiui_kv (
+                namespace TEXT NOT NULL,
+                key TEXT NOT NULL,
+                value_json TEXT NOT NULL,
+                updated_at REAL NOT NULL,
+                PRIMARY KEY (namespace, key)
+            )
+            """
+        )
+        conn.execute(
+            "INSERT INTO aiui_kv VALUES (?, ?, ?, ?)",
+            ("code", "run:legacy", json.dumps({"title": "Legacy migration record"}), 1.0),
+        )
+
+    store = SQLitePluginStore(db, namespace="code")
+    assert [k for k, _ in store.search("migration")] == ["run:legacy"]
+
 
 def test_in_memory_plugin_store_search_parity():
     store = InMemoryPluginStore()
     store.set("run:a", {"title": "Refactor WebSocket cursor"})
     store.set("run:b", {"title": "Update README"})
     assert [k for k, _ in store.search("websocket cursor")] == ["run:a"]
+    assert store.search("???") == []
     assert store.delete("run:a") is True
     assert store.search("websocket") == []
+
+
+def test_default_live_dir_ignores_server_praisonaiui_default(tmp_path: Path, monkeypatch):
+    from praisonaiui.live_registry import get_default_live_dir
+
+    monkeypatch.delenv("AIUI_LIVE_DIR", raising=False)
+    # server.py calls os.environ.setdefault("PRAISONAI_HOME", str(Path.home() / ".praisonaiui"))
+    monkeypatch.setenv("PRAISONAI_HOME", str(Path.home() / ".praisonaiui"))
+    assert get_default_live_dir() == Path.home() / ".praisonai" / "live"
+
+    # Explicit custom PRAISONAI_HOME still works.
+    monkeypatch.setenv("PRAISONAI_HOME", str(tmp_path / "custom"))
+    assert get_default_live_dir() == tmp_path / "custom" / "live"
+
+    # Explicit AIUI_LIVE_DIR takes highest priority.
+    monkeypatch.setenv("AIUI_LIVE_DIR", str(tmp_path / "explicit-live"))
+    assert get_default_live_dir() == tmp_path / "explicit-live"
 
 
 def test_live_session_registry_atomic_discovery_and_stale_pruning(tmp_path: Path):
