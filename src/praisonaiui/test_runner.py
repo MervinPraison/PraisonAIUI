@@ -11,6 +11,7 @@ Usage::
     aiui test sessions -s http://127.0.0.1:8082
     aiui test endpoints -s http://127.0.0.1:8082
     aiui test canvas -s http://127.0.0.1:8082
+    aiui test canvas -s http://127.0.0.1:8082 --agent assistant   # chat -> surface
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ import os
 import time
 import uuid
 from pathlib import Path
+from typing import Annotated, Optional
 from urllib.request import Request, urlopen
 
 import typer
@@ -161,7 +163,7 @@ def test_chat(server: str = _SERVER_OPT) -> None:
     Uses the server's default agent and plain-text prompts. It does not check
     agent tools such as ``send_a2ui_messages`` or that ``/api/surfaces`` gets
     filled from chat; ``tests/integration/test_a2ui_integration.py`` covers that
-    with a stub provider.
+    with a stub provider, and ``aiui test canvas --agent NAME`` checks it live.
     """
     r = _Results()
     console.print(Panel("[bold]Chat Tests[/bold]", border_style="cyan"))
@@ -1002,12 +1004,20 @@ def test_features(server: str = _SERVER_OPT) -> None:
 
 
 @test_app.command("canvas")
-def test_canvas(server: str = _SERVER_OPT) -> None:
+def test_canvas(
+    server: str = _SERVER_OPT,
+    agent: Annotated[
+        Optional[str],
+        typer.Option("--agent", help="Also ask this agent, via chat, to update a surface"),
+    ] = None,
+) -> None:
     """Round-trip the chat-canvas REST features: A2UI surfaces and artifacts.
 
     Each feature is skipped (not failed) when the server does not mount it, e.g.
-    the default layout without ``set_layout("chat-canvas")``. Surfaces are pushed
-    directly over REST; no model or agent tool is called.
+    the default layout without ``set_layout("chat-canvas")``. Without ``--agent``
+    surfaces are pushed directly over REST with no model call; with ``--agent``
+    the named agent gets a UI request through ``POST /api/chat/send`` and the
+    check fails unless a surface changes afterwards (this calls a model).
     """
     r = _Results()
     console.print(Panel("[bold]Canvas Tests[/bold]", border_style="blue"))
@@ -1049,6 +1059,14 @@ def test_canvas(server: str = _SERVER_OPT) -> None:
         except Exception as e:
             r.check("Surfaces round-trip", False, str(e))
 
+    # ── Chat -> surface: the agent's A2UI tool must change a surface ──
+    agent_name = (agent or "").strip()
+    if agent_name and "surfaces" in names:
+        console.print(f"\n[dim]Chat -> surface via agent {agent_name!r}[/dim]")
+        _check_agent_updates_surface(server, agent_name, r)
+    elif "surfaces" in names:
+        r.skip("Chat -> surface", "pass --agent NAME to test an A2UI agent")
+
     # ── Artifacts: put → list → delete ──────────────────────────
     console.print("\n[dim]Artifacts: Put → List → Delete[/dim]")
     if "artifacts" not in names:
@@ -1069,6 +1087,53 @@ def test_canvas(server: str = _SERVER_OPT) -> None:
     ok = r.summary()
     if not ok:
         raise typer.Exit(code=1)
+
+
+def _surface_stamps(server: str) -> dict:
+    return {
+        s.get("id"): (s.get("updated_at"), s.get("message_count"))
+        for s in _get(server, "/api/surfaces").get("surfaces", [])
+    }
+
+
+def _check_agent_updates_surface(server: str, agent: str, r: _Results, timeout: int = 120) -> None:
+    """Send a UI request to *agent* and check that some surface changed afterwards."""
+    sid = f"test-a2ui-chat-{uuid.uuid4().hex[:8]}"
+    try:
+        before = _surface_stamps(server)
+        _post(
+            server,
+            "/api/chat/send",
+            {
+                "message": (
+                    "Call send_a2ui_messages to show a Text component that says "
+                    "'aiui test' on the main surface, then confirm briefly."
+                ),
+                "session_id": sid,
+                "agent_name": agent,
+            },
+        )
+    except Exception as e:
+        r.check("Chat -> surface", False, str(e))
+        return
+    msgs = _wait_for_response(server, sid, timeout=timeout)
+    r.check(f"Agent {agent!r} replied", any(m.get("role") == "assistant" for m in msgs))
+    changed: list = []
+    deadline = time.time() + 10
+    while True:
+        try:
+            after = _surface_stamps(server)
+            changed = [k for k, v in after.items() if v[1] and before.get(k) != v]
+        except Exception:
+            changed = []
+        if changed or time.time() >= deadline:
+            break
+        time.sleep(1)
+    r.check(
+        f"Agent {agent!r} updated a surface",
+        bool(changed),
+        "no surface changed after the chat turn (the A2UI tool call did not land)",
+    )
 
 
 @test_app.command("all")

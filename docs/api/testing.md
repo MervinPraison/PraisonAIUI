@@ -329,18 +329,20 @@ aiui test all --server http://127.0.0.1:8082
 | `aiui test chat` | Sends messages to the default agent, checks the reply lands in the session history and that two sessions stay separate. It does not check agent tools such as `send_a2ui_messages` or that a chat turn fills `/api/surfaces` |
 | `aiui test memory` | Stores a fact in one session and recalls it in another (recall is skipped, not failed, when the fact is stored but the model does not use it) |
 | `aiui test sessions` | The session is persisted in the server's datastore (`GET /sessions/{id}`, any backend or `AIUI_DATA_DIR`) |
-| `aiui test canvas` | The chat-canvas REST features round-trip: pushes an A2UI message to a throwaway surface, reads it back and clears it (`/api/surfaces`), then stores a code artifact in a throwaway session, lists it and deletes it (`/api/artifacts`). Each part is skipped, not failed, when its feature is not mounted; artifacts mount with the `chat-canvas` layout. It does not call a model |
+| `aiui test canvas` | The chat-canvas REST features round-trip: pushes an A2UI message to a throwaway surface, reads it back and clears it (`/api/surfaces`), then stores a code artifact in a throwaway session, lists it and deletes it (`/api/artifacts`). Each part is skipped, not failed, when its feature is not mounted; artifacts mount with the `chat-canvas` layout. It does not call a model unless you pass `--agent NAME`: then it asks that agent through `POST /api/chat/send` to update a surface, and fails if no surface changes after the reply |
 | `aiui test all` | All of the above in sequence |
 
-The only option is `--server` / `-s` (default `http://127.0.0.1:8082`).
+Every subcommand takes `--server` / `-s` (default `http://127.0.0.1:8082`);
+`canvas` also takes `--agent`, for example
+`aiui test canvas --agent assistant` against `examples/python/30-a2ui-canvas`.
+`aiui test all` runs `canvas` without `--agent`.
 `chat` and `memory` need an app that replies with a model.
 
 A green `aiui test all` does not prove that an agent's A2UI tool calls reach the
-canvas: `chat` uses plain-text prompts and `canvas` pushes surfaces directly.
+canvas: `chat` uses plain-text prompts and `all` runs `canvas` without `--agent`.
 The chat → surface path is covered in CI by
-`tests/integration/test_a2ui_integration.py` (stub provider, no API key). To
-check it by hand against a live model, send a UI request to the app's agent
-and read `GET /api/surfaces/main`.
+`tests/integration/test_a2ui_integration.py` (stub provider, no API key), and
+against a live model with `aiui test canvas --agent <name>`.
 
 Each suite prints one line per check and a summary box, for example
 `34 passed, 0 failed, 1 skipped` for `endpoints`; optional checks such as
