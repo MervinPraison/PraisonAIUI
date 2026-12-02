@@ -326,7 +326,7 @@ aiui test all --server http://127.0.0.1:8082
 |---------|---------------|
 | `aiui test endpoints` | That the feature endpoints answer: health, features, sessions, chat, provider, channels, agents, config, skills, memory, schedules, approvals, auth, knowledge, guardrails, i18n, telemetry, security, logs, usage and more |
 | `aiui test features` | Create, read, update and delete for guardrails, knowledge, memory, workflows, channels and eval |
-| `aiui test chat` | Sends messages, checks the reply lands in the session history and that two sessions stay separate |
+| `aiui test chat` | Sends messages to the default agent, checks the reply lands in the session history and that two sessions stay separate. It does not check agent tools such as `send_a2ui_messages` or that a chat turn fills `/api/surfaces` |
 | `aiui test memory` | Stores a fact in one session and recalls it in another (recall is skipped, not failed, when the fact is stored but the model does not use it) |
 | `aiui test sessions` | The session is persisted in the server's datastore (`GET /sessions/{id}`, any backend or `AIUI_DATA_DIR`) |
 | `aiui test canvas` | The chat-canvas REST features round-trip: pushes an A2UI message to a throwaway surface, reads it back and clears it (`/api/surfaces`), then stores a code artifact in a throwaway session, lists it and deletes it (`/api/artifacts`). Each part is skipped, not failed, when its feature is not mounted; artifacts mount with the `chat-canvas` layout. It does not call a model |
@@ -334,6 +334,13 @@ aiui test all --server http://127.0.0.1:8082
 
 The only option is `--server` / `-s` (default `http://127.0.0.1:8082`).
 `chat` and `memory` need an app that replies with a model.
+
+A green `aiui test all` does not prove that an agent's A2UI tool calls reach the
+canvas: `chat` uses plain-text prompts and `canvas` pushes surfaces directly.
+The chat → surface path is covered in CI by
+`tests/integration/test_a2ui_integration.py` (stub provider, no API key). To
+check it by hand against a live model, send a UI request to the app's agent
+and read `GET /api/surfaces/main`.
 
 Each suite prints one line per check and a summary box, for example
 `34 passed, 0 failed, 1 skipped` for `endpoints`; optional checks such as
