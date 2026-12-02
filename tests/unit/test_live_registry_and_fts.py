@@ -78,3 +78,24 @@ def test_live_session_registry_atomic_discovery_and_stale_pruning(tmp_path: Path
     assert discover_live_sessions(kind="other", live_dir=live_dir) == []
     reg.unregister()
     assert not manifest_file.exists()
+
+
+def test_cli_resolve_session_server_auto_discovers_live_aiui(tmp_path: Path, monkeypatch):
+    from praisonaiui.cli import _resolve_session_server
+
+    monkeypatch.setenv("PRAISONAI_HOME", str(tmp_path))
+    monkeypatch.delenv("AIUI_SERVER_URL", raising=False)
+
+    # No live server -> default
+    assert _resolve_session_server("http://127.0.0.1:8000") == "http://127.0.0.1:8000"
+
+    # Explicit custom URL always wins
+    reg = LiveSessionRegistry(tmp_path / "live")
+    reg.register(kind="aiui", url="http://127.0.0.1:8099")
+    try:
+        assert _resolve_session_server("http://127.0.0.1:9999") == "http://127.0.0.1:9999"
+        # Default/omitted server auto-discovers live instance
+        assert _resolve_session_server("http://127.0.0.1:8000") == "http://127.0.0.1:8099"
+        assert _resolve_session_server(None) == "http://127.0.0.1:8099"
+    finally:
+        reg.unregister()

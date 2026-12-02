@@ -2461,41 +2461,61 @@ def run(
             )
         )
 
-        if reload:
-            # uvicorn can only reload an app it imports itself: hand it the
-            # factory, which rebuilds this app (module, style, datastore,
-            # static dir) in each worker from AIUI_RUN_SPEC.
-            from praisonaiui._run_factory import SPEC_ENV, encode_spec
+        live_reg = None
+        try:
+            from praisonaiui.live_registry import LiveSessionRegistry
 
-            os.environ[SPEC_ENV] = encode_spec(
-                app_file=app_file,
-                is_yaml=is_yaml,
-                style=style,
-                datastore=datastore_requested,
-                pages=pages,
-                static_dir=static_dir,
-                config_path=config_path,
+            live_reg = LiveSessionRegistry()
+            live_reg.register(
+                kind="aiui",
+                url=f"http://{host}:{actual_port}",
+                mcp_url=f"http://{host}:{actual_port}/mcp",
+                workspaces=[str(app_file.resolve().parent)],
+                status="running",
+                metadata={"style": style, "app": app_file.name},
             )
-            _run_uvicorn(
-                "praisonaiui._run_factory:create",
-                sock=listen_sock,
-                factory=True,
-                host=host,
-                port=actual_port,
-                log_level="info",
-                reload=True,
-                reload_dirs=[str(app_file.resolve().parent)],
-                timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
-            )
-        else:
-            _run_uvicorn(
-                server_app,
-                sock=listen_sock,
-                host=host,
-                port=actual_port,
-                log_level="info",
-                timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
-            )
+        except Exception:
+            live_reg = None
+
+        try:
+            if reload:
+                # uvicorn can only reload an app it imports itself: hand it the
+                # factory, which rebuilds this app (module, style, datastore,
+                # static dir) in each worker from AIUI_RUN_SPEC.
+                from praisonaiui._run_factory import SPEC_ENV, encode_spec
+
+                os.environ[SPEC_ENV] = encode_spec(
+                    app_file=app_file,
+                    is_yaml=is_yaml,
+                    style=style,
+                    datastore=datastore_requested,
+                    pages=pages,
+                    static_dir=static_dir,
+                    config_path=config_path,
+                )
+                _run_uvicorn(
+                    "praisonaiui._run_factory:create",
+                    sock=listen_sock,
+                    factory=True,
+                    host=host,
+                    port=actual_port,
+                    log_level="info",
+                    reload=True,
+                    reload_dirs=[str(app_file.resolve().parent)],
+                    timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
+                )
+            else:
+                _run_uvicorn(
+                    server_app,
+                    sock=listen_sock,
+                    host=host,
+                    port=actual_port,
+                    log_level="info",
+                    timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
+                )
+        finally:
+            if live_reg is not None:
+                live_reg.unregister()
 
 
 # ---------------------------------------------------------------------------
@@ -2509,8 +2529,29 @@ sessions_app = typer.Typer(
 app.add_typer(sessions_app, name="sessions")
 
 
+def _resolve_session_server(server: Optional[str]) -> str:
+    """Resolve explicit --server, else AIUI_SERVER_URL, else live registry, else default."""
+    import os
+
+    explicit = (server or "").strip()
+    if explicit and explicit != "http://127.0.0.1:8000":
+        return explicit
+    env_url = os.environ.get("AIUI_SERVER_URL", "").strip()
+    if env_url:
+        return env_url
+    try:
+        from praisonaiui.live_registry import discover_live_sessions
+
+        live = discover_live_sessions(kind="aiui")
+        if live and live[0].get("url"):
+            return str(live[0]["url"])
+    except Exception:
+        pass
+    return explicit or "http://127.0.0.1:8000"
+
+
 def _session_http(
-    server: str,
+    server: Optional[str],
     path: str,
     *,
     method: str = "GET",
@@ -2519,7 +2560,7 @@ def _session_http(
 ) -> dict:
     from praisonaiui.mcp_server import http_json
 
-    return http_json(server, path, method=method, payload=payload, token=token)
+    return http_json(_resolve_session_server(server), path, method=method, payload=payload, token=token)
 
 
 @sessions_app.command("list")
