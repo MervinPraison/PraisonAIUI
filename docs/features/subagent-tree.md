@@ -23,17 +23,24 @@ graph TD
     C --> F["Editor"]
 ```
 
-Each spawn is a record of parent agent, child agent and session in the
-server's `SubagentManager`:
+Each sub-agent is a record in the server's `SubagentManager` with `id`,
+`parent`, `child`, `agent`, `session_id`, `task`, `mode` (`background` or
+`foreground`), `status` (`running`, then `completed`, `failed` or
+`cancelled`), `output`, `error`, `message_count` and timestamps.
 
 1. When `praisonaiagents` is installed, the manager subscribes to its
    `subagent_stop` hook, so every subagent that finishes is recorded as
    `completed` or `failed` (with `error`). The child name is the hook's
    `agent_name`. A matching `running` record is closed; otherwise a new
    record is added under parent `main` (session defaults to `default`).
-2. Your own code can record spawns with `register_spawn()` (status `running`)
+2. `POST /api/subagents` spawns a sub-agent through the configured provider.
+   It runs in the background by default, so the caller is not blocked
+   (`"background": false` waits and returns the result).
+3. `POST /api/subagents/item/{id}/messages` sends a follow-up to an existing
+   sub-agent; the conversation is kept on the record (`messages`).
+4. Your own code can record spawns with `register_spawn()` (status `running`)
    and end them with `complete(id, output)`, `fail(id, error)` or `cancel(id)`.
-3. The tree for a session is built from its spawn records; an agent that is
+5. The tree for a session is built from its spawn records; an agent that is
    never a child is a root.
 
 Records are kept in memory and cleared on restart. `summary(session_id=None)`
@@ -54,18 +61,17 @@ spawn_id = mgr.register_spawn(
     session_id="my-session",
 )
 
-# Mark it done (or mgr.fail(spawn_id, "error") / mgr.cancel(spawn_id))
-mgr.complete(spawn_id, output="done")
+# Move it on: complete(id, output), fail(id, error), cancel(id)
+mgr.complete(spawn_id, "found 3 sources")
+mgr.summary("my-session")
+# {"running": 0, "completed": 1, "failed": 0, "cancelled": 0, "total": 1}
 
 # Get the tree
 tree = mgr.get_tree("my-session")
 # {
 #   "session_id": "my-session",
 #   "roots": [{"name": "orchestrator", "children": [{"name": "researcher", ...}]}],
-#   "total_spawns": 1,
-#   "running_count": 0,
-#   "summary": {...},
-#   "subagents": [...]
+#   "total_spawns": 1, "running_count": 0, "summary": {...}, "subagents": [...]
 # }
 ```
 
@@ -73,8 +79,25 @@ tree = mgr.get_tree("my-session")
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/subagents` | GET | Spawn records plus `running_count` and `summary` (filter with `?session_id=` / `?status=`) |
-| `/api/subagents/{session_id}` | GET | Get tree for a session |
+| `/api/subagents` | GET | All records (`spawns`/`subagents`, `running_count`, `summary`, `default_mode`); filter with `?session_id=` and `?status=` |
+| `/api/subagents` | POST | Spawn a sub-agent (`{"task", "session_id"?, "parent_agent"?, "child_agent"?, "background"?: true}`); 202 while running in the background, 200 with the result in the foreground |
+| `/api/subagents/{session_id}` | GET | Tree for a session, plus `subagents`, `running_count` and `summary` |
+| `/api/subagents/item/{subagent_id}` | GET | One record, including `messages` |
+| `/api/subagents/item/{subagent_id}/messages` | POST | Follow-up message (`{"content", "sender"?, "run"?: true, "background"?}`) |
+| `/api/subagents/item/{subagent_id}/cancel` | POST | Cancel a running sub-agent |
+
+The same operations are available from the terminal (`aiui subagents
+list|spawn|get|send|cancel`) and to external agents through `aiui mcp serve`
+(`aiui_list_subagents`, `aiui_spawn_subagent`, `aiui_get_subagent`,
+`aiui_send_subagent_message`, `aiui_cancel_subagent`).
+
+### Spawn
+
+```bash
+curl -X POST http://localhost:8000/api/subagents \
+  -H 'Content-Type: application/json' \
+  -d '{"task": "Summarise the open PRs", "child_agent": "reviewer", "session_id": "my-session"}'
+```
 
 ### Get Tree
 
@@ -97,7 +120,9 @@ curl http://localhost:8000/api/subagents/my-session
     }
   ],
   "total_spawns": 3,
-  "running_count": 1
+  "running_count": 1,
+  "summary": {"running": 1, "completed": 2, "failed": 0, "cancelled": 0, "total": 3},
+  "subagents": [...]
 }
 ```
 

@@ -1500,7 +1500,11 @@ Subagent hierarchy and delegation tree (`builtin.agents`). See [Subagent Tree](.
 | Method | Endpoint | Description |
 |---|---|---|
 | `GET` | `/api/subagents` | List all recorded subagent runs |
+| `POST` | `/api/subagents` | Spawn a sub-agent (background by default) |
 | `GET` | `/api/subagents/{session_id}` | Get subagent delegation tree for a session |
+| `GET` | `/api/subagents/item/{subagent_id}` | Get one sub-agent record |
+| `POST` | `/api/subagents/item/{subagent_id}/messages` | Send a follow-up message to a sub-agent |
+| `POST` | `/api/subagents/item/{subagent_id}/cancel` | Cancel a running sub-agent |
 
 ---
 
