@@ -647,7 +647,9 @@ Get default values from schema.
 Agent definition CRUD with model selection, system prompts, and duplication.
 
 ### GET /api/agents/definitions
-List all agent definitions.
+List all agent definitions. Agents registered in code (gateway agents and
+`aiui.register_agent()`) are included as read-only rows with `"source": "gateway"`;
+a stored definition with the same id takes precedence.
 
 ```json
 // Response

@@ -42,3 +42,13 @@ def test_crud_definition_wins_over_code_agent_with_same_id(monkeypatch):
     rows = [a for a in _list(monkeypatch, crud) if a["id"] == "assistant"]
 
     assert len(rows) == 1 and rows[0]["name"] == "Stored"
+
+
+def test_get_falls_back_to_registered_agent(monkeypatch):
+    monkeypatch.setattr(server, "_agents", {})
+    server.register_agent("helper", object())
+
+    entry = agents.SimpleAgentRegistry().get("helper")
+
+    assert entry is not None and entry["source"] == "gateway"
+    assert agents.SimpleAgentRegistry().get("missing") is None

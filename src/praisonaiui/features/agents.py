@@ -171,7 +171,11 @@ class SimpleAgentRegistry(AgentRegistryProtocol):
                     }
         except Exception:
             pass
-        return None
+        # Fallback: agents added with register_agent()
+        try:
+            return _code_agent_def(agent_id)
+        except Exception:
+            return None
 
     def update(self, agent_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         self._ensure_loaded()
@@ -297,6 +301,29 @@ def get_agent_registry() -> AgentRegistryProtocol:
             logger.debug("SDKAgentRegistry init failed (%s), using SimpleAgentRegistry", e)
             _agent_registry = SimpleAgentRegistry()
     return _agent_registry
+
+
+def _code_agent_def(name: str) -> Optional[Dict[str, Any]]:
+    """A read-only definition for an agent added with ``register_agent()``.
+
+    Uses ``source: "gateway"`` so the Agents page shows it as an in-code row.
+    """
+    from praisonaiui.server import _agents
+
+    info = _agents.get(name)
+    if info is None:
+        return None
+    obj = info.get("agent")
+    return {
+        "id": str(name),
+        "name": str(getattr(obj, "name", None) or name),
+        "description": str(info.get("description") or getattr(obj, "backstory", None) or ""),
+        "instructions": str(getattr(obj, "instructions", None) or ""),
+        "model": str(getattr(obj, "llm", None) or "gpt-4o-mini"),
+        "source": "gateway",
+        "status": "active",
+        "created_at": time.time(),
+    }
 
 
 def _sync_to_gateway(agent_def: Dict[str, Any]) -> None:
@@ -527,28 +554,16 @@ class AgentsCrudFeature(BaseFeatureProtocol):
         except Exception as e:
             logger.debug("Gateway merge failed: %s", e)
 
-        # Merge agents from register_agent() (also served by GET /agents) as
-        # read-only in-code rows, so the Agents page matches the chat picker.
+        # Merge agents added with register_agent() (server._agents)
         try:
-            from praisonaiui.server import _agents as code_agents
+            from praisonaiui.server import _agents
 
             seen = {a["id"] for a in agents}
-            for name, info in list(code_agents.items()):
-                if name in seen:
-                    continue
-                obj = info.get("agent")
-                agents.append(
-                    {
-                        "id": str(name),
-                        "name": str(name),
-                        "description": str(info.get("description", "")),
-                        "instructions": str(getattr(obj, "instructions", "") or ""),
-                        "model": str(getattr(obj, "llm", None) or "gpt-4o-mini"),
-                        "source": "gateway",
-                        "status": "active",
-                        "created_at": time.time(),
-                    }
-                )
+            for name in list(_agents):
+                if str(name) not in seen:
+                    entry = _code_agent_def(name)
+                    if entry is not None:
+                        agents.append(entry)
         except Exception as e:
             logger.debug("Code agent merge failed: %s", e)
 
