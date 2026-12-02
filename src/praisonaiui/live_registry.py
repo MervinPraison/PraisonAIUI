@@ -18,22 +18,15 @@ from typing import Any, Dict, List, Optional, Union
 
 
 def get_default_live_dir() -> Path:
-    """Return ``$AIUI_LIVE_DIR``, else ``$PRAISONAI_HOME/live`` (custom), else ``~/.praisonai/live``.
+    """Return ``<configured data dir>/live``, else ``~/.praisonai/live``.
 
-    ``praisonaiui.server`` sets ``os.environ.setdefault("PRAISONAI_HOME", "~/.praisonaiui")``
-    on import; ignore that default so servers that imported ``server.py`` (``aiui run``)
-    and lightweight CLIs that did not (``aiui sessions``, ``aiui code``) always share
-    the same ``~/.praisonai/live`` directory.
+    Uses the shared data-dir resolution (``features._paths``), which ignores the
+    ``~/.praisonaiui`` default that ``server.py`` copies into ``PRAISONAI_HOME`` on
+    import, so ``aiui run`` and lightweight CLIs (``aiui sessions``) share one dir.
     """
-    override = os.environ.get("AIUI_LIVE_DIR", "").strip()
-    if override:
-        return Path(override).expanduser()
-    base = os.environ.get("PRAISONAI_HOME", "").strip()
-    if base:
-        resolved = Path(base).expanduser()
-        if resolved != (Path.home() / ".praisonaiui"):
-            return resolved / "live"
-    return Path.home() / ".praisonai" / "live"
+    from praisonaiui.features._paths import feature_data_path  # lazy: keeps import light
+
+    return feature_data_path("live", Path.home() / ".praisonai" / "live")
 
 
 def _is_pid_alive(pid: int) -> bool:

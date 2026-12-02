@@ -82,7 +82,7 @@ def test_in_memory_plugin_store_search_parity():
 def test_default_live_dir_ignores_server_praisonaiui_default(tmp_path: Path, monkeypatch):
     from praisonaiui.live_registry import get_default_live_dir
 
-    monkeypatch.delenv("AIUI_LIVE_DIR", raising=False)
+    monkeypatch.delenv("AIUI_DATA_DIR", raising=False)
     # server.py calls os.environ.setdefault("PRAISONAI_HOME", str(Path.home() / ".praisonaiui"))
     monkeypatch.setenv("PRAISONAI_HOME", str(Path.home() / ".praisonaiui"))
     assert get_default_live_dir() == Path.home() / ".praisonai" / "live"
@@ -91,9 +91,10 @@ def test_default_live_dir_ignores_server_praisonaiui_default(tmp_path: Path, mon
     monkeypatch.setenv("PRAISONAI_HOME", str(tmp_path / "custom"))
     assert get_default_live_dir() == tmp_path / "custom" / "live"
 
-    # Explicit AIUI_LIVE_DIR takes highest priority.
-    monkeypatch.setenv("AIUI_LIVE_DIR", str(tmp_path / "explicit-live"))
-    assert get_default_live_dir() == tmp_path / "explicit-live"
+    # AIUI_DATA_DIR alone (CLI without server import) resolves the same dir as the server.
+    monkeypatch.delenv("PRAISONAI_HOME")
+    monkeypatch.setenv("AIUI_DATA_DIR", str(tmp_path / "data"))
+    assert get_default_live_dir() == tmp_path / "data" / "live"
 
 
 def test_live_session_registry_atomic_discovery_and_stale_pruning(tmp_path: Path):

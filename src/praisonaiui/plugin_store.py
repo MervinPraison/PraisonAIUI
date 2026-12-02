@@ -170,12 +170,11 @@ class SQLitePluginStore:
                     SELECT kv.key, kv.value_json
                     FROM aiui_kv kv
                     WHERE kv.namespace = ?
-                      AND NOT EXISTS (
-                          SELECT 1 FROM aiui_kv_fts f
-                          WHERE f.namespace = kv.namespace AND f.key = kv.key
+                      AND kv.key NOT IN (
+                          SELECT key FROM aiui_kv_fts WHERE namespace = ?
                       )
                     """,
-                    (self._ns,),
+                    (self._ns, self._ns),
                 ).fetchall()
                 for k, v_json in missing:
                     try:
