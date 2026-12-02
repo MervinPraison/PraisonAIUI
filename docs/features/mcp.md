@@ -86,6 +86,41 @@ only for people you trust; `*` admits any command (the older
 `PRAISONAIUI_ALLOW_REMOTE_MCP_STDIO=true` does the same). A user cannot reuse
 a declared server's name for another target.
 
+## OAuth sign-in and the connector catalog
+
+Remote servers that use OAuth 2.1 sign in from the page instead of a static
+`Authorization` header. This needs `praisonaiagents` (it runs the PKCE flow and
+stores the tokens); without it the routes answer 400.
+
+```yaml
+mcp:
+  allow:
+    catalog: true          # users may add the official connectors (default false)
+  servers:
+    linear:
+      url: https://mcp.linear.app/mcp
+      oauth: true          # or {client_id: ..., client_secret: ${SECRET}}
+```
+
+- `oauth` on a server: `true` uses dynamic client registration; a
+  `{client_id, client_secret}` map uses a pre-registered client. The secret
+  takes `${NAME}` and is redacted like headers.
+- `allow.catalog` lets users connect the official connectors listed by
+  `praisonai-mcp` (when it is installed) without listing their URLs in
+  `allow.urls`. Off by default.
+- **Sign in** opens the provider in a popup that returns to
+  `/api/mcp/oauth/callback` on this server. The popup carries the browser's
+  session, so under bearer-token auth (`requireToken`) use **Paste code**: the
+  provider redirects to the local callback URL and you paste the code or the
+  full callback URL back into the page.
+- Sign-in state is single-use, bound to the signed-in user and expires after
+  10 minutes. The redirect URI is always derived by the server.
+- Tokens: with sign-in enabled each user's tokens are stored in
+  `AIUI_DATA_DIR/mcp-auth/` (one `0600` file per user); without auth they share
+  `~/.praisonai/mcp-auth.json` with the PraisonAI CLI. A connected server is
+  still one per app, as with header tokens: the last user to connect it is the
+  identity every agent uses.
+
 ## Turn it off
 
 `mcp: {enabled: false}`: nothing connects at startup and the page cannot add
@@ -108,6 +143,10 @@ Every route needs the same credentials as the rest of the API in each auth mode.
 | `GET /api/mcp/servers` | Servers with `status`, `transport`, `tools`, `last_error`, `source` (`config` or `user`) and masked `connection_data`; plus `enabled` and `allow` |
 | `POST /api/mcp/connect` | `{name}` connects a declared server. `{name, url, headers?, transport?}` or `{name, command, args?}` adds one that `allow` admits (403 otherwise, 409 for a declared name) |
 | `POST /api/mcp/disconnect/{name}` | Disconnects a server |
+| `GET /api/mcp/catalog` | Official connectors with `allowed`, `authenticated` and `connected` |
+| `POST /api/mcp/oauth/start` | `{name, url?, mode: web\|manual}` starts sign-in; returns `auth_url` and `state` |
+| `GET /api/mcp/oauth/callback` | The provider's redirect target; finishes sign-in and connects |
+| `POST /api/mcp/oauth/exchange` | `{state, code}` finishes a manual sign-in (code or callback URL) |
 
 From Python, `aiui.on_mcp_connect` and `aiui.on_mcp_disconnect` run when a
 server's state changes. App code may call

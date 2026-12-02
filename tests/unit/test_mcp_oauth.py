@@ -117,7 +117,7 @@ def test_oauth_web_start_and_callback_flow_and_replay_rejection():
         assert cb.status_code == 200
         assert "text/html" in cb.headers["content-type"]
         assert "aiui:mcp-oauth" in cb.text
-        assert '"ok": true' in cb.text
+        assert '"ok":true' in cb.text
         fake_provider.finish_auth.assert_called_once()
         mock_connect.assert_awaited_once()
 

@@ -23,7 +23,6 @@ import hashlib
 import hmac
 import html
 import ipaddress
-import json
 import logging
 import os
 import re
@@ -341,9 +340,9 @@ def _parse_manual_code(raw: str, expected_state: str) -> str:
 
 
 def _oauth_popup_html(ok: bool, name: str, detail: str = "") -> str:
-    payload = json.dumps({"type": "aiui:mcp-oauth", "ok": ok, "name": name, "error": detail}).replace(
-        "<", "\\u003c"
-    )
+    from praisonaiui.utils import json_for_html
+
+    payload = json_for_html({"type": "aiui:mcp-oauth", "ok": ok, "name": name, "error": detail})
     title = "Connected" if ok else "Authentication failed"
     message = detail or (f"{name} is connected. You can close this window." if ok else "Please try again.")
     accent = "#16a34a" if ok else "#dc2626"
