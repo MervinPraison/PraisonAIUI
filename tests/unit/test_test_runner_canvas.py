@@ -77,3 +77,50 @@ def test_fails_when_round_trip_breaks(monkeypatch, tmp_path):
     )
     with pytest.raises(typer.Exit):
         test_runner.test_canvas(server="http://x")
+
+
+def _fake_chat(monkeypatch, *, agent_pushes: bool):
+    """Answer ``/api/chat/send``; optionally push to a surface like an A2UI tool call."""
+    real_post = test_runner._post
+    sent: list[dict] = []
+
+    def post(server, path, body=None):
+        if path != "/api/chat/send":
+            return real_post(server, path, body)
+        sent.append(body)
+        if agent_pushes:
+            msg = {"createSurface": {"surfaceId": "main"}}
+            real_post(server, "/api/surfaces/main/messages", {"messages": [msg]})
+        return {"session_id": body["session_id"]}
+
+    monkeypatch.setattr(test_runner, "_post", post)
+    monkeypatch.setattr(
+        test_runner,
+        "_wait_for_response",
+        lambda server, sid, timeout=20: [{"role": "user"}, {"role": "assistant"}],
+    )
+    monkeypatch.setattr(test_runner.time, "sleep", lambda s: None)
+    return sent
+
+
+def test_agent_chat_passes_when_a_surface_changes(monkeypatch, tmp_path):
+    _wire(monkeypatch, tmp_path, {"surfaces"})
+    sent = _fake_chat(monkeypatch, agent_pushes=True)
+    test_runner.test_canvas(server="http://x", agent="assistant")  # no typer.Exit
+    assert sent and sent[0]["agent_name"] == "assistant"
+
+
+def test_agent_chat_fails_when_reply_leaves_surfaces_unchanged(monkeypatch, tmp_path):
+    """#736: a success reply with no surface update must not report green."""
+    _wire(monkeypatch, tmp_path, {"surfaces"})
+    _fake_chat(monkeypatch, agent_pushes=False)
+    monkeypatch.setattr(test_runner.time, "time", iter(range(0, 10_000, 5)).__next__)
+    with pytest.raises(typer.Exit):
+        test_runner.test_canvas(server="http://x", agent="assistant")
+
+
+def test_agent_chat_not_sent_without_agent(monkeypatch, tmp_path):
+    _wire(monkeypatch, tmp_path, {"surfaces"})
+    sent = _fake_chat(monkeypatch, agent_pushes=True)
+    test_runner.test_canvas(server="http://x")
+    assert sent == []
