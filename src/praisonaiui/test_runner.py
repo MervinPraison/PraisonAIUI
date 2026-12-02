@@ -156,7 +156,13 @@ def _check_server(server: str) -> bool:
 
 @test_app.command("chat")
 def test_chat(server: str = _SERVER_OPT) -> None:
-    """Test chat: send message, get response, verify session isolation."""
+    """Test chat: send message, get response, verify session isolation.
+
+    Uses the server's default agent and plain-text prompts. It does not check
+    agent tools such as ``send_a2ui_messages`` or that ``/api/surfaces`` gets
+    filled from chat; ``tests/integration/test_a2ui_integration.py`` covers that
+    with a stub provider.
+    """
     r = _Results()
     console.print(Panel("[bold]Chat Tests[/bold]", border_style="cyan"))
 
@@ -1000,7 +1006,8 @@ def test_canvas(server: str = _SERVER_OPT) -> None:
     """Round-trip the chat-canvas REST features: A2UI surfaces and artifacts.
 
     Each feature is skipped (not failed) when the server does not mount it, e.g.
-    the default layout without ``set_layout("chat-canvas")``.
+    the default layout without ``set_layout("chat-canvas")``. Surfaces are pushed
+    directly over REST; no model or agent tool is called.
     """
     r = _Results()
     console.print(Panel("[bold]Canvas Tests[/bold]", border_style="blue"))
