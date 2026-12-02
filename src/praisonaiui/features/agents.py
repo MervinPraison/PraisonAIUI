@@ -527,6 +527,31 @@ class AgentsCrudFeature(BaseFeatureProtocol):
         except Exception as e:
             logger.debug("Gateway merge failed: %s", e)
 
+        # Merge agents from register_agent() (also served by GET /agents) as
+        # read-only in-code rows, so the Agents page matches the chat picker.
+        try:
+            from praisonaiui.server import _agents as code_agents
+
+            seen = {a["id"] for a in agents}
+            for name, info in list(code_agents.items()):
+                if name in seen:
+                    continue
+                obj = info.get("agent")
+                agents.append(
+                    {
+                        "id": str(name),
+                        "name": str(name),
+                        "description": str(info.get("description", "")),
+                        "instructions": str(getattr(obj, "instructions", "") or ""),
+                        "model": str(getattr(obj, "llm", None) or "gpt-4o-mini"),
+                        "source": "gateway",
+                        "status": "active",
+                        "created_at": time.time(),
+                    }
+                )
+        except Exception as e:
+            logger.debug("Code agent merge failed: %s", e)
+
         if status_filter:
             agents = [a for a in agents if a.get("status") == status_filter]
 
