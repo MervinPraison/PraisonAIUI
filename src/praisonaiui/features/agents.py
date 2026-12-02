@@ -314,12 +314,33 @@ def _code_agent_def(name: str) -> Optional[Dict[str, Any]]:
     if info is None:
         return None
     obj = info.get("agent")
+    raw_llm = getattr(obj, "llm", None) if obj is not None else None
+    model = getattr(raw_llm, "model", None) or raw_llm or "gpt-4o-mini"
+    desc = (
+        info.get("description")
+        or (getattr(obj, "description", None) if obj is not None else None)
+        or (getattr(obj, "backstory", None) if obj is not None else None)
+        or (getattr(obj, "role", None) if obj is not None else None)
+        or ""
+    )
+    raw_tools = (getattr(obj, "tools", None) if obj is not None else None) or []
+    tools: List[str] = []
+    for t in raw_tools:
+        if isinstance(t, str):
+            tname = t
+        elif isinstance(t, dict):
+            tname = str(t.get("name") or "")
+        else:
+            tname = str(getattr(t, "name", None) or getattr(t, "__name__", "") or "")
+        if tname:
+            tools.append(tname)
     return {
         "id": str(name),
         "name": str(getattr(obj, "name", None) or name),
-        "description": str(info.get("description") or getattr(obj, "backstory", None) or ""),
-        "instructions": str(getattr(obj, "instructions", None) or ""),
-        "model": str(getattr(obj, "llm", None) or "gpt-4o-mini"),
+        "description": str(desc),
+        "instructions": str((getattr(obj, "instructions", None) if obj is not None else None) or ""),
+        "model": str(model),
+        "tools": tools,
         "source": "gateway",
         "status": "active",
         "created_at": time.time(),
@@ -560,10 +581,12 @@ class AgentsCrudFeature(BaseFeatureProtocol):
 
             seen = {a["id"] for a in agents}
             for name in list(_agents):
-                if str(name) not in seen:
+                key = str(name)
+                if key not in seen:
                     entry = _code_agent_def(name)
                     if entry is not None:
                         agents.append(entry)
+                        seen.add(key)
         except Exception as e:
             logger.debug("Code agent merge failed: %s", e)
 
