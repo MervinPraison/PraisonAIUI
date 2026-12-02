@@ -279,37 +279,67 @@ class SSEMCPClient(_SessionClient):
 
 
 @contextlib.asynccontextmanager
-async def _streamable_http(url: str, headers: Dict[str, str]):
+async def _streamable_http(url: str, headers: Dict[str, str], auth: Any = None):
     from mcp.client import streamable_http as sh
 
-    if hasattr(sh, "streamable_http_client"):  # newer SDKs: headers ride on the client
+    if hasattr(sh, "streamable_http_client"):  # newer SDKs: headers/auth ride on the client
         from mcp.shared._httpx_utils import create_mcp_http_client
 
-        async with create_mcp_http_client(headers=headers or None) as http:
+        kwargs: Dict[str, Any] = {"headers": headers or None}
+        if auth is not None:
+            kwargs["auth"] = auth
+        async with create_mcp_http_client(**kwargs) as http:
             async with sh.streamable_http_client(url, http_client=http) as streams:
                 yield streams
     else:
-        async with sh.streamablehttp_client(url, headers=headers or None) as streams:
+        kwargs = {"headers": headers or None}
+        if auth is not None:
+            kwargs["auth"] = auth
+        async with sh.streamablehttp_client(url, **kwargs) as streams:
             yield streams
 
 
 class HTTPMCPClient(_SessionClient):
     """MCP client using the Streamable HTTP transport."""
 
-    def __init__(self, url: str, headers: Optional[Dict[str, str]] = None):
+    def __init__(self, url: str, headers: Optional[Dict[str, str]] = None, auth: Any = None):
         super().__init__()
         self.url = url
         self.headers = headers or {}
+        self.auth = auth
 
     @property
     def label(self) -> str:
         return url_label(self.url)
 
     def _streams(self) -> Any:
+        if self.auth is not None:
+            return _streamable_http(self.url, self.headers, auth=self.auth)
         return _streamable_http(self.url, self.headers)
 
 
 StreamableHTTPMCPClient = HTTPMCPClient
+
+
+def _build_oauth_auth(config: Dict[str, Any]) -> Any:
+    """Build an ``httpx.Auth`` via ``praisonaiagents.mcp`` when OAuth is configured or cached."""
+    if config.get("oauth") is False:
+        return None
+    try:
+        from praisonaiagents.mcp.mcp_http_stream import _build_httpx_oauth
+    except ImportError:
+        return None
+    opts: Dict[str, Any] = {
+        "name": config.get("name"),
+        "oauth": config.get("oauth"),
+    }
+    if config.get("_auth_storage") is not None:
+        opts["auth_storage"] = config["_auth_storage"]
+    return _build_httpx_oauth(
+        config["url"],
+        headers=config.get("headers") or {},
+        options=opts,
+    )
 
 
 def _client_for(transport: MCPTransport, config: Dict[str, Any]) -> MCPClientProtocol:
@@ -317,7 +347,11 @@ def _client_for(transport: MCPTransport, config: Dict[str, Any]) -> MCPClientPro
         return StdioMCPClient(config["command"], config.get("args") or [], env=config.get("env"))
     if transport is MCPTransport.SSE:
         return SSEMCPClient(url=config["url"], headers=config.get("headers") or {})
-    return HTTPMCPClient(url=config["url"], headers=config.get("headers") or {})
+    return HTTPMCPClient(
+        url=config["url"],
+        headers=config.get("headers") or {},
+        auth=_build_oauth_auth(config),
+    )
 
 
 # Global registry for MCP servers and lifecycle hooks
