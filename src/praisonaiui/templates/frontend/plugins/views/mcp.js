@@ -1,6 +1,7 @@
 /**
- * MCP Manager View — list, connect, and disconnect Model Context Protocol servers.
- * API: GET /api/mcp/servers, POST /api/mcp/connect, POST /api/mcp/disconnect/{name}
+ * MCP Manager View — list, connect, authenticate (OAuth 2.1), and disconnect MCP servers.
+ * API: GET /api/mcp/servers, GET /api/mcp/catalog, POST /api/mcp/connect,
+ *      POST /api/mcp/disconnect/{name}, POST /api/mcp/oauth/start, POST /api/mcp/oauth/exchange
  */
 import { showToast, showConfirm } from '../toast.js';
 import { inAppShell, glyph, statusChip, humanize, emptyState, shellButton, esc } from '/plugins/views/_helpers.js';
@@ -12,20 +13,32 @@ const STATUS_STYLE = {
   disconnected: 'background:rgba(113,113,122,0.2);color:var(--db-text-dim)',
 };
 
+let _oauthMsgListener = null;
+
 export async function render(container) {
   container.innerHTML = '<div class="db-loading"><div class="db-spinner"></div></div>';
 
   let servers = [];
+  let catalog = [];
+  let allowCatalog = false;
   let loadError = null;
-  let allow = { urls: [], commands: [] };
+  let allow = { urls: [], commands: [], catalog: false };
   let enabled = true;
   try {
-    const r = await fetch('/api/mcp/servers');
+    const [r, cr] = await Promise.all([
+      fetch('/api/mcp/servers'),
+      fetch('/api/mcp/catalog').catch(() => null),
+    ]);
     const d = await r.json();
     servers = d.servers || [];
     if (d.allow) allow = d.allow;
     if (d.enabled === false) enabled = false;
     if (d.error) loadError = d.error;
+    if (cr && cr.ok) {
+      const cd = await cr.json();
+      catalog = cd.connectors || [];
+      allowCatalog = Boolean(cd.allow_catalog);
+    }
   } catch (e) {
     loadError = e.message;
   }
@@ -49,10 +62,21 @@ export async function render(container) {
     </div>
     ${enabled ? '' : `<div class="db-alert db-alert-warning"><span>${glyph('⚠️', 'info')}</span><span>MCP is turned off (mcp.enabled: false).</span></div>`}
     ${loadError ? `<div class="db-alert db-alert-warning"><span>${glyph('⚠️', 'info')}</span><span>${esc(loadError)}</span></div>` : ''}
+    <div id="mcp-oauth-host"></div>
     <div id="mcp-list"></div>
     <div id="mcp-form-host"></div>
+    ${catalog.length ? `
+      <div style="margin-top:24px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <h3 style="margin:0;font-size:15px;font-weight:600">Official Connectors</h3>
+          ${!allowCatalog ? `<span style="font-size:12px;color:var(--db-text-dim)">Enable with <code>mcp.allow.catalog: true</code></span>` : ''}
+        </div>
+        <div id="mcp-catalog" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px"></div>
+      </div>
+    ` : ''}
   `;
 
+  const oauthHost = container.querySelector('#mcp-oauth-host');
   const list = container.querySelector('#mcp-list');
   servers.forEach((s) => {
     const card = document.createElement('div');
@@ -67,11 +91,12 @@ export async function render(container) {
           <span style="font-size:20px">${glyph('🔌', 'plug')}</span>
           <div style="min-width:0">
             <div style="font-weight:500;font-size:14px">${esc(s.name)}</div>
-            <div style="font-size:12px;color:var(--db-text-dim)">${esc(s.transport || '')} · ${tools.length} tool${tools.length !== 1 ? 's' : ''}${s.source === 'config' ? ' · from config' : ''}</div>
+            <div style="font-size:12px;color:var(--db-text-dim)">${esc(s.transport || '')} · ${tools.length} tool${tools.length !== 1 ? 's' : ''}${s.oauth ? ' · OAuth' : ''}${s.source === 'config' ? ' · from config' : ''}</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:10px">
           ${shell ? statusChip(humanize(s.status || 'unknown'), toneOf[s.status] || 'neutral') : `<span style="font-size:11px;padding:3px 10px;border-radius:12px;${statusStyle}">${esc(s.status || 'unknown')}</span>`}
+          ${!isConnected && s.oauth && enabled ? `<button class="mcp-oauth-btn db-btn db-btn-primary" data-name="${esc(s.name)}" style="padding:4px 12px;font-size:11px">Sign in</button>` : ''}
           ${!isConnected && s.source === 'config' && enabled ? `<button class="mcp-reconnect db-btn" data-name="${esc(s.name)}" style="padding:4px 12px;font-size:11px">Connect</button>` : ''}
           ${isConnected ? `<button class="mcp-disconnect db-btn db-btn-destructive" data-name="${esc(s.name)}" style="padding:4px 12px;font-size:11px">Disconnect</button>` : ''}
         </div>
@@ -92,6 +117,61 @@ export async function render(container) {
   } else if (servers.length === 0 && !loadError) {
     list.innerHTML = '<div class="db-viewer"><pre>No MCP servers connected. Click "Connect Server" to add one.</pre></div>';
   }
+
+  const catalogHost = container.querySelector('#mcp-catalog');
+  if (catalogHost) {
+    catalog.forEach((c) => {
+      const card = document.createElement('div');
+      card.className = 'db-card';
+      card.style.cssText = 'padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px';
+      const badge = c.connected ? 'Connected' : (c.authenticated ? 'Signed in' : (c.oauth ? 'OAuth' : 'No auth'));
+      const btnLabel = c.connected ? 'Reconnect' : (c.oauth && !c.authenticated ? 'Sign in' : 'Connect');
+      card.innerHTML = `
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <span style="font-weight:600;font-size:13px">${esc(c.label)}</span>
+            <span style="font-size:11px;color:var(--db-text-dim)">${esc(badge)}</span>
+          </div>
+          <div style="font-size:11px;color:var(--db-text-dim);margin-top:4px;word-break:break-all">${esc(c.url)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="mcp-cat-connect db-btn ${c.connected ? '' : 'db-btn-primary'}" data-id="${esc(c.id)}" data-oauth="${c.oauth ? '1' : '0'}" data-authd="${c.authenticated ? '1' : '0'}" style="padding:4px 12px;font-size:11px"${enabled && c.allowed ? '' : ' disabled'}>${btnLabel}</button>
+          ${c.oauth && c.allowed && enabled ? `<button class="mcp-cat-manual db-btn" data-id="${esc(c.id)}" style="padding:4px 10px;font-size:11px" title="Sign in by pasting a code or callback URL">Paste code</button>` : ''}
+        </div>
+      `;
+      catalogHost.appendChild(card);
+    });
+
+    catalogHost.querySelectorAll('.mcp-cat-connect').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const name = b.dataset.id;
+        const needsOAuth = b.dataset.oauth === '1' && b.dataset.authd !== '1';
+        b.disabled = true;
+        if (needsOAuth) {
+          await startOAuth({ name, mode: 'web' }, oauthHost, container);
+        } else {
+          await connect({ name }, container);
+        }
+        b.disabled = false;
+      })
+    );
+
+    catalogHost.querySelectorAll('.mcp-cat-manual').forEach((b) =>
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        await startOAuth({ name: b.dataset.id, mode: 'manual' }, oauthHost, container);
+        b.disabled = false;
+      })
+    );
+  }
+
+  container.querySelectorAll('.mcp-oauth-btn').forEach((b) =>
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      await startOAuth({ name: b.dataset.name, mode: 'web' }, oauthHost, container);
+      b.disabled = false;
+    })
+  );
 
   container.querySelectorAll('.mcp-disconnect').forEach((b) =>
     b.addEventListener('click', async () => {
@@ -122,7 +202,97 @@ export async function render(container) {
 
   const addBtn = container.querySelector('#mcp-add');
   const formHost = container.querySelector('#mcp-form-host');
-  addBtn.addEventListener('click', () => openConnectForm(formHost, container, allow));
+  addBtn.addEventListener('click', () => openConnectForm(formHost, oauthHost, container, allow));
+}
+
+async function startOAuth(body, host, container) {
+  try {
+    const r = await fetch('/api/mcp/oauth/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.auth_url) {
+      showToast(d.error || 'Could not start OAuth flow', 'error');
+      return;
+    }
+
+    if (_oauthMsgListener) {
+      window.removeEventListener('message', _oauthMsgListener);
+      _oauthMsgListener = null;
+    }
+
+    const popup = window.open(d.auth_url, 'aiui_mcp_oauth', 'width=600,height=720');
+    if (d.mode === 'web') {
+      _oauthMsgListener = (ev) => {
+        if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== 'aiui:mcp-oauth') return;
+        window.removeEventListener('message', _oauthMsgListener);
+        _oauthMsgListener = null;
+        host.innerHTML = '';
+        if (ev.data.ok) {
+          showToast(`Connected to ${ev.data.name}`, 'success');
+          render(container);
+        } else {
+          showToast(ev.data.error || 'OAuth authentication failed', 'error');
+        }
+      };
+      window.addEventListener('message', _oauthMsgListener);
+    }
+
+    host.innerHTML = `
+      <div class="db-card" style="margin-bottom:16px;padding:16px 20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+          <strong style="font-size:14px">Finish signing in to ${esc(d.name)}</strong>
+          <button id="mcp-oauth-cancel" class="db-btn" style="padding:2px 10px;font-size:11px">Close</button>
+        </div>
+        <p style="margin:0 0 10px;font-size:12px;color:var(--db-text-dim)">
+          ${popup ? 'Complete authorization in the opened tab.' : 'Popup blocked — open the authorization link below.'}
+          If your provider shows a code or redirects to a page that cannot load, paste the code or callback URL here:
+        </p>
+        <div style="margin-bottom:10px">
+          <a href="${esc(d.auth_url)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;word-break:break-all">Open authorization link</a>
+        </div>
+        <div style="display:flex;gap:8px">
+          <input id="mcp-oauth-code" class="db-form-input" placeholder="Paste authorization code or callback URL" style="flex:1">
+          <button id="mcp-oauth-exchange" class="db-btn db-btn-primary">Complete</button>
+        </div>
+      </div>
+    `;
+
+    host.querySelector('#mcp-oauth-cancel').addEventListener('click', () => {
+      host.innerHTML = '';
+    });
+    host.querySelector('#mcp-oauth-exchange').addEventListener('click', async () => {
+      const code = host.querySelector('#mcp-oauth-code').value.trim();
+      if (!code) {
+        showToast('Paste the authorization code or callback URL first', 'error');
+        return;
+      }
+      const btn = host.querySelector('#mcp-oauth-exchange');
+      btn.disabled = true;
+      try {
+        const er = await fetch('/api/mcp/oauth/exchange', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ state: d.state, code }),
+        });
+        const ed = await er.json();
+        if (er.ok && ed.server && ed.server.status === 'connected') {
+          host.innerHTML = '';
+          showToast(`Connected to ${ed.server.name}`, 'success');
+          render(container);
+          return;
+        }
+        showToast((ed.server && ed.server.last_error) || ed.error || 'OAuth exchange failed', 'error');
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+      btn.disabled = false;
+    });
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
 }
 
 // POST /api/mcp/connect; true on success. Errors (e.g. not in mcp.allow.*) become a toast.
@@ -152,7 +322,7 @@ function allowHint(list, what) {
   return `Allowed: ${list.map(esc).join(', ')}`;
 }
 
-function openConnectForm(host, container, allow) {
+function openConnectForm(host, oauthHost, container, allow) {
   host.innerHTML = `
     <div class="db-card" style="margin-top:16px;padding:20px">
       <h3 style="margin:0 0 16px;font-size:14px;font-weight:600">Connect MCP Server</h3>
@@ -185,6 +355,10 @@ function openConnectForm(host, container, allow) {
           <label class="db-form-label">URL</label>
           <input id="mcp-f-urlval" class="db-form-input" placeholder="https://example.com/mcp">
         </div>
+        <div class="db-form-group" style="display:flex;align-items:center;gap:8px">
+          <input id="mcp-f-oauth" type="checkbox">
+          <label for="mcp-f-oauth" class="db-form-label" style="margin:0">Use OAuth 2.1 sign-in</label>
+        </div>
       </div>
       <div class="db-button-group" style="margin:0">
         <button id="mcp-f-submit" class="db-btn db-btn-primary">Connect</button>
@@ -213,6 +387,7 @@ function openConnectForm(host, container, allow) {
       return;
     }
     const body = { name };
+    let useOAuth = false;
     if (transportSel.value === 'stdio') {
       const command = host.querySelector('#mcp-f-command').value.trim();
       if (!command) {
@@ -230,11 +405,17 @@ function openConnectForm(host, container, allow) {
       }
       body.url = url;
       if (transportSel.value === 'sse') body.transport = 'sse'; // else: Streamable HTTP, SSE as a fallback
+      useOAuth = Boolean(host.querySelector('#mcp-f-oauth').checked);
     }
 
     const submitBtn = host.querySelector('#mcp-f-submit');
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Connecting…';
+    submitBtn.textContent = useOAuth ? 'Starting OAuth…' : 'Connecting…';
+    if (useOAuth) {
+      host.innerHTML = '';
+      await startOAuth({ name, url: body.url, mode: 'web' }, oauthHost, container);
+      return;
+    }
     if (await connect(body, container)) return;
     submitBtn.disabled = false;
     submitBtn.textContent = 'Connect';

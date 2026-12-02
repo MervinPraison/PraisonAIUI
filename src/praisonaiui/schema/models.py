@@ -1633,6 +1633,10 @@ class McpServerConfig(BaseModel):
     args: list[str] = Field(default_factory=list)
     env: dict[str, str] = Field(default_factory=dict, description="stdio: extra environment (never sent to browsers)")
     headers: dict[str, str] = Field(default_factory=dict, description="HTTP headers (never sent to browsers)")
+    oauth: Union[bool, dict[str, Any]] = Field(
+        default=False,
+        description="Enable OAuth 2.1 for remote HTTP servers (true or {client_id, client_secret})",
+    )
     transport: Optional[McpTransportName] = Field(
         default=None,
         validation_alias=AliasChoices("transport", "type"),
@@ -1667,6 +1671,10 @@ class McpAllowConfig(BaseModel):
     commands: list[str] = Field(
         default_factory=list,
         description="stdio executables, matched exactly (npx does not allow /tmp/npx); * allows any",
+    )
+    catalog: bool = Field(
+        default=False,
+        description="Allow connecting built-in official remote MCP connectors from the UI",
     )
 
 
