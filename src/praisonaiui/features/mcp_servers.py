@@ -20,6 +20,7 @@ import asyncio
 import contextlib
 import fnmatch
 import hashlib
+import hmac
 import html
 import ipaddress
 import json
@@ -29,7 +30,6 @@ import re
 import sys
 import time
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import parse_qsl, urlsplit
 
@@ -314,6 +314,32 @@ def _prune_pending_oauth(now: Optional[float] = None) -> None:
         _pending_oauth.pop(oldest, None)
 
 
+def _parse_manual_code(raw: str, expected_state: str) -> str:
+    """Delegate to ``praisonaiagents`` manual callback parser, with a stdlib fallback."""
+    try:
+        from praisonaiagents.mcp.mcp_oauth_callback import parse_manual_callback
+
+        return parse_manual_callback(raw, expected_state=expected_state)
+    except ImportError:
+        pass
+    value = (raw or "").strip().strip("'\"")
+    if not value:
+        raise ValueError("Empty authorization code or callback URL.")
+    if value.startswith(("http://", "https://")) or ("?" in value and ("code=" in value or "error=" in value)):
+        query = urlsplit(value).query if "://" in value else value.split("?", 1)[-1]
+        params = dict(parse_qsl(query, keep_blank_values=True))
+        if params.get("error"):
+            desc = params.get("error_description") or ""
+            raise RuntimeError(f"OAuth authorization failed: {params['error']}{f': {desc}' if desc else ''}")
+        if params.get("state") and not hmac.compare_digest(params["state"], expected_state):
+            raise ValueError("OAuth state mismatch.")
+        code = (params.get("code") or "").strip()
+        if not code:
+            raise ValueError("Callback URL does not contain an authorization code.")
+        return code
+    return value
+
+
 def _oauth_popup_html(ok: bool, name: str, detail: str = "") -> str:
     payload = json.dumps({"type": "aiui:mcp-oauth", "ok": ok, "name": name, "error": detail}).replace(
         "<", "\\u003c"
@@ -572,6 +598,11 @@ async def api_mcp_oauth_start(request: Request) -> JSONResponse:
         redirect_uri=redirect_uri,
         client_metadata_url=cimd,
     )
+    if not hasattr(provider, "begin_auth"):
+        return JSONResponse(
+            {"error": "Installed praisonaiagents does not support two-phase web OAuth; upgrade praisonaiagents"},
+            status_code=400,
+        )
     try:
         pending = await asyncio.to_thread(provider.begin_auth, redirect_uri=redirect_uri)
     except Exception as exc:  # noqa: BLE001
@@ -599,6 +630,7 @@ async def api_mcp_oauth_start(request: Request) -> JSONResponse:
 
 async def _complete_oauth(entry: _PendingOAuth, code: str, state: str, user_id: Optional[str]):
     from praisonaiagents.mcp.oauth_provider import MCPOAuthProvider
+
     from praisonaiui.features.mcp import connect_mcp_server
 
     storage = _auth_storage_for(user_id)
@@ -681,9 +713,7 @@ async def api_mcp_oauth_exchange(request: Request) -> JSONResponse:
 
     _pending_oauth.pop(state, None)
     try:
-        from praisonaiagents.mcp.mcp_oauth_callback import parse_manual_callback
-
-        code = parse_manual_callback(raw_code, expected_state=state)
+        code = _parse_manual_code(raw_code, expected_state=state)
         server = await _complete_oauth(entry, code, state, user_id)
     except (ValueError, RuntimeError) as exc:
         return JSONResponse({"error": redact_secrets(str(exc))}, status_code=400)

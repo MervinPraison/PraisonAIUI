@@ -15,6 +15,16 @@ from praisonaiui.features.mcp import MCPServer, MCPStatus
 from praisonaiui.schema.models import McpConfig
 from praisonaiui.server import create_app
 
+_FAKE_CATALOG = [
+    SimpleNamespace(
+        id="linear",
+        label="Linear",
+        url="https://mcp.linear.app/mcp",
+        oauth=True,
+        docs_url="https://linear.app/docs/mcp",
+    ),
+]
+
 
 @pytest.fixture(autouse=True)
 def _reset(tmp_path, monkeypatch):
@@ -22,6 +32,7 @@ def _reset(tmp_path, monkeypatch):
     monkeypatch.setenv("PRAISONAI_HOME", str(tmp_path / ".praisonai"))
     monkeypatch.delenv("PRAISONAI_MCP_OAUTH_REDIRECT_URI", raising=False)
     monkeypatch.setattr(http_guard, "_KNOWN_SECRETS", set())
+    monkeypatch.setattr(mcp_servers, "_catalog_entries", lambda: list(_FAKE_CATALOG))
     srv.reset_state()
     mcp._mcp_servers.clear()
     mcp_servers._pending_oauth.clear()
