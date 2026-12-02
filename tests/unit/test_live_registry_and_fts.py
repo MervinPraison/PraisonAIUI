@@ -81,7 +81,12 @@ def test_live_session_registry_atomic_discovery_and_stale_pruning(tmp_path: Path
 
 
 def test_cli_resolve_session_server_auto_discovers_live_aiui(tmp_path: Path, monkeypatch):
-    from praisonaiui.cli import _resolve_session_server
+    from praisonaiui.cli import _live_host, _resolve_session_server
+
+    assert _live_host("0.0.0.0") == "127.0.0.1"
+    assert _live_host("::") == "127.0.0.1"
+    assert _live_host("::1") == "[::1]"
+    assert _live_host("127.0.0.1") == "127.0.0.1"
 
     monkeypatch.setenv("PRAISONAI_HOME", str(tmp_path))
     monkeypatch.delenv("AIUI_SERVER_URL", raising=False)
@@ -96,6 +101,10 @@ def test_cli_resolve_session_server_auto_discovers_live_aiui(tmp_path: Path, mon
         assert _resolve_session_server("http://127.0.0.1:9999") == "http://127.0.0.1:9999"
         # Default/omitted server auto-discovers live instance
         assert _resolve_session_server("http://127.0.0.1:8000") == "http://127.0.0.1:8099"
+        assert _resolve_session_server("http://127.0.0.1:8000/") == "http://127.0.0.1:8099"
         assert _resolve_session_server(None) == "http://127.0.0.1:8099"
+        # AIUI_SERVER_URL overrides live discovery when using default --server
+        monkeypatch.setenv("AIUI_SERVER_URL", "http://127.0.0.1:8123")
+        assert _resolve_session_server("http://127.0.0.1:8000") == "http://127.0.0.1:8123"
     finally:
         reg.unregister()

@@ -2465,11 +2465,12 @@ def run(
         try:
             from praisonaiui.live_registry import LiveSessionRegistry
 
+            live_host = _live_host(host)
             live_reg = LiveSessionRegistry()
             live_reg.register(
                 kind="aiui",
-                url=f"http://{host}:{actual_port}",
-                mcp_url=f"http://{host}:{actual_port}/mcp",
+                url=f"http://{live_host}:{actual_port}",
+                mcp_url=f"http://{live_host}:{actual_port}/mcp",
                 workspaces=[str(app_file.resolve().parent)],
                 status="running",
                 metadata={"style": style, "app": app_file.name},
@@ -2529,12 +2530,22 @@ sessions_app = typer.Typer(
 app.add_typer(sessions_app, name="sessions")
 
 
+def _live_host(host: str) -> str:
+    """Normalize a bind host (e.g. 0.0.0.0, ::) into a connectable URL host."""
+    h = (host or "").strip()
+    if h in ("", "0.0.0.0", "::"):
+        return "127.0.0.1"
+    if ":" in h and not h.startswith("["):
+        return f"[{h}]"
+    return h
+
+
 def _resolve_session_server(server: Optional[str]) -> str:
     """Resolve explicit --server, else AIUI_SERVER_URL, else live registry, else default."""
     import os
 
     explicit = (server or "").strip()
-    if explicit and explicit != "http://127.0.0.1:8000":
+    if explicit and explicit.rstrip("/") != "http://127.0.0.1:8000":
         return explicit
     env_url = os.environ.get("AIUI_SERVER_URL", "").strip()
     if env_url:
