@@ -14,6 +14,8 @@ Run:
 
 from __future__ import annotations
 
+from typing import Any, Dict, List, Union
+
 import praisonaiui as aiui
 
 aiui.set_branding(title="A2UI Studio")
@@ -159,7 +161,7 @@ def _build_assistant_agent():
     from praisonaiui.a2ui_utils import coerce_a2ui_tool_messages
 
     @tool
-    def send_a2ui_messages(messages):
+    def send_a2ui_messages(messages: Union[List[Dict[str, Any]], Dict[str, Any], str]) -> Dict[str, Any]:
         """
         Push A2UI v0.9 UI to the canvas. Always call this for buttons, layouts, forms.
 

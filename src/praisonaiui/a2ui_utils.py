@@ -387,14 +387,21 @@ def parse_a2ui_jsonl(text: str) -> List[Dict[str, Any]]:
     except json.JSONDecodeError:
         pass
 
+    # JSONL fallback. Each line may hold several concatenated values (LLMs often
+    # emit ``{...}{...}`` or ``[...]{...}``); markdown fence lines are skipped.
+    decoder = json.JSONDecoder()
     out: List[Dict[str, Any]] = []
     for line in stripped.splitlines():
         line = line.strip()
-        if not line or line.startswith("#"):
+        if not line or line.startswith(("#", "```")):
             continue
-        item = json.loads(line)
-        if isinstance(item, dict):
-            out.append(item)
+        pos = 0
+        while pos < len(line):
+            item, pos = decoder.raw_decode(line, pos)
+            items = item if isinstance(item, list) else [item]
+            out.extend(m for m in items if isinstance(m, dict))
+            while pos < len(line) and line[pos] in " \t,":
+                pos += 1
     return out
 
 

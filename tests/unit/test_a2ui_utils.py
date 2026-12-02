@@ -220,6 +220,26 @@ class TestV08CompatibilityAndBuilders:
         assert coerced[0]["createSurface"]["surfaceId"] == "s1"
         assert coerced[2]["updateDataModel"]["value"]["msg"] == "Hi"
 
+    def test_parse_concatenated_model_output(self):
+        """Regression #733: single-line concatenated values raised 'Extra data'."""
+        import pytest
+
+        from praisonaiui.a2ui_utils import coerce_a2ui_tool_messages, parse_a2ui_jsonl
+
+        create = '{"createSurface":{"surfaceId":"main","catalogId":"basic"}}'
+        update = '{"updateComponents":{"surfaceId":"main","components":[{"id":"root","component":"Text","text":"E2E"}]}}'
+
+        assert len(parse_a2ui_jsonl(create + update)) == 2
+        assert len(parse_a2ui_jsonl(create + ", " + update)) == 2
+        assert len(parse_a2ui_jsonl("[" + create + "]" + update)) == 2
+        assert len(parse_a2ui_jsonl("```json\n[" + create + "," + update + "]\n```")) == 2
+
+        coerced = coerce_a2ui_tool_messages(create + update)
+        assert coerced[1]["updateComponents"]["components"][0]["text"] == "E2E"
+
+        with pytest.raises(ValueError):
+            coerce_a2ui_tool_messages(create + " not json")
+
     def test_builders_and_capabilities(self):
         import praisonaiui as aiui
 
