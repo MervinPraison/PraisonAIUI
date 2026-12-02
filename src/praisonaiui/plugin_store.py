@@ -106,18 +106,25 @@ class InMemoryPluginStore:
             return len(keys)
 
     def search(self, query: str, *, prefix: str = "", limit: int = 20) -> List[Tuple[str, Any]]:
-        tokens = [t.lower() for t in _TOKEN_RE.findall(query or "")]
-        if not tokens:
-            return self.list_prefix(prefix)[: max(1, limit)]
+        raw = (query or "").strip()
+        cap = max(1, int(limit))
+        if not raw:
+            return self.list_prefix(prefix)[:cap]
+        tokens = [t.lower() for t in _TOKEN_RE.findall(raw)]
         with self._lock:
             hits: List[Tuple[str, Any]] = []
+            needle = raw.lower()
             for k, v in self._data.items():
                 if prefix and not k.startswith(prefix):
                     continue
                 body = self._search_text.get(k, "")
-                if all(t in body or t in k.lower() for t in tokens):
+                k_low = k.lower()
+                if tokens:
+                    if all(t in body or t in k_low for t in tokens):
+                        hits.append((k, v))
+                elif needle in body or needle in k_low:
                     hits.append((k, v))
-            return hits[: max(1, limit)]
+            return hits[:cap]
 
 
 class SQLitePluginStore:
@@ -157,6 +164,28 @@ class SQLitePluginStore:
                     """
                 )
                 self._fts_enabled = True
+                # Backfill any pre-existing aiui_kv rows from older DBs created before FTS5.
+                missing = conn.execute(
+                    """
+                    SELECT kv.key, kv.value_json
+                    FROM aiui_kv kv
+                    WHERE kv.namespace = ?
+                      AND NOT EXISTS (
+                          SELECT 1 FROM aiui_kv_fts f
+                          WHERE f.namespace = kv.namespace AND f.key = kv.key
+                      )
+                    """,
+                    (self._ns,),
+                ).fetchall()
+                for k, v_json in missing:
+                    try:
+                        parsed = json.loads(v_json)
+                    except ValueError:
+                        parsed = v_json
+                    conn.execute(
+                        "INSERT INTO aiui_kv_fts (namespace, key, body) VALUES (?, ?, ?)",
+                        (self._ns, k, f"{k} {_extract_search_text(parsed)}"),
+                    )
             except sqlite3.OperationalError:
                 self._fts_enabled = False
 
@@ -236,10 +265,22 @@ class SQLitePluginStore:
 
     def search(self, query: str, *, prefix: str = "", limit: int = 20) -> List[Tuple[str, Any]]:
         """Full-text search records in this namespace using SQLite FTS5 (BM25 ranked)."""
-        fts_q = _fts_query(query)
+        raw = (query or "").strip()
         cap = max(1, min(int(limit), 200))
-        if not fts_q:
+        if not raw:
             return self.list_prefix(prefix)[:cap]
+        fts_q = _fts_query(raw)
+        if not fts_q:
+            # Non-empty punctuation-only query: literal substring match instead of returning all rows.
+            needle = raw.lower()
+            out: List[Tuple[str, Any]] = []
+            for k, val in self.list_prefix(prefix):
+                hay = f"{k} {_extract_search_text(val)}".lower()
+                if needle in hay:
+                    out.append((k, val))
+                    if len(out) >= cap:
+                        break
+            return out
         with self._lock, self._connect() as conn:
             if self._fts_enabled:
                 if prefix:
