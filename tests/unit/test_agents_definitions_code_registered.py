@@ -103,3 +103,23 @@ def test_duplicate_code_registered_agent_creates_stored_copy(monkeypatch):
     assert copy["name"] == "assistant (Copy)"
     assert copy.get("source") != "gateway"
     assert reg.get(copy["id"]) is not None
+
+
+def test_run_uses_registered_agent_object(monkeypatch):
+    class _Runnable:
+        def start(self, prompt):
+            return f"registered:{prompt}"
+
+    monkeypatch.setattr(server, "_agents", {})
+    server.register_agent("runner", _Runnable())
+    monkeypatch.setattr(agents, "get_agent_registry", lambda: agents.SimpleAgentRegistry())
+
+    class _RunReq:
+        path_params = {"agent_id": "runner"}
+
+        async def json(self):
+            return {"prompt": "hi"}
+
+    res = asyncio.run(agents.AgentsCrudFeature()._run(_RunReq()))
+    assert res.status_code == 200
+    assert json.loads(res.body)["result"] == "registered:hi"

@@ -739,6 +739,14 @@ class AgentsCrudFeature(BaseFeatureProtocol):
             except ImportError:
                 pass
 
+            # A register_agent() row runs the registered object, not a rebuilt copy
+            if agent is None and agent_def.get("source") == "gateway":
+                from praisonaiui.server import _agents
+
+                registered = (_agents.get(agent_id) or {}).get("agent")
+                if callable(getattr(registered, "start", None)):
+                    agent = registered
+
             # G7: Fallback — create agent with tools from CRUD definition
             if agent is None:
                 from praisonaiagents import Agent
