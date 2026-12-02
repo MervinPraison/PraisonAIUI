@@ -171,7 +171,11 @@ class SimpleAgentRegistry(AgentRegistryProtocol):
                     }
         except Exception:
             pass
-        return None
+        # Fallback: agents added with register_agent()
+        try:
+            return _code_agent_def(agent_id)
+        except Exception:
+            return None
 
     def update(self, agent_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         self._ensure_loaded()
@@ -297,6 +301,50 @@ def get_agent_registry() -> AgentRegistryProtocol:
             logger.debug("SDKAgentRegistry init failed (%s), using SimpleAgentRegistry", e)
             _agent_registry = SimpleAgentRegistry()
     return _agent_registry
+
+
+def _code_agent_def(name: str) -> Optional[Dict[str, Any]]:
+    """A read-only definition for an agent added with ``register_agent()``.
+
+    Uses ``source: "gateway"`` so the Agents page shows it as an in-code row.
+    """
+    from praisonaiui.server import _agents
+
+    info = _agents.get(name)
+    if info is None:
+        return None
+    obj = info.get("agent")
+    raw_llm = getattr(obj, "llm", None) if obj is not None else None
+    model = getattr(raw_llm, "model", None) or raw_llm or "gpt-4o-mini"
+    desc = (
+        info.get("description")
+        or (getattr(obj, "description", None) if obj is not None else None)
+        or (getattr(obj, "backstory", None) if obj is not None else None)
+        or (getattr(obj, "role", None) if obj is not None else None)
+        or ""
+    )
+    raw_tools = (getattr(obj, "tools", None) if obj is not None else None) or []
+    tools: List[str] = []
+    for t in raw_tools:
+        if isinstance(t, str):
+            tname = t
+        elif isinstance(t, dict):
+            tname = str(t.get("name") or "")
+        else:
+            tname = str(getattr(t, "name", None) or getattr(t, "__name__", "") or "")
+        if tname:
+            tools.append(tname)
+    return {
+        "id": str(name),
+        "name": str(getattr(obj, "name", None) or name),
+        "description": str(desc),
+        "instructions": str((getattr(obj, "instructions", None) if obj is not None else None) or ""),
+        "model": str(model),
+        "tools": tools,
+        "source": "gateway",
+        "status": "active",
+        "created_at": time.time(),
+    }
 
 
 def _sync_to_gateway(agent_def: Dict[str, Any]) -> None:
@@ -526,6 +574,21 @@ class AgentsCrudFeature(BaseFeatureProtocol):
                         )
         except Exception as e:
             logger.debug("Gateway merge failed: %s", e)
+
+        # Merge agents added with register_agent() (server._agents)
+        try:
+            from praisonaiui.server import _agents
+
+            seen = {a["id"] for a in agents}
+            for name in list(_agents):
+                key = str(name)
+                if key not in seen:
+                    entry = _code_agent_def(name)
+                    if entry is not None:
+                        agents.append(entry)
+                        seen.add(key)
+        except Exception as e:
+            logger.debug("Code agent merge failed: %s", e)
 
         if status_filter:
             agents = [a for a in agents if a.get("status") == status_filter]
