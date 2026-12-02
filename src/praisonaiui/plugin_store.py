@@ -8,11 +8,48 @@ swappable for Redis/Postgres, thread-safe, and atomic WAL writes in SQLite.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Protocol, Tuple, Union, runtime_checkable
+from typing import Any, Dict, List, Optional, Protocol, Tuple, Union, runtime_checkable
+
+_TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
+
+
+def _extract_search_text(value: Any, max_chars: int = 8000) -> str:
+    """Flatten JSON-like values into a bounded, searchable plain-text string."""
+    parts: List[str] = []
+    total = 0
+
+    def _walk(obj: Any) -> None:
+        nonlocal total
+        if total >= max_chars or obj is None or isinstance(obj, bool):
+            return
+        if isinstance(obj, (str, int, float)):
+            s = str(obj).strip()
+            if s:
+                take = s[: max_chars - total]
+                parts.append(take)
+                total += len(take) + 1
+        elif isinstance(obj, dict):
+            for v in obj.values():
+                _walk(v)
+        elif isinstance(obj, (list, tuple)):
+            for item in obj:
+                _walk(item)
+
+    _walk(value)
+    return " ".join(parts)
+
+
+def _fts_query(raw: str) -> str:
+    """Convert arbitrary user input into a safe FTS5 prefix-AND query."""
+    tokens = _TOKEN_RE.findall(raw or "")
+    if not tokens:
+        return ""
+    return " ".join(f'"{tok}"*' for tok in tokens[:12])
 
 
 @runtime_checkable
@@ -31,18 +68,21 @@ class InMemoryPluginStore:
 
     def __init__(self) -> None:
         self._data: Dict[str, Any] = {}
+        self._search_text: Dict[str, str] = {}
         self._lock = threading.RLock()
 
     def get(self, key: str, default: Any = None) -> Any:
         with self._lock:
             return self._data.get(key, default)
 
-    def set(self, key: str, value: Any) -> None:
+    def set(self, key: str, value: Any, *, search_text: Optional[str] = None) -> None:
         with self._lock:
             self._data[key] = value
+            self._search_text[key] = (search_text if search_text is not None else _extract_search_text(value)).lower()
 
     def delete(self, key: str) -> bool:
         with self._lock:
+            self._search_text.pop(key, None)
             return self._data.pop(key, None) is not None
 
     def list_prefix(self, prefix: str = "") -> List[Tuple[str, Any]]:
@@ -57,21 +97,38 @@ class InMemoryPluginStore:
             if not prefix:
                 n = len(self._data)
                 self._data.clear()
+                self._search_text.clear()
                 return n
             keys = [k for k in self._data if k.startswith(prefix)]
             for k in keys:
                 del self._data[k]
+                self._search_text.pop(k, None)
             return len(keys)
+
+    def search(self, query: str, *, prefix: str = "", limit: int = 20) -> List[Tuple[str, Any]]:
+        tokens = [t.lower() for t in _TOKEN_RE.findall(query or "")]
+        if not tokens:
+            return self.list_prefix(prefix)[: max(1, limit)]
+        with self._lock:
+            hits: List[Tuple[str, Any]] = []
+            for k, v in self._data.items():
+                if prefix and not k.startswith(prefix):
+                    continue
+                body = self._search_text.get(k, "")
+                if all(t in body or t in k.lower() for t in tokens):
+                    hits.append((k, v))
+            return hits[: max(1, limit)]
 
 
 class SQLitePluginStore:
-    """Stdlib SQLite-backed ``PluginStoreProtocol`` with WAL durability."""
+    """Stdlib SQLite-backed ``PluginStoreProtocol`` with WAL durability and FTS5 search."""
 
     def __init__(self, path: Union[str, Path], *, namespace: str = "default") -> None:
         self._path = Path(path)
         self._path.parent.mkdir(parents=True, exist_ok=True)
         self._ns = (namespace or "default").strip() or "default"
         self._lock = threading.RLock()
+        self._fts_enabled = False
         self._init_db()
 
     def _connect(self) -> sqlite3.Connection:
@@ -92,6 +149,16 @@ class SQLitePluginStore:
                 )
                 """
             )
+            try:
+                conn.execute(
+                    """
+                    CREATE VIRTUAL TABLE IF NOT EXISTS aiui_kv_fts
+                    USING fts5(namespace UNINDEXED, key UNINDEXED, body)
+                    """
+                )
+                self._fts_enabled = True
+            except sqlite3.OperationalError:
+                self._fts_enabled = False
 
     def get(self, key: str, default: Any = None) -> Any:
         with self._lock, self._connect() as conn:
@@ -103,8 +170,9 @@ class SQLitePluginStore:
                 return default
             return json.loads(row[0])
 
-    def set(self, key: str, value: Any) -> None:
+    def set(self, key: str, value: Any, *, search_text: Optional[str] = None) -> None:
         encoded = json.dumps(value, separators=(",", ":"))
+        body = search_text if search_text is not None else _extract_search_text(value)
         now = time.time()
         with self._lock, self._connect() as conn:
             conn.execute(
@@ -116,6 +184,12 @@ class SQLitePluginStore:
                 """,
                 (self._ns, key, encoded, now),
             )
+            if self._fts_enabled:
+                conn.execute("DELETE FROM aiui_kv_fts WHERE namespace = ? AND key = ?", (self._ns, key))
+                conn.execute(
+                    "INSERT INTO aiui_kv_fts (namespace, key, body) VALUES (?, ?, ?)",
+                    (self._ns, key, f"{key} {body}"),
+                )
 
     def delete(self, key: str) -> bool:
         with self._lock, self._connect() as conn:
@@ -123,6 +197,8 @@ class SQLitePluginStore:
                 "DELETE FROM aiui_kv WHERE namespace = ? AND key = ?",
                 (self._ns, key),
             )
+            if self._fts_enabled:
+                conn.execute("DELETE FROM aiui_kv_fts WHERE namespace = ? AND key = ?", (self._ns, key))
             return cur.rowcount > 0
 
     def list_prefix(self, prefix: str = "") -> List[Tuple[str, Any]]:
@@ -142,13 +218,67 @@ class SQLitePluginStore:
     def clear(self, prefix: str = "") -> int:
         with self._lock, self._connect() as conn:
             if prefix:
+                like = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
                 cur = conn.execute(
                     "DELETE FROM aiui_kv WHERE namespace = ? AND key LIKE ? ESCAPE '\\'",
-                    (self._ns, prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"),
+                    (self._ns, like),
                 )
+                if self._fts_enabled:
+                    conn.execute(
+                        "DELETE FROM aiui_kv_fts WHERE namespace = ? AND key LIKE ? ESCAPE '\\'",
+                        (self._ns, like),
+                    )
             else:
                 cur = conn.execute("DELETE FROM aiui_kv WHERE namespace = ?", (self._ns,))
+                if self._fts_enabled:
+                    conn.execute("DELETE FROM aiui_kv_fts WHERE namespace = ?", (self._ns,))
             return cur.rowcount
+
+    def search(self, query: str, *, prefix: str = "", limit: int = 20) -> List[Tuple[str, Any]]:
+        """Full-text search records in this namespace using SQLite FTS5 (BM25 ranked)."""
+        fts_q = _fts_query(query)
+        cap = max(1, min(int(limit), 200))
+        if not fts_q:
+            return self.list_prefix(prefix)[:cap]
+        with self._lock, self._connect() as conn:
+            if self._fts_enabled:
+                if prefix:
+                    like = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+                    rows = conn.execute(
+                        """
+                        SELECT kv.key, kv.value_json
+                        FROM aiui_kv_fts f
+                        JOIN aiui_kv kv ON kv.namespace = f.namespace AND kv.key = f.key
+                        WHERE f.namespace = ? AND f.key LIKE ? ESCAPE '\\' AND f.body MATCH ?
+                        ORDER BY bm25(aiui_kv_fts), kv.updated_at DESC
+                        LIMIT ?
+                        """,
+                        (self._ns, like, fts_q, cap),
+                    ).fetchall()
+                else:
+                    rows = conn.execute(
+                        """
+                        SELECT kv.key, kv.value_json
+                        FROM aiui_kv_fts f
+                        JOIN aiui_kv kv ON kv.namespace = f.namespace AND kv.key = f.key
+                        WHERE f.namespace = ? AND f.body MATCH ?
+                        ORDER BY bm25(aiui_kv_fts), kv.updated_at DESC
+                        LIMIT ?
+                        """,
+                        (self._ns, fts_q, cap),
+                    ).fetchall()
+                return [(k, json.loads(v)) for k, v in rows]
+
+            # Fallback for SQLite builds compiled without FTS5.
+            tokens = [t.lower() for t in _TOKEN_RE.findall(query or "")]
+            out: List[Tuple[str, Any]] = []
+            for k, val in self.list_prefix(prefix):
+                hay = f"{k} {_extract_search_text(val)}".lower()
+                if all(t in hay for t in tokens):
+                    out.append((k, val))
+                    if len(out) >= cap:
+                        break
+            return out
 
 
 __all__ = [
