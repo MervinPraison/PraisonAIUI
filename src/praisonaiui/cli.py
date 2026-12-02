@@ -2541,15 +2541,10 @@ def _live_host(host: str) -> str:
 
 
 def _resolve_session_server(server: Optional[str]) -> str:
-    """Resolve explicit --server, else AIUI_SERVER_URL, else live registry, else default."""
-    import os
-
+    """Resolve explicit custom --server, else newest live ``aiui run``, else default."""
     explicit = (server or "").strip()
     if explicit and explicit.rstrip("/") != "http://127.0.0.1:8000":
         return explicit
-    env_url = os.environ.get("AIUI_SERVER_URL", "").strip()
-    if env_url:
-        return env_url
     try:
         from praisonaiui.live_registry import discover_live_sessions
 

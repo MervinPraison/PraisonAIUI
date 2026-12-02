@@ -89,7 +89,6 @@ def test_cli_resolve_session_server_auto_discovers_live_aiui(tmp_path: Path, mon
     assert _live_host("127.0.0.1") == "127.0.0.1"
 
     monkeypatch.setenv("PRAISONAI_HOME", str(tmp_path))
-    monkeypatch.delenv("AIUI_SERVER_URL", raising=False)
 
     # No live server -> default
     assert _resolve_session_server("http://127.0.0.1:8000") == "http://127.0.0.1:8000"
@@ -103,8 +102,5 @@ def test_cli_resolve_session_server_auto_discovers_live_aiui(tmp_path: Path, mon
         assert _resolve_session_server("http://127.0.0.1:8000") == "http://127.0.0.1:8099"
         assert _resolve_session_server("http://127.0.0.1:8000/") == "http://127.0.0.1:8099"
         assert _resolve_session_server(None) == "http://127.0.0.1:8099"
-        # AIUI_SERVER_URL overrides live discovery when using default --server
-        monkeypatch.setenv("AIUI_SERVER_URL", "http://127.0.0.1:8123")
-        assert _resolve_session_server("http://127.0.0.1:8000") == "http://127.0.0.1:8123"
     finally:
         reg.unregister()
