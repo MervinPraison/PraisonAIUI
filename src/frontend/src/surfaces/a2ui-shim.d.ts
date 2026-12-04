@@ -25,8 +25,9 @@ declare module '@a2ui/web_core/v0_9' {
 }
 
 declare module '@a2ui/react/v0_9' {
-    import type { ComponentType } from 'react'
+    import type { ComponentType, Context } from 'react'
     export const basicCatalog: unknown
+    export const MarkdownContext: Context<((markdown: string) => Promise<string>) | undefined>
     export const A2uiSurface: ComponentType<{
         surface: unknown
         processor: unknown
