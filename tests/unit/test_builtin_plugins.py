@@ -1032,3 +1032,4 @@ def test_api_debug_reports_ui_version_without_praisonaiui_dist(monkeypatch):
     monkeypatch.setattr(md, "version", fake_version)
     packages = _client().get("/api/debug").json()["packages"]
     assert packages["praisonaiui"] == __version__
+    assert srv._get_version() == __version__  # health "version" no longer "dev"

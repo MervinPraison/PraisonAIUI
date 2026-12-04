@@ -3147,13 +3147,10 @@ async def api_page_action(request: Request) -> Response:
 
 
 def _get_version() -> str:
-    """Get praisonaiui version."""
-    try:
-        from importlib.metadata import version
+    """Get praisonaiui version (the PyPI distribution is named ``aiui``)."""
+    from praisonaiui.__version__ import __version__
 
-        return version("praisonaiui")
-    except Exception:
-        return "dev"
+    return __version__
 
 
 def track_usage(session_id: str = "unknown", model: str = "unknown", tokens: int = 0):
