@@ -2530,7 +2530,7 @@ async def api_overview(request: Request) -> JSONResponse:
         {
             "status": "ok",
             "runtimeType": "AIUI",
-            "version": _get_version(),
+            "version": _shell_version(),
             "uptime_seconds": round(time.time() - _server_start_time, 1),
             "python_version": sys.version,
             "provider": provider_name,
@@ -2597,11 +2597,9 @@ async def api_debug(request: Request) -> JSONResponse:
     """Debug info — versions, env, loaded modules."""
     import platform
 
-    from praisonaiui.__version__ import __version__ as ui_version
-
     # The PyPI distribution is "aiui", so metadata lookup of "praisonaiui" fails;
     # report the module version, the same source as `aiui --version` / doctor.
-    pkg_versions = {"praisonaiui": ui_version}
+    pkg_versions = {"praisonaiui": _shell_version()}
     for pkg in ["praisonaiagents", "openai", "starlette", "uvicorn"]:
         try:
             from importlib.metadata import version as pkg_version
@@ -3144,13 +3142,6 @@ async def api_page_action(request: Request) -> Response:
         return await page_params.dispatch_page_action(handler, data)
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
-
-
-def _get_version() -> str:
-    """Get praisonaiui version (the PyPI distribution is named ``aiui``)."""
-    from praisonaiui.__version__ import __version__
-
-    return __version__
 
 
 def track_usage(session_id: str = "unknown", model: str = "unknown", tokens: int = 0):
