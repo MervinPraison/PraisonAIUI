@@ -335,11 +335,13 @@ aiui test all --server http://127.0.0.1:8082
 Every subcommand takes `--server` / `-s` (default `http://127.0.0.1:8082`);
 `canvas` also takes `--agent`, for example
 `aiui test canvas --agent assistant` against `examples/python/30-a2ui-canvas`.
-`aiui test all` runs `canvas` without `--agent`.
+`aiui test all` also takes `--agent` and passes it to `canvas`; without it,
+`all` runs `canvas` without the chat → surface check.
 `chat` and `memory` need an app that replies with a model.
 
 A green `aiui test all` does not prove that an agent's A2UI tool calls reach the
-canvas: `chat` uses plain-text prompts and `all` runs `canvas` without `--agent`.
+canvas: `chat` uses plain-text prompts and, unless you pass `--agent NAME`, `all`
+runs `canvas` without the chat → surface check.
 The chat → surface path is covered in CI by
 `tests/integration/test_a2ui_integration.py` (stub provider, no API key), and
 against a live model with `aiui test canvas --agent <name>`.
