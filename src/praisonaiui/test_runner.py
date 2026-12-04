@@ -4,6 +4,7 @@ Usage::
 
     # Against a running server
     aiui test all --server http://127.0.0.1:8082
+    aiui test all -s http://127.0.0.1:8082 --agent assistant   # + chat -> surface
 
     # Individual tests
     aiui test chat -s http://127.0.0.1:8082
@@ -1137,8 +1138,14 @@ def _check_agent_updates_surface(server: str, agent: str, r: _Results, timeout: 
 
 
 @test_app.command("all")
-def test_all(server: str = _SERVER_OPT) -> None:
-    """Run all integration tests."""
+def test_all(
+    server: str = _SERVER_OPT,
+    agent: Annotated[
+        Optional[str],
+        typer.Option("--agent", help="Pass to canvas: ask this agent to update a surface"),
+    ] = None,
+) -> None:
+    """Run all integration tests (``--agent`` is passed through to ``canvas``)."""
     console.print(
         Panel(
             "[bold]Running ALL integration tests[/bold]",
@@ -1190,7 +1197,7 @@ def test_all(server: str = _SERVER_OPT) -> None:
 
     console.print("\n" + "═" * 50)
     try:
-        test_canvas(server)
+        test_canvas(server, agent=agent)
     except SystemExit as e:
         if e.code:
             failed = True

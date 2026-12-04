@@ -124,3 +124,15 @@ def test_agent_chat_not_sent_without_agent(monkeypatch, tmp_path):
     sent = _fake_chat(monkeypatch, agent_pushes=True)
     test_runner.test_canvas(server="http://x")
     assert sent == []
+
+
+def test_all_passes_agent_to_canvas(monkeypatch):
+    """#746: ``aiui test all --agent NAME`` must run the chat -> surface check."""
+    seen: list = []
+    for name in ("test_endpoints", "test_chat", "test_memory", "test_sessions", "test_features"):
+        monkeypatch.setattr(test_runner, name, lambda server: None)
+    monkeypatch.setattr(test_runner, "_check_server", lambda server: True)
+    monkeypatch.setattr(test_runner, "test_canvas", lambda server, agent=None: seen.append(agent))
+    test_runner.test_all(server="http://x", agent="assistant")
+    test_runner.test_all(server="http://x")
+    assert seen == ["assistant", None]
