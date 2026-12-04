@@ -1014,3 +1014,22 @@ def test_jobs_proxy_belongs_to_builtin_jobs(_jobs_proxy):
     assert "/api/jobs" in later
     set_extensions(disabled=["builtin.jobs"])
     assert _proxy_index(srv.create_app()) is None
+
+
+def test_api_debug_reports_ui_version_without_praisonaiui_dist(monkeypatch):
+    """#747: PyPI ships the "aiui" distribution, so metadata has no "praisonaiui"."""
+    import importlib.metadata as md
+
+    from praisonaiui.__version__ import __version__
+
+    real = md.version
+
+    def fake_version(name):
+        if name == "praisonaiui":
+            raise md.PackageNotFoundError(name)
+        return real(name)
+
+    monkeypatch.setattr(md, "version", fake_version)
+    packages = _client().get("/api/debug").json()["packages"]
+    assert packages["praisonaiui"] == __version__
+    assert _client().get("/api/overview").json()["version"] == __version__  # was "dev"
