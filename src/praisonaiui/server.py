@@ -2597,8 +2597,12 @@ async def api_debug(request: Request) -> JSONResponse:
     """Debug info — versions, env, loaded modules."""
     import platform
 
-    pkg_versions = {}
-    for pkg in ["praisonaiui", "praisonaiagents", "openai", "starlette", "uvicorn"]:
+    from praisonaiui.__version__ import __version__ as ui_version
+
+    # The PyPI distribution is "aiui", so metadata lookup of "praisonaiui" fails;
+    # report the module version, the same source as `aiui --version` / doctor.
+    pkg_versions = {"praisonaiui": ui_version}
+    for pkg in ["praisonaiagents", "openai", "starlette", "uvicorn"]:
         try:
             from importlib.metadata import version as pkg_version
 
