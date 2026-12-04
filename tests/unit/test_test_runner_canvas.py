@@ -136,3 +136,39 @@ def test_all_passes_agent_to_canvas(monkeypatch):
     test_runner.test_all(server="http://x", agent="assistant")
     test_runner.test_all(server="http://x")
     assert seen == ["assistant", None]
+
+
+def test_all_cli_parses_agent_option(monkeypatch):
+    """Verify Typer CLI flag parsing forwards ``--agent`` into ``test_canvas``."""
+    from typer.testing import CliRunner
+
+    seen: list = []
+    for name in ("test_endpoints", "test_chat", "test_memory", "test_sessions", "test_features"):
+        monkeypatch.setattr(test_runner, name, lambda server: None)
+    monkeypatch.setattr(test_runner, "_check_server", lambda server: True)
+    monkeypatch.setattr(test_runner, "test_canvas", lambda server, agent=None: seen.append(agent))
+
+    res = CliRunner().invoke(
+        test_runner.test_app, ["all", "--server", "http://x", "--agent", "assistant"]
+    )
+    assert res.exit_code == 0, res.output
+    assert seen == ["assistant"]
+
+
+def test_all_runs_canvas_even_after_earlier_typer_exit(monkeypatch):
+    """An earlier suite raising ``typer.Exit(1)`` must not skip ``canvas --agent``."""
+    seen: list = []
+
+    def _fail(_server):
+        raise typer.Exit(code=1)
+
+    for name in ("test_endpoints", "test_memory", "test_sessions", "test_features"):
+        monkeypatch.setattr(test_runner, name, lambda server: None)
+    monkeypatch.setattr(test_runner, "test_chat", _fail)
+    monkeypatch.setattr(test_runner, "_check_server", lambda server: True)
+    monkeypatch.setattr(test_runner, "test_canvas", lambda server, agent=None: seen.append(agent))
+
+    with pytest.raises(typer.Exit) as exc:
+        test_runner.test_all(server="http://x", agent="assistant")
+    assert exc.value.exit_code == 1
+    assert seen == ["assistant"]

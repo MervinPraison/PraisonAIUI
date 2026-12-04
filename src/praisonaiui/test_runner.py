@@ -1159,48 +1159,22 @@ def test_all(
         raise typer.Exit(code=1)
 
     failed = False
-
-    console.print("\n" + "═" * 50)
-    try:
-        test_endpoints(server)
-    except SystemExit as e:
-        if e.code:
-            failed = True
-
-    console.print("\n" + "═" * 50)
-    try:
-        test_chat(server)
-    except SystemExit as e:
-        if e.code:
-            failed = True
-
-    console.print("\n" + "═" * 50)
-    try:
-        test_memory(server)
-    except SystemExit as e:
-        if e.code:
-            failed = True
-
-    console.print("\n" + "═" * 50)
-    try:
-        test_sessions(server)
-    except SystemExit as e:
-        if e.code:
-            failed = True
-
-    console.print("\n" + "═" * 50)
-    try:
-        test_features(server)
-    except SystemExit as e:
-        if e.code:
-            failed = True
-
-    console.print("\n" + "═" * 50)
-    try:
-        test_canvas(server, agent=agent)
-    except SystemExit as e:
-        if e.code:
-            failed = True
+    suites = (
+        lambda: test_endpoints(server),
+        lambda: test_chat(server),
+        lambda: test_memory(server),
+        lambda: test_sessions(server),
+        lambda: test_features(server),
+        lambda: test_canvas(server, agent=agent),
+    )
+    for run_suite in suites:
+        console.print("\n" + "═" * 50)
+        try:
+            run_suite()
+        except (SystemExit, typer.Exit) as e:
+            code = getattr(e, "exit_code", getattr(e, "code", 0))
+            if code:
+                failed = True
 
     console.print("\n" + "═" * 50)
     if failed:
