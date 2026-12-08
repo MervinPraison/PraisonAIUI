@@ -196,8 +196,8 @@ const defaultLayoutFirstScreen = [
     // 278,800 B (+950 B, 2026-12-01): @aiui/sdk useWebSocket hook + setThemeMode/toggleThemeMode (Linux CI zlib: 278.67 kB).
     // 279,100 B (+300 B, 2026-12-01): VoiceConfig live voice metadata fields in chat-engine/voice.ts + Thread.tsx (+Linux CI zlib headroom).
     // 279,500 B (+400 B, 2026-12-01): @aiui/sdk useWebSocket cursor resume (ws-cursor) + useRemoteControl (remote-control) (+Linux CI zlib headroom).
-    // 280,300 B (+800 B, 2026-12-08): sdk/connection.ts reachability tracker + kit FrameTitle single-h1 guard (+Linux CI zlib headroom).
-    limit: '280300 B',
+    // 280,650 B (+1,150 B, 2026-12-08): sdk/connection.ts reachability + lib/useMainHasH1.ts single-h1 guard + kit FrameTitle (Linux CI zlib: 280.50 kB).
+    limit: '280650 B',
     gzip: true,
   },
 ]
@@ -268,8 +268,8 @@ export default [
   // 153.8 kB (+900 B, 2026-12-01): @aiui/sdk useWebSocket hook + setThemeMode/toggleThemeMode (Linux CI zlib: 153.66 kB).
   // 154.0 kB (+200 B, 2026-12-01): lazy LiveVoice chunk Tailwind utilities + Linux CI zlib headroom.
   // 154.4 kB (+400 B, 2026-12-01): @aiui/sdk useWebSocket cursor resume (ws-cursor) + useRemoteControl (remote-control) (+Linux CI zlib headroom).
-  // 155.1 kB (+700 B, 2026-12-08): sdk/connection.ts server reachability + lib/useMainHasH1.ts single-h1 guard for Classic & layout frames (+Linux CI zlib headroom).
-  { name: 'shell boot (JS + CSS before first paint)', path: abs(bootAll), limit: '155.1 kB', gzip: true },
+  // 155.3 kB (+900 B, 2026-12-08): sdk/connection.ts server reachability + lib/useMainHasH1.ts single-h1 guard for Classic & layout frames (Linux CI zlib: 155.19 kB).
+  { name: 'shell boot (JS + CSS before first paint)', path: abs(bootAll), limit: '155.3 kB', gzip: true },
   // +0.5 kB / +1 kB: the app pages (src/app-pages, lazy) share icon modules
   // with the chat's lazy children, so Rollup splits two of them (x, pause)
   // into chunks of their own: 140.15 kB and 250.4 kB measured. The chat's
@@ -421,8 +421,8 @@ export default [
   // 266,850 B (+1,000 B, 2026-12-01): @aiui/sdk useWebSocket hook + setThemeMode/toggleThemeMode (Linux CI zlib: 266.72 kB).
   // 267,150 B (+300 B, 2026-12-01): VoiceConfig live voice metadata fields in chat-engine/voice.ts (+Linux CI zlib headroom).
   // 267,550 B (+400 B, 2026-12-01): @aiui/sdk useWebSocket cursor resume (ws-cursor) + useRemoteControl (remote-control) (+Linux CI zlib headroom).
-  // 268,250 B (+700 B, 2026-12-08): sdk/connection.ts reachability + lib/useMainHasH1.ts single-h1 guard (+Linux CI zlib headroom).
-  { name: '/chat first screen JS (boot + chat route)', path: abs([...bootJs, ...chatRouteJs]), limit: '268250 B', gzip: true },
+  // 268,550 B (+1,000 B, 2026-12-08): sdk/connection.ts reachability + lib/useMainHasH1.ts single-h1 guard (Linux CI zlib: 268.41 kB).
+  { name: '/chat first screen JS (boot + chat route)', path: abs([...bootJs, ...chatRouteJs]), limit: '268550 B', gzip: true },
   // 23.4 kB after dropping the sources no build includes from the Tailwind scan.
   // 26.05 kB (+50 B, 2026-11-27): :not([data-aiui-component-preview] *) isolation on article.prose (Linux CI zlib).
   // 26.1 kB (+50 B, 2026-12-01): Linux CI zlib measured 26,054 B (+4 B variance from Tailwind scan).
