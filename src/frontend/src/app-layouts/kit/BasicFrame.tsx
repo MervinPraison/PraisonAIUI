@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import type { LayoutProps } from '@/sdk/layouts'
 import { cn } from '@/lib/utils'
 import { Brand } from './Brand'
+import { FrameTitle } from './FrameTitle'
 import { NavList, NavSection } from './NavList'
 import { PluginSettingsRow } from './PluginNav'
 import { PhoneSheet } from './PhoneSheet'
@@ -132,7 +133,7 @@ export function BasicFrame({ name, chatPage, banner, ...props }: BasicFrameProps
               <Menu />
             </Button>
           )}
-          <h1 className="m-0 min-w-0 flex-1 truncate text-[15px] font-semibold tracking-tight">{page?.title ?? chrome.siteTitle}</h1>
+          <FrameTitle mainId={chrome.mainId} className="m-0 min-w-0 flex-1 truncate text-[15px] font-semibold tracking-tight">{page?.title ?? chrome.siteTitle}</FrameTitle>
           <chrome.Slot name="header:actions" className="flex items-center gap-1" />
         </header>
         {banner}

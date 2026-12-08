@@ -79,12 +79,14 @@ const LAYOUT_BUDGETS = {
   // 12.47 kB (+32 B, exactly the overage, 2026-11-26): NavList renders string/numeric page.badge across selectable layouts.
   // 12.486 kB (+16 B, exactly the overage, 2026-11-26): PhoneTopBar renders header:actions slot for notifications and plugin actions on phone.
   // 12.5 kB (+14 B, 2026-11-27): chunk hash rename from docs table CSS fix (+3 B macOS + Linux zlib headroom); no layout code changed.
-  'layout-chat-canvas': '12.5 kB',
+  // 12.75 kB (+250 B, 2026-12-08): shared kit FrameTitle (single-h1 guard) + ConnectionStatus server reachability (+Linux CI zlib headroom).
+  'layout-chat-canvas': '12.75 kB',
   // Integrated (all five frames, kit v2, the shared page-icon table in
   // lib/): 9.42 kB + 10%.
   // +0.1 kB (10.43 kB measured, #418): the kit's ConnectionStatus, now used by
   // Chat + Canvas too, splits into a shared kit chunk in this closure.
-  'layout-workbench': '10.5 kB',
+  // 10.75 kB (+250 B, 2026-12-08): shared kit FrameTitle (single-h1 guard) + ConnectionStatus server reachability (+Linux CI zlib headroom).
+  'layout-workbench': '10.75 kB',
   // The Command Deck frame (track K): rail, session tabs, status bar, phone
   // frame and shortcut sheet, plus the kit pieces it imports. 11.84 kB on
   // its branch; integrated with kit v2 (which every frame's closure holds,
@@ -97,7 +99,8 @@ const LAYOUT_BUDGETS = {
   // 15.32 kB (+2 B, exactly the overage, 2026-11-26): chunk hash rename from SDK notifications; no layout code changed.
   // 15.322 kB (+2 B, exactly the overage, 2026-11-27): chunk hash rename from <ComponentPreview> docs tag (Linux zlib); no layout code changed.
   // 15.335 kB (+13 B, 2026-11-27): Linux zlib variance + chunk hash rename from studio/preload retry; no layout code changed.
-  'layout-command': '15.335 kB',
+  // 15.55 kB (+215 B, 2026-12-08): command StatusBar adopts shared kit useConnectionState (+Linux CI zlib headroom).
+  'layout-command': '15.55 kB',
   // Guided (frame, phone tabs, chat regions, Home and Templates pages, every
   // chunk of the group) measured 15.25 kB + 10%.
   // Design fixes (kit group headers with a chevron, outline New chat, the
@@ -193,7 +196,8 @@ const defaultLayoutFirstScreen = [
     // 278,800 B (+950 B, 2026-12-01): @aiui/sdk useWebSocket hook + setThemeMode/toggleThemeMode (Linux CI zlib: 278.67 kB).
     // 279,100 B (+300 B, 2026-12-01): VoiceConfig live voice metadata fields in chat-engine/voice.ts + Thread.tsx (+Linux CI zlib headroom).
     // 279,500 B (+400 B, 2026-12-01): @aiui/sdk useWebSocket cursor resume (ws-cursor) + useRemoteControl (remote-control) (+Linux CI zlib headroom).
-    limit: '279500 B',
+    // 280,650 B (+1,150 B, 2026-12-08): sdk/connection.ts reachability + lib/useMainHasH1.ts single-h1 guard + kit FrameTitle (Linux CI zlib: 280.50 kB).
+    limit: '280650 B',
     gzip: true,
   },
 ]
@@ -264,7 +268,8 @@ export default [
   // 153.8 kB (+900 B, 2026-12-01): @aiui/sdk useWebSocket hook + setThemeMode/toggleThemeMode (Linux CI zlib: 153.66 kB).
   // 154.0 kB (+200 B, 2026-12-01): lazy LiveVoice chunk Tailwind utilities + Linux CI zlib headroom.
   // 154.4 kB (+400 B, 2026-12-01): @aiui/sdk useWebSocket cursor resume (ws-cursor) + useRemoteControl (remote-control) (+Linux CI zlib headroom).
-  { name: 'shell boot (JS + CSS before first paint)', path: abs(bootAll), limit: '154.4 kB', gzip: true },
+  // 155.3 kB (+900 B, 2026-12-08): sdk/connection.ts server reachability + lib/useMainHasH1.ts single-h1 guard for Classic & layout frames (Linux CI zlib: 155.19 kB).
+  { name: 'shell boot (JS + CSS before first paint)', path: abs(bootAll), limit: '155.3 kB', gzip: true },
   // +0.5 kB / +1 kB: the app pages (src/app-pages, lazy) share icon modules
   // with the chat's lazy children, so Rollup splits two of them (x, pause)
   // into chunks of their own: 140.15 kB and 250.4 kB measured. The chat's
@@ -416,7 +421,8 @@ export default [
   // 266,850 B (+1,000 B, 2026-12-01): @aiui/sdk useWebSocket hook + setThemeMode/toggleThemeMode (Linux CI zlib: 266.72 kB).
   // 267,150 B (+300 B, 2026-12-01): VoiceConfig live voice metadata fields in chat-engine/voice.ts (+Linux CI zlib headroom).
   // 267,550 B (+400 B, 2026-12-01): @aiui/sdk useWebSocket cursor resume (ws-cursor) + useRemoteControl (remote-control) (+Linux CI zlib headroom).
-  { name: '/chat first screen JS (boot + chat route)', path: abs([...bootJs, ...chatRouteJs]), limit: '267550 B', gzip: true },
+  // 268,550 B (+1,000 B, 2026-12-08): sdk/connection.ts reachability + lib/useMainHasH1.ts single-h1 guard (Linux CI zlib: 268.41 kB).
+  { name: '/chat first screen JS (boot + chat route)', path: abs([...bootJs, ...chatRouteJs]), limit: '268550 B', gzip: true },
   // 23.4 kB after dropping the sources no build includes from the Tailwind scan.
   // 26.05 kB (+50 B, 2026-11-27): :not([data-aiui-component-preview] *) isolation on article.prose (Linux CI zlib).
   // 26.1 kB (+50 B, 2026-12-01): Linux CI zlib measured 26,054 B (+4 B variance from Tailwind scan).

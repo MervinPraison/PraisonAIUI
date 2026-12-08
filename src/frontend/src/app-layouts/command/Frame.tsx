@@ -25,6 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent a
 import { Menu, PanelRight, Plus, SlidersHorizontal, SquarePen, SunMoon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
+import type { ConnectionState } from '@/sdk/connection'
 import type { LayoutNavItem, LayoutProps } from '@/sdk/layouts'
 import type { ApprovalItem } from '@/sdk/layoutTypes'
 import { registerCommand, useManifest } from '@/sdk/services'
@@ -44,6 +45,7 @@ import {
   PluginSettingsRow,
   preloadPhoneSheet,
   SessionList,
+  useConnectionState,
   useSessions,
 } from '@/app-layouts/kit'
 import { chatGates, fetchRecentRuns, hasRunLedger, latestAgent, useApprovals, useChat, usePending } from './data'
@@ -299,7 +301,7 @@ function StatusBar({
   activeRuns,
   approvals,
   usage,
-  online,
+  connection,
   onShortcuts,
   onPalette,
 }: {
@@ -307,19 +309,21 @@ function StatusBar({
   activeRuns: number
   approvals: number
   usage: TodayUsage | null
-  online: boolean
+  connection: ConnectionState
   onShortcuts(): void
   onPalette(): void
 }) {
   const mac = isMacPlatform()
+  const online = connection === 'online'
+  const connectionLabel = online ? 'Connected' : connection === 'disconnected' ? 'Disconnected' : 'Offline'
   return (
     <footer
       data-command-status=""
       className="flex min-h-7 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border bg-background px-3.5 py-1 text-2xs text-tier-3 tabular-nums"
     >
-      <span className="flex items-center gap-1.5" role="status">
+      <span className="flex items-center gap-1.5" role="status" data-aiui-connection={connection}>
         <span aria-hidden className={cn('size-1.5 rounded-full', online ? 'bg-success' : 'bg-destructive')} />
-        {online ? 'Connected' : 'Offline'}
+        {connectionLabel}
       </span>
       {agent && <span>agent {agent}</span>}
       <span>{activityText(activeRuns, approvals)}</span>
@@ -394,21 +398,6 @@ const BarFallback = ({ touch }: { touch?: boolean }) => (
 
 // ── state ────────────────────────────────────────────────────────────
 
-function useOnline(): boolean {
-  const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false))
-  useEffect(() => {
-    const up = () => setOnline(true)
-    const down = () => setOnline(false)
-    window.addEventListener('online', up)
-    window.addEventListener('offline', down)
-    return () => {
-      window.removeEventListener('online', up)
-      window.removeEventListener('offline', down)
-    }
-  }, [])
-  return online
-}
-
 /** Today's tokens and cost from the run ledger, asked again whenever a run ends; null without the ledger. */
 function useTodayUsage(enabled: boolean, activeRuns: number): TodayUsage | null {
   const [usage, setUsage] = useState<TodayUsage | null>(null)
@@ -451,7 +440,7 @@ export default function CommandFrame(props: LayoutProps) {
   const declared = useMemo(() => declaredGroups(nav).flatMap((g) => g.items), [nav])
   const manifest = useManifest()
   const usage = useTodayUsage(hasRunLedger(manifest), activeRuns)
-  const online = useOnline()
+  const connection = useConnectionState()
 
   const [inspectorChoice, setInspectorChoice] = useState<boolean | null>(null)
   const inspectorOpen = inspectorChoice ?? viewport === 'desktop'
@@ -757,7 +746,7 @@ export default function CommandFrame(props: LayoutProps) {
         activeRuns={activeRuns}
         approvals={pending.length}
         usage={usage}
-        online={online}
+        connection={connection}
         onShortcuts={openShortcuts}
         onPalette={() => chrome.openPalette()}
       />
