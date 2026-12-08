@@ -11,7 +11,6 @@ Architecture:
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import time
@@ -474,6 +473,8 @@ class KanbanFeature(BaseFeatureProtocol):
         since = float(request.query_params.get("since") or 0)
 
         async def stream():
+            from ._sse import sleep_or_shutdown
+
             store = get_kanban_store()
             cursor = since
             while True:
@@ -482,6 +483,7 @@ class KanbanFeature(BaseFeatureProtocol):
                     cursor = max(cursor, ev.get("ts", cursor))
                     yield f"data: {json.dumps(ev)}\n\n"
                 yield ": keepalive\n\n"
-                await asyncio.sleep(1.5)
+                if not await sleep_or_shutdown(1.5, request):
+                    break
 
         return StreamingResponse(stream(), media_type="text/event-stream")

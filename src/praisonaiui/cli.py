@@ -114,7 +114,16 @@ def _run_uvicorn(target: Any, *, sock: "socket.socket", **kwargs: Any) -> None:
     The same steps as ``uvicorn.run`` (a reloader process for ``reload=True``),
     with the listening socket passed in instead of uvicorn binding its own.
     """
+    import os
+
     import uvicorn
+
+    if "timeout_graceful_shutdown" not in kwargs:
+        raw_timeout = os.environ.get("AIUI_GRACEFUL_SHUTDOWN_TIMEOUT", "5")
+        try:
+            kwargs["timeout_graceful_shutdown"] = max(1, int(raw_timeout))
+        except ValueError:
+            kwargs["timeout_graceful_shutdown"] = 5
 
     config = uvicorn.Config(target, **kwargs)
     server = uvicorn.Server(config=config)

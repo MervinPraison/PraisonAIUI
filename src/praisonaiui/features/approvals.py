@@ -747,19 +747,24 @@ class ApprovalsFeature(BaseFeatureProtocol):
         mgr = get_approval_manager()
 
         async def event_generator():
+            from ._sse import DISCONNECTED, SHUTDOWN, TIMEOUT, wait_or_shutdown
+
             try:
                 pending_count = len(mgr.list_pending())
                 yield f'data: {{"event": "connected", "pending": {pending_count}}}\n\n'
                 while True:
-                    try:
-                        msg = await asyncio.wait_for(queue.get(), timeout=30)
-                        pc = len(mgr.list_pending())
-                        yield f'data: {{"event": "{msg["event"]}", "data": {{}}, "pending": {pc}}}\n\n'
-                    except asyncio.TimeoutError:
+                    msg = await wait_or_shutdown(queue.get(), request, timeout=30.0)
+                    if msg is SHUTDOWN or msg is DISCONNECTED:
+                        break
+                    if msg is TIMEOUT:
                         pc = len(mgr.list_pending())
                         yield f'data: {{"event": "ping", "pending": {pc}}}\n\n'
+                        continue
+                    pc = len(mgr.list_pending())
+                    yield f'data: {{"event": "{msg["event"]}", "data": {{}}, "pending": {pc}}}\n\n'
             finally:
-                _subscribers.remove(queue)
+                if queue in _subscribers:
+                    _subscribers.remove(queue)
 
         return StreamingResponse(
             event_generator(),
