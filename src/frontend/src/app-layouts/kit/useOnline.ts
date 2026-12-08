@@ -1,18 +1,17 @@
 import { useSyncExternalStore } from 'react'
+import { getConnectionState, subscribeConnection, type ConnectionState } from '@/sdk/connection'
 
-function subscribe(fn: () => void): () => void {
-  window.addEventListener('online', fn)
-  window.addEventListener('offline', fn)
-  return () => {
-    window.removeEventListener('online', fn)
-    window.removeEventListener('offline', fn)
-  }
+/**
+ * Live app-server connectivity (`'online' | 'disconnected' | 'offline'`).
+ * Combines browser online/offline state with same-origin fetch/SSE transport
+ * signals so a stopped local server flips out of `'online'` immediately and
+ * recovers automatically once it comes back.
+ */
+export function useConnectionState(): ConnectionState {
+  return useSyncExternalStore(subscribeConnection, getConnectionState, getConnectionState)
 }
 
-const readOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false)
-const serverOnline = () => true
-
-/** True unless the browser reports it is offline. */
+/** True when both the browser and the app server are reachable. */
 export function useOnline(): boolean {
-  return useSyncExternalStore(subscribe, readOnline, serverOnline)
+  return useConnectionState() === 'online'
 }

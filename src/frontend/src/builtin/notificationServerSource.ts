@@ -6,6 +6,7 @@
  * after activation rather than pulling REST/SSE parsing onto the boot path (R10).
  */
 import type { BuiltinSdk } from './types'
+import { getConnectionState, reportServerReachable, subscribeConnection, verifyAfterStreamDrop } from '@/sdk/connection'
 import type { NotificationSource, PushNotificationInput } from '@/sdk/notifications'
 
 const LIST_URL = '/api/notifications'
@@ -67,15 +68,19 @@ export function createServerNotificationSource(
       let es: EventSource | null = null
       let pollTimer: ReturnType<typeof setInterval> | null = null
 
+      const stopPoll = () => {
+        if (pollTimer) {
+          clearInterval(pollTimer)
+          pollTimer = null
+        }
+      }
+
       const stopStreamAndPoll = () => {
         if (es) {
           es.close()
           es = null
         }
-        if (pollTimer) {
-          clearInterval(pollTimer)
-          pollTimer = null
-        }
+        stopPoll()
       }
 
       const refresh = (): Promise<boolean> => {
@@ -108,14 +113,22 @@ export function createServerNotificationSource(
       }
 
       const openStream = () => {
-        if (!active || disabled || typeof ES !== 'function') {
-          startPolling()
+        if (!active || disabled || es || typeof ES !== 'function') {
+          if (!es) startPolling()
           return
         }
         try {
           const stream = new ES(STREAM_URL)
           es = stream
+          stopPoll()
+          stream.onopen = () => {
+            reportServerReachable()
+          }
+          stream.addEventListener('ready', () => {
+            reportServerReachable()
+          })
           stream.addEventListener('notification', (ev: Event) => {
+            reportServerReachable()
             try {
               const item = asPushInput(JSON.parse((ev as MessageEvent).data))
               if (item) ctx.push({ ...item, source: item.source ?? 'server' })
@@ -124,6 +137,7 @@ export function createServerNotificationSource(
             }
           })
           stream.addEventListener('read', (ev: Event) => {
+            reportServerReachable()
             try {
               const data = JSON.parse((ev as MessageEvent).data) as { id?: string }
               if (data.id) ctx.markRead(data.id, { localOnly: true })
@@ -132,9 +146,11 @@ export function createServerNotificationSource(
             }
           })
           stream.addEventListener('read_all', () => {
+            reportServerReachable()
             ctx.markAllRead({ localOnly: true })
           })
           stream.addEventListener('removed', (ev: Event) => {
+            reportServerReachable()
             try {
               const data = JSON.parse((ev as MessageEvent).data) as { id?: string }
               if (data.id) ctx.remove(data.id, { localOnly: true })
@@ -143,6 +159,7 @@ export function createServerNotificationSource(
             }
           })
           stream.addEventListener('cleared', (ev: Event) => {
+            reportServerReachable()
             try {
               const data = JSON.parse((ev as MessageEvent).data) as { include_pinned?: boolean; read_only?: boolean }
               ctx.clear({
@@ -158,11 +175,24 @@ export function createServerNotificationSource(
             stream.close()
             if (es === stream) es = null
             startPolling()
+            void verifyAfterStreamDrop()
           }
         } catch {
           startPolling()
         }
       }
+
+      let lastConn = getConnectionState()
+      const unsubConn = subscribeConnection(() => {
+        const nextConn = getConnectionState()
+        const recovered = lastConn !== 'online' && nextConn === 'online'
+        lastConn = nextConn
+        if (recovered && active && !disabled && !es) {
+          void refresh().then((ok) => {
+            if (ok && active && !disabled && !es) openStream()
+          })
+        }
+      })
 
       void refresh().then((ok) => {
         if (ok && active && !disabled) openStream()
@@ -170,6 +200,7 @@ export function createServerNotificationSource(
 
       return () => {
         active = false
+        unsubConn()
         stopStreamAndPoll()
       }
     },

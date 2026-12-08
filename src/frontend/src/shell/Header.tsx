@@ -6,6 +6,7 @@ import { Kbd } from '@/components/ui/kbd'
 import type { ShellPage } from '@/sdk/manifest'
 import { SHELL_SLOTS, Slot } from './Slot'
 import { useSettingsSections } from '@/sdk/contributions'
+import { useMainHasH1 } from '@/lib/useMainHasH1'
 import { openSettingsDialog, preloadSettingsDialog } from './settingsForm'
 
 type Mode = 'system' | 'light' | 'dark'
@@ -106,6 +107,7 @@ export function ShellHeader({
   onOpenMenu: () => void
   onPreloadMenu: () => void
 }) {
+  const mainHasH1 = useMainHasH1('aiui-main')
   return (
     <header
       data-aiui-shell-header=""
@@ -125,7 +127,11 @@ export function ShellHeader({
         </Button>
       )}
       <div className="flex min-w-0 flex-1 items-baseline gap-3">
-        <h1 className="truncate text-sm font-semibold text-foreground">{title}</h1>
+        {mainHasH1 ? (
+          <span data-aiui-frame-title="" className="truncate text-sm font-semibold text-foreground">{title}</span>
+        ) : (
+          <h1 data-aiui-frame-title="" className="truncate text-sm font-semibold text-foreground">{title}</h1>
+        )}
         {description && (
           <p className="hidden min-w-0 truncate text-xs text-muted-foreground lg:block">{description}</p>
         )}

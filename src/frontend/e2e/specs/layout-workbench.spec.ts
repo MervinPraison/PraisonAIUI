@@ -295,3 +295,63 @@ test('switching to the classic frame and back fetches nothing new and leaks noth
   const delta = leakDelta(before, await leakSnapshot(page))
   for (const key of ['ws', 'es', 'intervals', 'windowListeners'] as const) expect(delta[key] ?? 0, key).toBeLessThanOrEqual(0)
 })
+
+test('ConnectionStatus flips to Disconnected when backend becomes unreachable and recovers without reload', async ({ page }) => {
+  await page.setViewportSize(DESKTOP)
+  await open(page, 'logs')
+  const status = page.locator('[data-aiui-workbench-sidebar] [data-aiui-connection]')
+  await expect(status).toHaveAttribute('data-aiui-connection', 'online')
+  await expect(status).toContainText('Connected')
+
+  // Simulate backend process exit (connection refused on /health and API routes).
+  let serverDown = true
+  await page.route(/\/(health|api\/notifications)(\?.*)?$/, (route) => {
+    if (serverDown) return route.abort('connectionrefused')
+    return route.continue()
+  })
+
+  // Trigger a same-origin SDK fetch so the drop is detected immediately.
+  await page.evaluate(() => {
+    const sdk = (window as unknown as { __AIUI_SDK__?: { modules?: Record<string, { fetchJson?: (u: string) => Promise<unknown> }> } }).__AIUI_SDK__
+    return sdk?.modules?.['@aiui/sdk']?.fetchJson?.('/api/notifications').catch(() => undefined)
+  })
+
+  await expect(status).toHaveAttribute('data-aiui-connection', 'disconnected')
+  await expect(status).toContainText('Disconnected')
+
+  // Bring the server back; the backed-off /health probe recovers automatically without reload.
+  serverDown = false
+  await expect(status).toHaveAttribute('data-aiui-connection', 'online', { timeout: 6000 })
+  await expect(status).toContainText('Connected')
+})
+
+test('Workbench keeps strictly one h1 when a plugin page renders its own h1 (desktop and phone)', async ({ page }) => {
+  for (const size of [DESKTOP, PHONE]) {
+    await page.setViewportSize(size)
+    await open(page, 'logs')
+
+    // Built-in page without its own h1: shell header supplies the single h1.
+    await expect(page.locator('h1')).toHaveCount(1)
+    await expect(page.locator('header h1[data-aiui-frame-title]')).toHaveCount(1)
+
+    // Simulate a plugin page rendering its own visible h1 inside #aiui-main.
+    await page.evaluate(() => {
+      const main = document.getElementById('aiui-main')
+      if (!main) return
+      const h1 = document.createElement('h1')
+      h1.id = 'plugin-own-h1'
+      h1.textContent = 'Plugin Heading'
+      main.prepend(h1)
+    })
+
+    // Shell header demotes to <span data-aiui-frame-title> -> strictly 1 h1 on screen.
+    await expect(page.locator('h1')).toHaveCount(1)
+    await expect(page.locator('#plugin-own-h1')).toHaveCount(1)
+    await expect(page.locator('header span[data-aiui-frame-title]')).toBeVisible()
+
+    // Removing the plugin h1 promotes the shell header back to h1.
+    await page.evaluate(() => document.getElementById('plugin-own-h1')?.remove())
+    await expect(page.locator('h1')).toHaveCount(1)
+    await expect(page.locator('header h1[data-aiui-frame-title]')).toHaveCount(1)
+  }
+})

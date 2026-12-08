@@ -39,6 +39,7 @@
  *  - `{type:'run_status', run_id}` asks whether a run is still alive (after a
  *    reconnect); older servers do not answer, which reads as "unknown".
  */
+import { reportServerReachable, verifyAfterStreamDrop } from '@/sdk/connection'
 import { TOKEN_STORAGE_KEY, WS_TICKET_URL, wsAuthQuery } from '@/sdk/realtime'
 import { TERMINAL, type ConnectionStatus, type WireEvent } from './protocol'
 
@@ -465,6 +466,7 @@ export function createWsTransport(options: WsTransportOptions = {}): WsTransport
     lastSubscription = ''
     stopPing()
     setStatus('closed')
+    if (everOpened) void verifyAfterStreamDrop()
     const err = new TransportDisconnectedError()
     for (const w of openWaiters.splice(0)) w.reject(err)
     for (const turn of [...turns.values()]) turn.settle(err)
@@ -528,6 +530,7 @@ export function createWsTransport(options: WsTransportOptions = {}): WsTransport
     sock = ws
     ws.onopen = () => {
       if (sock !== ws) return
+      reportServerReachable()
       attempt = 0
       const reopened = everOpened
       everOpened = true

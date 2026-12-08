@@ -18,6 +18,7 @@
  * subscribes. While the active layout says `meta.approvals: 'frame'` the frame
  * shows pending approvals itself, so no toast is raised.
  */
+import { reportServerReachable, verifyAfterStreamDrop } from '@/sdk/connection'
 import { getActiveLayout } from '@/sdk/layouts'
 import type { ApprovalItem, ApprovalsFeed, ApprovalsState } from '@/sdk/layoutTypes'
 import type { BuiltinPlugin, BuiltinSdk } from './types'
@@ -241,6 +242,7 @@ export function createApprovalsFeed(
     poll ??= setInterval(() => void refresh(), pollMs)
   }
   const onMessage = (e: MessageEvent) => {
+    reportServerReachable()
     let msg: { event?: string; pending?: number } = {}
     try {
       msg = JSON.parse(String(e.data))
@@ -265,10 +267,13 @@ export function createApprovalsFeed(
       startPolling()
       return
     }
+    source.onopen = () => reportServerReachable()
     source.onmessage = onMessage
     // The browser reconnects a dropped stream by itself; a refused one (401,
-    // 404) ends CLOSED, and the feed polls instead.
+    // 404) ends CLOSED, and the feed polls instead. Probe /health to report a
+    // genuinely down server without false-triggering on 401/404.
     source.onerror = () => {
+      void verifyAfterStreamDrop()
       if (source?.readyState === 2) startPolling()
     }
   }
