@@ -229,11 +229,18 @@ class AIUIGateway:
         # Prepend the /ws route so it takes priority over static catch-all
         app.routes.insert(0, WebSocketRoute("/ws", ws_handler))
 
+        raw_shutdown = os.environ.get("AIUI_GRACEFUL_SHUTDOWN_TIMEOUT", "5")
+        try:
+            graceful_timeout = max(1, int(raw_shutdown))
+        except ValueError:
+            graceful_timeout = 5
+
         config = uvicorn.Config(
             app,
             host=self._host,
             port=self._port,
             log_level="info",
+            timeout_graceful_shutdown=graceful_timeout,
         )
         self._server = uvicorn.Server(config)
 

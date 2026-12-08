@@ -176,6 +176,10 @@ async def run_startup_hooks() -> None:
     cannot block the server from reaching the lifespan ``yield`` — startup is
     marked completed on timeout so ``/health/live`` still responds.
     """
+    from ._sse import install_shutdown_signal_bridge
+
+    install_shutdown_signal_bridge()
+
     if _lifecycle_state["startup_completed"]:
         _log.warning("Startup hooks already executed")
         return
@@ -218,6 +222,11 @@ async def run_shutdown_hooks() -> None:
     Called by the server during graceful shutdown.
     Has a timeout from AIUI_SHUTDOWN_TIMEOUT (default 30s).
     """
+    from ._sse import signal_shutdown, uninstall_shutdown_signal_bridge
+
+    signal_shutdown()
+    uninstall_shutdown_signal_bridge()
+
     if _lifecycle_state["shutdown_initiated"]:
         _log.warning("Shutdown hooks already executed")
         return
@@ -255,6 +264,9 @@ def reset_lifecycle_state() -> None:
     Used for testing - resets all hooks and state.
     """
     global _startup_hooks, _shutdown_hooks, _lifecycle_state
+    from ._sse import reset_shutdown_state
+
+    reset_shutdown_state()
     _startup_hooks.clear()
     _shutdown_hooks.clear()
     _lifecycle_state.update(

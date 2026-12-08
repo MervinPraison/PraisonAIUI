@@ -485,20 +485,22 @@ class NotificationsFeature(BaseFeatureProtocol):
             _subscribers.append(entry)
 
         async def event_generator() -> AsyncIterator[str]:
+            from ._sse import DISCONNECTED, SHUTDOWN, TIMEOUT, wait_or_shutdown
+
             try:
                 init = json.dumps({"unread_count": _store.unread_count()})
                 yield f"event: ready\ndata: {init}\n\n"
                 while True:
-                    if await request.is_disconnected():
+                    msg = await wait_or_shutdown(queue.get(), request, timeout=25.0)
+                    if msg is SHUTDOWN or msg is DISCONNECTED:
                         break
-                    try:
-                        msg = await asyncio.wait_for(queue.get(), timeout=25.0)
-                        ev = msg["event"]
-                        data = json.dumps(msg["data"])
-                        yield f"event: {ev}\ndata: {data}\n\n"
-                    except asyncio.TimeoutError:
+                    if msg is TIMEOUT:
                         ping = json.dumps({"unread_count": _store.unread_count()})
                         yield f"event: ping\ndata: {ping}\n\n"
+                        continue
+                    ev = msg["event"]
+                    data = json.dumps(msg["data"])
+                    yield f"event: {ev}\ndata: {data}\n\n"
             finally:
                 with _sub_lock:
                     if entry in _subscribers:
