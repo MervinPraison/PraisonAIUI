@@ -81,6 +81,30 @@ class TestCoerceA2uiToolMessages:
         )
         assert msgs[-1]["updateComponents"]["components"][0]["component"] == "Text"
 
+    def test_tool_kwargs_dict_splits_into_messages(self):
+        """#759: models send message keys as tool kwargs; each key is one message."""
+        from praisonaiui.a2ui_utils import coerce_a2ui_tool_messages
+
+        kwargs = {
+            "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Text", "text": "Hi"}]},
+            "createSurface": {"surfaceId": "main", "catalogId": "basic"},
+            "updateDataModel": {"surfaceId": "main", "value": {"a": 1}},
+        }
+        msgs = coerce_a2ui_tool_messages(kwargs)
+        assert [next(k for k in m if k != "version") for m in msgs] == [
+            "createSurface",
+            "updateComponents",
+            "updateDataModel",
+        ]
+        assert msgs[1]["updateComponents"]["components"][0]["text"] == "Hi"
+
+    def test_single_kwarg_update_components(self):
+        from praisonaiui.a2ui_utils import coerce_a2ui_tool_messages
+
+        msgs = coerce_a2ui_tool_messages({"updateComponents": {"components": [{"id": "root", "component": "Card"}]}})
+        assert msgs[0]["createSurface"]["surfaceId"] == "main"
+        assert msgs[1]["updateComponents"]["components"][0]["component"] == "Card"
+
 
 class TestToolCompletedExtra:
     def test_includes_a2ui_and_flags(self):
