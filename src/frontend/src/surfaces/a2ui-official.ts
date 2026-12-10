@@ -319,3 +319,32 @@ export function toOfficialMessages(messages: unknown, surfaceId = 'main'): Msg[]
   }
   return sawPayload ? combined : null
 }
+
+const HTML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch])
+}
+
+/**
+ * Markdown renderer for the basic catalog `Text` component. The catalog turns
+ * `variant: h1..h5` into `# text` and `caption` into `*text*`; with no renderer
+ * those markers are painted literally (#753). Map just those markers to plain
+ * elements and escape everything, so model text never becomes markup (R9).
+ */
+export function renderTextVariant(markdown: string): Promise<string> {
+  const heading = /^(#{1,5}) ([\s\S]*)$/.exec(markdown)
+  if (heading) {
+    const level = heading[1].length
+    return Promise.resolve(`<h${level} style="margin:0">${escapeHtml(heading[2])}</h${level}>`)
+  }
+  const caption = /^\*([\s\S]*)\*$/.exec(markdown)
+  if (caption) return Promise.resolve(`<em>${escapeHtml(caption[1])}</em>`)
+  return Promise.resolve(escapeHtml(markdown))
+}
