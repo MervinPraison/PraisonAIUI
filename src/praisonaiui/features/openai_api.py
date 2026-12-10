@@ -401,7 +401,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
 
         body = await request.json()
         prompt = body.get("prompt", "")
-        model = body.get("model", "dall-e-3")
+        model = body.get("model", "gpt-image-2.5-flare")
 
         try:
             result = await caps.aimage_generate(
@@ -534,17 +534,18 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
     async def _list_models(self, request: Request) -> JSONResponse:
         """GET /v1/models — List available models."""
         models = [
+            {"id": "gpt-6-luna", "object": "model", "owned_by": "openai"},
             {"id": "gpt-4o", "object": "model", "owned_by": "openai"},
             {"id": "gpt-4o-mini", "object": "model", "owned_by": "openai"},
             {"id": "gpt-4-turbo", "object": "model", "owned_by": "openai"},
             {"id": "gpt-3.5-turbo", "object": "model", "owned_by": "openai"},
-            {"id": "claude-3-5-sonnet-20241022", "object": "model", "owned_by": "anthropic"},
+            {"id": "claude-sonnet-5-5", "object": "model", "owned_by": "anthropic"},
             {"id": "claude-3-5-haiku-20241022", "object": "model", "owned_by": "anthropic"},
-            {"id": "gemini-2.0-flash", "object": "model", "owned_by": "google"},
-            {"id": "gemini-1.5-pro", "object": "model", "owned_by": "google"},
+            {"id": "gemini-3.8-flash", "object": "model", "owned_by": "google"},
+            {"id": "gemini-3.5-flash-lite", "object": "model", "owned_by": "google"},
             {"id": "text-embedding-3-small", "object": "model", "owned_by": "openai"},
             {"id": "text-embedding-3-large", "object": "model", "owned_by": "openai"},
-            {"id": "dall-e-3", "object": "model", "owned_by": "openai"},
+            {"id": "gpt-image-2.5-flare", "object": "model", "owned_by": "openai"},
             {"id": "whisper-1", "object": "model", "owned_by": "openai"},
             {"id": "tts-1", "object": "model", "owned_by": "openai"},
         ]

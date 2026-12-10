@@ -121,7 +121,7 @@ export const RealtimeView: React.FC = () => {
       const response = await fetch('/api/realtime/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: 'gpt-4o-realtime-preview' })
+        body: JSON.stringify({ model: 'gpt-realtime-2.1' })
       });
       
       const sessionData = await response.json();
