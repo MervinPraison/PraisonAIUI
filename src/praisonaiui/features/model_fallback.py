@@ -60,10 +60,11 @@ class ModelFallbackManager(ModelFallbackProtocol):
         if not self._models:
             # Fallback: list common models
             self._models = [
+                {"id": "gpt-6-luna", "provider": "openai"},
                 {"id": "gpt-4o", "provider": "openai"},
                 {"id": "gpt-4o-mini", "provider": "openai"},
-                {"id": "claude-3-5-sonnet", "provider": "anthropic"},
-                {"id": "gemini-2.0-flash", "provider": "google"},
+                {"id": "claude-sonnet-5-5", "provider": "anthropic"},
+                {"id": "gemini-3.8-flash", "provider": "google"},
             ]
 
     def get_fallback_chain(self) -> List[str]:

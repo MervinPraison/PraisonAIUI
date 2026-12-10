@@ -29,16 +29,16 @@ logger = logging.getLogger(__name__)
 
 # Default models available
 AVAILABLE_MODELS = [
+    "gpt-6-luna",
     "gpt-4o",
     "gpt-4o-mini",
     "gpt-4-turbo",
     "gpt-3.5-turbo",
-    "claude-3-5-sonnet-20241022",
+    "claude-sonnet-5-5",
     "claude-3-5-haiku-20241022",
     "claude-3-opus-20240229",
-    "gemini-2.0-flash",
-    "gemini-1.5-pro",
-    "gemini-1.5-flash",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
     "o1",
     "o1-mini",
     "o3-mini",
