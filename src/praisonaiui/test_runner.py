@@ -96,14 +96,19 @@ class _Results:
         return self.failed == 0
 
 
-def _wait_for_response(server: str, session_id: str, timeout: int = 20) -> list:
-    """Poll history until assistant response appears."""
+def _wait_for_response(server: str, session_id: str, timeout: int = 90, replies: int = 1) -> list:
+    """Poll history until *replies* assistant messages appear.
+
+    ``POST /api/chat/send`` returns ``{"status": "sent"}`` before the run ends;
+    the assistant message is saved only when the run finishes, so live models
+    with tool calls can take well over 20 s (#763).
+    """
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
             data = _get(server, f"/api/chat/history/{session_id}")
             msgs = data.get("messages", [])
-            if any(m.get("role") == "assistant" for m in msgs):
+            if sum(m.get("role") == "assistant" for m in msgs) >= replies:
                 return msgs
         except Exception:
             pass
@@ -242,9 +247,10 @@ def test_chat(server: str = _SERVER_OPT) -> None:
     except Exception as e:
         r.check("Follow-up to session A", False, str(e))
 
-    time.sleep(8)
-    msgs_a2 = _wait_for_response(server, sid_a)
-    a2_content = " ".join(m.get("content", "") for m in msgs_a2 if m.get("role") == "assistant")
+    msgs_a2 = _wait_for_response(server, sid_a, replies=2)
+    # Only the follow-up reply counts: the first reply may echo the name.
+    a2_replies = [m.get("content", "") for m in msgs_a2 if m.get("role") == "assistant"]
+    a2_content = a2_replies[-1] if len(a2_replies) >= 2 else ""
     r.check(
         "Session A: remembers 'TestAlice'",
         "TestAlice" in a2_content or "Alice" in a2_content,

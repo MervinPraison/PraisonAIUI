@@ -1428,7 +1428,7 @@ Protocol-driven real-time agent chat (`builtin.chat`). See [Gateway Chat](../fea
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/api/chat/send` | Send a chat message and stream or receive the reply |
+| `POST` | `/api/chat/send` | Send a chat message. Returns `{"status": "sent"}` before the reply exists; the assistant message reaches `/api/chat/history/{session_id}` when the run finishes, and the reply streams over `/api/chat/ws` |
 | `GET` | `/api/chat/context-stats` | Context window and token statistics for active sessions |
 | `GET` | `/api/chat/history/{session_id}` | Retrieve message history for a session |
 | `POST` | `/api/chat/abort` | Abort an in-progress reply |
