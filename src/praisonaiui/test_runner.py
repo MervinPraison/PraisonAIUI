@@ -248,7 +248,9 @@ def test_chat(server: str = _SERVER_OPT) -> None:
         r.check("Follow-up to session A", False, str(e))
 
     msgs_a2 = _wait_for_response(server, sid_a, replies=2)
-    a2_content = " ".join(m.get("content", "") for m in msgs_a2 if m.get("role") == "assistant")
+    # Only the follow-up reply counts: the first reply may echo the name.
+    a2_replies = [m.get("content", "") for m in msgs_a2 if m.get("role") == "assistant"]
+    a2_content = a2_replies[-1] if len(a2_replies) >= 2 else ""
     r.check(
         "Session A: remembers 'TestAlice'",
         "TestAlice" in a2_content or "Alice" in a2_content,
