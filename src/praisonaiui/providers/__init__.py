@@ -1360,6 +1360,14 @@ class PraisonAIProvider(BaseProvider):
 
         await chat_task
 
+        # Tools are done for this turn: remove our hooks before any early return
+        # so they do not stack up on a reused agent.
+        for _hid in _hook_ids:
+            try:
+                _hook_registry.unregister(_hid)
+            except Exception:
+                pass
+
         if _chat_error:
             yield RunEvent(type=RunEventType.RUN_ERROR, error=str(_chat_error))
             return
@@ -1445,13 +1453,6 @@ class PraisonAIProvider(BaseProvider):
                 agent.stream_emitter.remove_callback(_on_stream_event)
         except Exception:
             pass
-
-        # Remove our hooks so they do not stack up on a reused agent.
-        for _hid in _hook_ids:
-            try:
-                _hook_registry.unregister(_hid)
-            except Exception:
-                pass
 
         # Restore previous llm_content callback (or remove ours)
         try:

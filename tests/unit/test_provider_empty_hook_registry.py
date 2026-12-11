@@ -52,3 +52,26 @@ async def test_after_tool_hook_registered_on_empty_registry_and_removed():
     ]
     assert completed and completed[0].extra_data["surface_id"] == "main"
     assert len(registry) == 0  # hooks are removed after the run
+
+
+@pytest.mark.asyncio
+async def test_hooks_removed_when_run_errors():
+    """Errored turns return early; hooks must still be removed so they do not stack."""
+    hooks = pytest.importorskip("praisonaiagents.hooks")
+    registry = hooks.HookRegistry()
+
+    agent = MagicMock()
+    agent.name = "assistant"
+    agent.memory = None
+    agent._hook_runner = SimpleNamespace(registry=registry)
+
+    async def achat(message, stream=True, **kwargs):
+        assert len(registry) > 0  # our hooks are live during the turn
+        raise RuntimeError("boom")
+
+    agent.achat = achat
+    provider = PraisonAIProvider(agent=agent)
+    events = [ev async for ev in provider._run_direct_mode("hi", session_id="s1", agent_name=None)]
+
+    assert any(e.type == RunEventType.RUN_ERROR for e in events)
+    assert len(registry) == 0
