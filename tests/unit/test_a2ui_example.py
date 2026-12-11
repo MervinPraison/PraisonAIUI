@@ -39,11 +39,9 @@ async def test_a2ui_example_pages_and_actions():
     assert res["counter"] >= 2
 
 
-def test_a2ui_example_tool_accepts_message_kwargs(monkeypatch):
+def test_a2ui_example_tool_accepts_message_kwargs():
     """Issue #759: models pass A2UI keys as top-level tool kwargs, not ``messages``."""
-    a2ui_tools = pytest.importorskip("praisonaiagents.tools.a2ui_tools")
-    # Stub the SDK sender so the test does not need the optional a2ui-agent-sdk.
-    monkeypatch.setattr(a2ui_tools, "send_a2ui_messages", lambda messages: {"messages": messages})
+    pytest.importorskip("praisonaiagents")
     mod = _load_example30()
     agent = mod._build_assistant_agent()
     tool_fn = next(t for t in agent.tools if getattr(t, "__name__", "") == "send_a2ui_messages")
@@ -53,3 +51,19 @@ def test_a2ui_example_tool_accepts_message_kwargs(monkeypatch):
     from_messages = tool_fn(messages=[{"updateComponents": comps}])
     assert from_kwargs["messages"] == from_messages["messages"]
     assert from_kwargs["messages"][0]["createSurface"]["surfaceId"] == "main"
+
+
+def test_a2ui_example_tool_result_lands_on_surface():
+    """Issue #762: the tool must work without a2ui-agent-sdk and its result must reach the surface store."""
+    pytest.importorskip("praisonaiagents")
+    from praisonaiui.a2ui_utils import build_a2ui_extra
+
+    mod = _load_example30()
+    agent = mod._build_assistant_agent()
+    tool_fn = next(t for t in agent.tools if getattr(t, "__name__", "") == "send_a2ui_messages")
+
+    result = tool_fn(updateComponents={"components": [{"id": "root", "component": "Text", "text": "aiui test"}]})
+    extra = build_a2ui_extra(result)
+    assert extra is not None
+    assert extra["surface_id"] == "main"
+    assert any("updateComponents" in m for m in extra["a2ui"])

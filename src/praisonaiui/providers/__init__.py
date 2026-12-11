@@ -1185,20 +1185,22 @@ class PraisonAIProvider(BaseProvider):
             _has_streaming = False
             _on_stream_event = None
 
-        # Attach hook callbacks if agent has hooks
-        _hook_callback = None
+        # Attach hook callbacks; ids are kept so they are removed after the run.
+        _hook_registry = None
+        _hook_ids: List[str] = []
         try:
             from praisonaiagents.hooks import HookEvent
 
             # Resolve the hook registry — Agent exposes _hook_runner.registry
             # (no public .hooks attribute). Try multiple paths for compatibility.
-            _hook_registry = None
             if hasattr(agent, "_hook_runner") and agent._hook_runner:
                 _hook_registry = getattr(agent._hook_runner, "registry", None)
             if _hook_registry is None and hasattr(agent, "hooks") and agent.hooks is not None:
                 _hook_registry = agent.hooks  # Future SDK compat
 
-            if _hook_registry and hasattr(_hook_registry, "on"):
+            # ``is not None``: an empty HookRegistry defines __len__ and is falsy,
+            # which skipped registration and dropped full tool results (#762).
+            if _hook_registry is not None and hasattr(_hook_registry, "on"):
 
                 def _on_hook(event_data, event_name=None):
                     """Hook callback → queue (thread-safe)."""
@@ -1214,10 +1216,13 @@ class PraisonAIProvider(BaseProvider):
                     try:
                         hook_event = getattr(HookEvent, hook_name.upper(), None)
                         if hook_event:
-                            _hook_registry.on(hook_event)(
-                                lambda data, n=hook_name: _on_hook(data, n)
-                            )
-                            _hook_callback = True
+                            cb = lambda data, n=hook_name: _on_hook(data, n)  # noqa: E731
+                            if hasattr(_hook_registry, "register_function"):
+                                _hook_ids.append(
+                                    _hook_registry.register_function(event=hook_event, func=cb)
+                                )
+                            else:
+                                _hook_registry.on(hook_event)(cb)
                     except Exception:
                         pass
         except ImportError:
@@ -1440,6 +1445,13 @@ class PraisonAIProvider(BaseProvider):
                 agent.stream_emitter.remove_callback(_on_stream_event)
         except Exception:
             pass
+
+        # Remove our hooks so they do not stack up on a reused agent.
+        for _hid in _hook_ids:
+            try:
+                _hook_registry.unregister(_hid)
+            except Exception:
+                pass
 
         # Restore previous llm_content callback (or remove ours)
         try:
