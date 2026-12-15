@@ -1,10 +1,29 @@
-/**
+﻿/**
  * ChatWithCanvasComposer — chat left, live A2UI preview right.
  * Vanilla chat.js is unchanged; this view composes both panels.
  */
 import * as chatView from './chat.js';
 import { mountPreview, refreshPreview, unmountPreview } from '../canvas-preview.js';
-import { registerDefaultSurfaceRenderer } from '../surface-utils.js';
+
+
+function chatCanvasBuildStamp() {
+  if (typeof window !== 'undefined' && window.__AIUI_BUILD__ != null) {
+    return String(window.__AIUI_BUILD__);
+  }
+  try {
+    return new URL(import.meta.url).searchParams.get('v') || '';
+  } catch (_) {
+    return '';
+  }
+}
+
+async function loadSurfaceUtils() {
+  const v = chatCanvasBuildStamp();
+  const url = v
+    ? `/plugins/surface-utils.js?v=${encodeURIComponent(v)}`
+    : '/plugins/surface-utils.js';
+  return import(url);
+}
 
 const STYLE_ID = 'chat-canvas-styles';
 
@@ -125,7 +144,7 @@ export async function render(container) {
 
 async function renderInto(container) {
   injectStyles();
-  registerDefaultSurfaceRenderer('main');
+  (await loadSurfaceUtils()).registerDefaultSurfaceRenderer('main');
 
   const previewCfg = await loadPreviewConfig();
   if (!container.isConnected) return; // left while loading: open no sockets
