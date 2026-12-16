@@ -256,7 +256,7 @@ jobs:
         id: pw-ver
         run: |
           pip install -e .[dev] playwright
-          echo "version=$(python -c 'import importlib.metadata as m; print(m.version(\"playwright\"))')" >> "$GITHUB_OUTPUT"
+          python -c 'from importlib.metadata import version; print("version=" + version("playwright"))' >> "$GITHUB_OUTPUT"
 
       - name: Install frontend dependencies
         run: npm ci

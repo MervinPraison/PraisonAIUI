@@ -51,7 +51,7 @@ jobs:
         run: |
           pip install -e .
           pip install -r tools/preqa/requirements.txt
-          echo "version=$(python -c 'import importlib.metadata as m; print(m.version(\"playwright\"))')" >> "$GITHUB_OUTPUT"
+          python -c 'from importlib.metadata import version; print("version=" + version("playwright"))' >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright browsers
         id: preqa-pw-cache
