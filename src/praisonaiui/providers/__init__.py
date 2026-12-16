@@ -1224,7 +1224,7 @@ class PraisonAIProvider(BaseProvider):
                             async def callback(data, name=hook_name):
                                 _on_hook(data, name)
 
-                            _hook_ids.append(register_hook(event=hook_event, func=callback))
+                            _hook_ids.append(register_hook(event=hook_event, func=callback, is_async=True))
                     except Exception:
                         pass
         except ImportError:
