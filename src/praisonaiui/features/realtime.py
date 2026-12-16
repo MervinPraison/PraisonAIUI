@@ -49,7 +49,7 @@ class RealtimeProtocol(ABC):
     output_sample_rate: int = 24000
 
     @abstractmethod
-    async def create_session(self, *, model: str = "gpt-4o-realtime-preview") -> Dict[str, Any]:
+    async def create_session(self, *, model: str = "gpt-realtime-2.1") -> Dict[str, Any]:
         """Create a new realtime session. Returns session info."""
         ...
 
@@ -145,7 +145,7 @@ class OpenAIRealtimeManager(RealtimeProtocol):
 
     provider_name = "openai"
     transport = "webrtc"
-    default_model = "gpt-realtime-mini"
+    default_model = "gpt-realtime-2.1-mini"
     default_voice = "marin"
     voices = ("alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse", "marin", "cedar")
     env_vars = ("OPENAI_API_KEY",)
@@ -246,7 +246,7 @@ class OpenAIRealtimeManager(RealtimeProtocol):
     async def create_session(
         self,
         *,
-        model: str = "gpt-4o-realtime-preview",
+        model: str = "gpt-realtime-2.1",
         voice: Optional[str] = None,
         instructions: Optional[str] = None,
         tools: Optional[List[Dict[str, Any]]] = None,

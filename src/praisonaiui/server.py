@@ -4449,7 +4449,10 @@ def create_app(
     # Static code is sent gzip-compressed (the bundle budgets are gzip
     # sizes; uncompressed the chat chunk alone is ~450 KB).
     if _plugins_dir.exists():
-        _plugins_app = CachedGzipStaticFiles(directory=str(_plugins_dir))
+        # Plugin modules import siblings (surface-utils.js, a2ui-mapper.js)
+        # without the ?v= build stamp: revalidate so an upgrade is picked up
+        # on refresh instead of a heuristically cached stale copy (#751).
+        _plugins_app = NoCacheStaticFiles(directory=str(_plugins_dir))
         if _plugins_dir != _base_plugins_dir and _base_plugins_dir.is_dir():
             _plugins_app.all_directories.append(str(_base_plugins_dir))
         routes.append(Mount("/plugins", app=gzip_static(_plugins_app)))

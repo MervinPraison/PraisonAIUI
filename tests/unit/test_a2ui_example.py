@@ -37,3 +37,19 @@ async def test_a2ui_example_pages_and_actions():
 
     res = await mod.on_surface_action({"action": "increment"})
     assert res["counter"] >= 2
+
+
+def test_a2ui_example_tool_accepts_message_kwargs(monkeypatch):
+    """Issue #759: models pass A2UI keys as top-level tool kwargs, not ``messages``."""
+    a2ui_tools = pytest.importorskip("praisonaiagents.tools.a2ui_tools")
+    # Stub the SDK sender so the test does not need the optional a2ui-agent-sdk.
+    monkeypatch.setattr(a2ui_tools, "send_a2ui_messages", lambda messages: {"messages": messages})
+    mod = _load_example30()
+    agent = mod._build_assistant_agent()
+    tool_fn = next(t for t in agent.tools if getattr(t, "__name__", "") == "send_a2ui_messages")
+
+    comps = {"surfaceId": "main", "components": [{"id": "root", "component": "Text", "text": "Status"}]}
+    from_kwargs = tool_fn(updateComponents=comps)
+    from_messages = tool_fn(messages=[{"updateComponents": comps}])
+    assert from_kwargs["messages"] == from_messages["messages"]
+    assert from_kwargs["messages"][0]["createSurface"]["surfaceId"] == "main"

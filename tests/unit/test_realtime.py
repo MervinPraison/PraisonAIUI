@@ -107,12 +107,12 @@ class TestSessionLifecycle:
 
         with patch.dict(sys.modules, {"openai": mock_openai}):
             # Create session
-            session_info = await manager.create_session(model="gpt-4o-realtime-preview")
+            session_info = await manager.create_session(model="gpt-realtime-2.1")
 
             # Verify session created successfully
             assert session_info["status"] == "created"
             assert session_info["client_secret"] == "test_secret_123"
-            assert session_info["model"] == "gpt-4o-realtime-preview"
+            assert session_info["model"] == "gpt-realtime-2.1"
             assert session_info["type"] == "webrtc"
             assert "session_id" in session_info
 

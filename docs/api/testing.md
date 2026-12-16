@@ -345,6 +345,8 @@ runs `canvas` without the chat → surface check.
 The chat → surface path is covered in CI by
 `tests/integration/test_a2ui_integration.py` (stub provider, no API key), and
 against a live model with `aiui test canvas --agent <name>`.
+No `aiui test` suite opens a browser: `canvas` checks the surface JSON, not
+how `/canvas` draws it, so a rendering fault on the page can pass.
 
 Each suite prints one line per check and a summary box, for example
 `34 passed, 0 failed, 1 skipped` for `endpoints`; optional checks such as

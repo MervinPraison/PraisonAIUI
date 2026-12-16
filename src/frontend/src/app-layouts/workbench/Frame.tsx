@@ -29,6 +29,7 @@ import {
   Brand,
   ConnectionStatus,
   DeclaredNavGroups,
+  FrameTitle,
   NavList,
   navRowClass,
   PhoneSheet,
@@ -230,7 +231,7 @@ export default function WorkbenchFrame(props: LayoutProps) {
             <Menu className="size-5" />
           </Button>
           <div className="flex min-w-0 flex-1 flex-col items-center px-1 leading-tight">
-            <h1 className="m-0 max-w-full truncate text-[15px] font-semibold tracking-tight">{title}</h1>
+            <FrameTitle mainId={chrome.mainId} className="m-0 max-w-full truncate text-[15px] font-semibold tracking-tight">{title}</FrameTitle>
             {onChat && <ChatMeta phone />}
           </div>
           {sessions ? (
@@ -273,7 +274,7 @@ export default function WorkbenchFrame(props: LayoutProps) {
               <PanelLeft />
             </Button>
           )}
-          <h1 className="m-0 min-w-0 shrink truncate text-[15px] font-semibold tracking-tight">{title}</h1>
+          <FrameTitle mainId={chrome.mainId} className="m-0 min-w-0 shrink truncate text-[15px] font-semibold tracking-tight">{title}</FrameTitle>
           {onChat && <ChatMeta phone={false} />}
           <span className="flex-1" />
           <chrome.Slot name="header:actions" className="flex items-center gap-1" />

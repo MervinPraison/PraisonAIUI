@@ -433,7 +433,7 @@ def create_shell_app(
 
     if plugins_dir.exists():
         app_routes.append(
-            Mount("/plugins", app=srv.gzip_static(srv.CachedGzipStaticFiles(directory=str(plugins_dir))))
+            Mount("/plugins", app=srv.gzip_static(srv.NoCacheStaticFiles(directory=str(plugins_dir))))
         )
     if assets_dir.exists():
         app_routes.append(

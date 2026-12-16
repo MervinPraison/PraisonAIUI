@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button'
 import type { LayoutNavItem, LayoutProps } from '@/sdk/layouts'
 import { PageGlyph } from '@/lib/PageGlyph'
 import { cn } from '@/lib/utils'
-import { BrandTile, DeclaredNavGroups, isPlainLeftClick, NavList, PhoneSheet, PhoneTabs, PluginSettingsRow, preloadPhoneSheet, ShortcutHint, useSessions, useShortcut } from '@/app-layouts/kit'
+import { BrandTile, DeclaredNavGroups, FrameTitle, isPlainLeftClick, NavList, PhoneSheet, PhoneTabs, PluginSettingsRow, preloadPhoneSheet, ShortcutHint, useSessions, useShortcut } from '@/app-layouts/kit'
 import { guidedNav, HELP_ID, helpAddress, PAGE, type GuidedItem } from './nav'
 import { agentOf, useChat } from './chat'
 import { PAGE_ICONS } from './icons'
@@ -295,7 +295,7 @@ export default function GuidedFrame(props: LayoutProps) {
               {headIcon('size-4')}
             </span>
             <div className="min-w-0 leading-snug">
-              <h1 className="m-0 truncate text-base font-extrabold">{title}</h1>
+              <FrameTitle mainId={chrome.mainId} className="m-0 truncate text-base font-extrabold">{title}</FrameTitle>
               {subtitle && <p className="m-0 flex items-center gap-1.5 truncate text-[13px] text-muted-foreground">{subtitle}</p>}
             </div>
           </div>
@@ -371,7 +371,7 @@ export default function GuidedFrame(props: LayoutProps) {
               {headIcon('size-6')}
             </span>
             <div className="min-w-0">
-              <h1 className="m-0 truncate text-xl leading-snug font-extrabold">{title}</h1>
+              <FrameTitle mainId={chrome.mainId} className="m-0 truncate text-xl leading-snug font-extrabold">{title}</FrameTitle>
               {subtitle && <p className="m-0 flex items-center gap-1.5 truncate text-sm text-muted-foreground">{subtitle}</p>}
             </div>
           </div>

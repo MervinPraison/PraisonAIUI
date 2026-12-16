@@ -179,14 +179,17 @@ class WindowMessageFeature(BaseFeatureProtocol):
             _session_contexts[session_id] = {"sse_queue": message_queue}
 
             try:
+                from ._sse import DISCONNECTED, SHUTDOWN, TIMEOUT, wait_or_shutdown
+
                 while True:
-                    try:
-                        # Wait for messages with timeout
-                        message = await asyncio.wait_for(message_queue.get(), timeout=30.0)
-                        yield f"data: {json.dumps(message)}\n\n"
-                    except asyncio.TimeoutError:
+                    message = await wait_or_shutdown(message_queue.get(), request, timeout=30.0)
+                    if message is SHUTDOWN or message is DISCONNECTED:
+                        break
+                    if message is TIMEOUT:
                         # Send keepalive
                         yield f"data: {json.dumps({'type': 'keepalive'})}\n\n"
+                        continue
+                    yield f"data: {json.dumps(message)}\n\n"
             except asyncio.CancelledError:
                 pass
             finally:

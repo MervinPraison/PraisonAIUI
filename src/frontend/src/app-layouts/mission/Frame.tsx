@@ -19,7 +19,7 @@
  */
 import { Component, lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 import { Bell, Menu, Search, SunMoon } from 'lucide-react'
-import { NavList, NavSection, PhoneSheet, PhoneTabs, PluginSettingsRow, SessionList, useSessions, useShortcut, type PhoneTab } from '@/app-layouts/kit'
+import { FrameTitle, NavList, NavSection, PhoneSheet, PhoneTabs, PluginSettingsRow, SessionList, useSessions, useShortcut, type PhoneTab } from '@/app-layouts/kit'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -295,7 +295,7 @@ export default function MissionFrame(props: LayoutProps) {
             ) : (
               <>
                 <div className="flex h-12 shrink-0 items-center border-b border-hairline px-6">
-                  <h1 className="m-0 min-w-0 truncate text-[15px] font-semibold tracking-tight">{page?.title ?? pageId}</h1>
+                  <FrameTitle mainId={chrome.mainId} className="m-0 min-w-0 truncate text-[15px] font-semibold tracking-tight">{page?.title ?? pageId}</FrameTitle>
                 </div>
                 {bannerEl('mx-4 mt-3')}
                 {main(<Outlet />)}

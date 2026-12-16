@@ -15,6 +15,7 @@
  * Everything reads `window` at call time, never at import.
  */
 import { useSyncExternalStore, type ComponentType, type MouseEvent } from 'react'
+import { isNetworkError, reportServerReachable, reportServerUnreachable, resetConnectionForTests } from './connection'
 import type { ShellManifest } from './manifest'
 
 // ── host (provided by the shell) ─────────────────────────────────────
@@ -300,13 +301,21 @@ export async function fetchJson<T = unknown>(url: string, opts: FetchJsonOptions
     }
     if (!init.method) init.method = 'POST'
   }
-  if (isSameOrigin(url)) {
+  const sameOrigin = isSameOrigin(url)
+  if (sameOrigin) {
     const token = host.getToken()
     if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`)
     if (!init.credentials) init.credentials = 'same-origin'
   }
 
-  const res = await window.fetch(url, init)
+  let res: Response
+  try {
+    res = await window.fetch(url, init)
+    if (sameOrigin) reportServerReachable()
+  } catch (err) {
+    if (sameOrigin && isNetworkError(err)) reportServerUnreachable()
+    throw err
+  }
   const text = res.status === 204 || res.status === 205 ? '' : await res.text()
   let data: unknown = undefined
   let parsed = text === ''
@@ -491,4 +500,5 @@ export function resetServicesForTests(): void {
   pendingHooks.length = 0
   commands.clear()
   commandsSnapshot = Object.freeze([])
+  resetConnectionForTests()
 }

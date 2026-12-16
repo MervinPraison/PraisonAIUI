@@ -9,7 +9,7 @@
 import type { ReactNode } from 'react'
 import { Menu, Moon, PanelLeftOpen, Search, Share, SquarePen, Sun } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { preloadPhoneSheet, ShortcutHint } from '@/app-layouts/kit'
+import { FrameTitle, preloadPhoneSheet, ShortcutHint } from '@/app-layouts/kit'
 import type { LayoutChrome } from '@/sdk/layouts'
 import { useThemeMode } from '@/sdk/services'
 import { cn } from '@/lib/utils'
@@ -70,9 +70,9 @@ export function TopBar({
         </Button>
       )}
       <div className="min-w-0 flex-[1_1_260px]">
-        <h1 className="m-0 truncate font-display text-xl leading-tight font-medium tracking-tight" data-cc-title="">
+        <FrameTitle mainId={chrome.mainId} className="m-0 truncate font-display text-xl leading-tight font-medium tracking-tight" data-cc-title="">
           {line.title}
-        </h1>
+        </FrameTitle>
         {line.subtitle}
       </div>
       <Button
@@ -129,9 +129,9 @@ export function PhoneTopBar({
         <Menu className="size-5" />
       </Button>
       <div className="min-w-0 flex-1 text-center">
-        <h1 className="m-0 truncate font-display text-lg leading-tight font-medium tracking-tight" data-cc-title="">
+        <FrameTitle mainId={chrome.mainId} className="m-0 truncate font-display text-lg leading-tight font-medium tracking-tight" data-cc-title="">
           {line.title}
-        </h1>
+        </FrameTitle>
         {line.subtitle}
       </div>
       <div className="flex shrink-0 items-center gap-0.5">

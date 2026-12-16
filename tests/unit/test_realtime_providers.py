@@ -233,7 +233,7 @@ async def test_openai_ga_client_secrets_and_azure_session(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     monkeypatch.setitem(sys.modules, "httpx", mock.MagicMock(AsyncClient=_FakeAsyncClient))
 
-    oa = OpenAIRealtimeManager(model="gpt-realtime-mini", voice="marin")
+    oa = OpenAIRealtimeManager(model="gpt-realtime-2.1-mini", voice="marin")
     sess = await oa.create_session()
     assert sess["client_secret"] == "ek_live_123"
     assert sess["transport"] == "webrtc"
@@ -242,7 +242,7 @@ async def test_openai_ga_client_secrets_and_azure_session(monkeypatch):
     az = AzureOpenAIRealtimeManager(
         endpoint="https://demo.openai.azure.com",
         api_key="az-key",
-        deployment="gpt-realtime",
+        deployment="gpt-realtime-2.1",
         region="eastus2",
     )
     sdp = await az.exchange_sdp("v=0\r\n")

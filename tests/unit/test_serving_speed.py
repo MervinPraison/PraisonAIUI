@@ -267,3 +267,16 @@ def test_serve_answers_canonical_docs_urls_without_a_redirect(site):
     assert client.get("/no-such.js").status_code == 404
     escaped = client.get("/docs/..%2f..%2f..%2fetc%2fpasswd")
     assert "root:" not in escaped.text
+
+
+def test_plugin_sibling_modules_are_revalidated():
+    """Unstamped sibling imports (surface-utils.js) must not be heuristically cached (#751)."""
+    from praisonaiui.shell_app import create_shell_app
+
+    for app in (srv.create_app(), create_shell_app()):
+        client = TestClient(app)
+        for name in ("surface-utils.js", "plugin-loader.js"):
+            resp = client.get(f"/plugins/{name}", headers=GZ)
+            assert resp.status_code == 200, name
+            assert resp.headers["cache-control"] == "no-cache", name
+            assert resp.headers["etag"], name

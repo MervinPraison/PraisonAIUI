@@ -108,6 +108,10 @@ aiui surface status
 
 `messages.json` must contain `{ "messages": [ ... ] }`.
 
+`aiui test canvas` checks the surface API over HTTP only: it never opens a
+browser, so it passes even when `/canvas` draws the surface wrongly. Check the
+rendered page by hand before a release that changes A2UI rendering.
+
 ## Frontend modules
 
 Shared dashboard JS (lazy-loaded with `chat-canvas`):
@@ -116,7 +120,8 @@ Shared dashboard JS (lazy-loaded with `chat-canvas`):
 |--------|------|
 | `surface-utils.js` | Load surface, WebSocket sync, post actions |
 | `canvas-preview.js` | Right-hand preview panel |
-| `a2ui-mapper.js` | Default DOM mapper (Text, Button, Column, Row, Card, …) |
+| `a2ui-island.js` | Official A2UI basic-catalog renderer, tried first |
+| `a2ui-mapper.js` | Fallback DOM mapper (Text, Button, Column, Row, Card, …) when the island cannot draw the surface |
 | `plugins/views/chat-canvas.js` | Composes chat + preview without modifying `chat.js` |
 
 Override rendering: `window.aiui.registerSurfaceRenderer("main", fn)`.
@@ -129,6 +134,7 @@ Override rendering: `window.aiui.registerSurfaceRenderer("main", fn)`.
 | Tool error / invalid JSON | LLM passed wrong shape | Use coercion wrapper; include schema prompt from `praisonaiagents.ui.a2ui.adapter` |
 | Preview shows raw JSON | Component type not in `a2ui-mapper` | Extend mapper or use supported components |
 | `GET /api/surfaces/main` empty | Normal before first push | Push via agent or `aiui surface push` |
+| `GET /api/surfaces/main` is right but `/canvas` looks wrong (e.g. literal `## Title`) | Renderer or a stale browser module, not ingest; `aiui test canvas` only checks the HTTP API | Hard-reload the page after an upgrade; compare `/canvas` in a browser |
 | Button click does nothing | No `@aiui.surface_action` handler | Register handler for that `surface_id` |
 
 ## Related

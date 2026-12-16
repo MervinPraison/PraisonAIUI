@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ICON_BY_NAME } from '@/lib/pageIcons'
+import { reportServerReachable, reportServerUnreachable, resetConnectionForTests } from '@/sdk/connection'
 import { provideLayoutData, resetLayoutsForTests, type LayoutNavItem } from '@/sdk/layouts'
 import type { SessionsFeed, SessionsState } from '@/sdk/layoutTypes'
 import {
@@ -15,6 +16,8 @@ import {
   Brand,
   ConnectionStatus,
   describeCall,
+  FrameTitle,
+  hasVisibleH1,
   iconForNavItem,
   matchesShortcut,
   NavIcon,
@@ -233,11 +236,38 @@ test('SessionList: times, a search box with its icon, Waiting for a pending appr
   assert.doesNotMatch(html(createElement(SessionList, {})), /tabular-nums">Now/, 'no times unless asked')
 })
 
-test('ConnectionStatus says Connected while the browser is online', () => {
+test('ConnectionStatus reflects online and disconnected server states', () => {
+  resetConnectionForTests()
   const out = html(createElement(ConnectionStatus, { detail: 'local' }))
   assert.match(out, /role="status" data-aiui-connection="online"/)
   assert.match(out, /Connected/)
   assert.match(out, /· <!-- -->local|· local/)
+
+  reportServerUnreachable()
+  const down = html(createElement(ConnectionStatus, { detail: 'local' }))
+  assert.match(down, /role="status" data-aiui-connection="disconnected"/)
+  assert.match(down, /Disconnected/)
+  assert.doesNotMatch(down, /Connected/)
+
+  reportServerReachable()
+  const recovered = html(createElement(ConnectionStatus))
+  assert.match(recovered, /role="status" data-aiui-connection="online"/)
+  assert.match(recovered, /Connected/)
+  resetConnectionForTests()
+})
+
+test('FrameTitle renders h1 by default and hasVisibleH1 ignores aria-hidden or hidden h1 nodes', () => {
+  const ssr = html(createElement(FrameTitle, { mainId: 'aiui-main', className: 'title-cls', children: 'Page title' }))
+  assert.match(ssr, /<h1 data-aiui-frame-title="" class="title-cls">Page title<\/h1>/)
+
+  const makeNode = (ariaHidden: string | null, hiddenAncestor: boolean) => ({
+    getAttribute: (name: string) => (name === 'aria-hidden' ? ariaHidden : null),
+    closest: () => (hiddenAncestor ? {} : null),
+  })
+  assert.equal(hasVisibleH1({ querySelectorAll: () => [] } as unknown as ParentNode), false)
+  assert.equal(hasVisibleH1({ querySelectorAll: () => [makeNode('true', false)] } as unknown as ParentNode), false)
+  assert.equal(hasVisibleH1({ querySelectorAll: () => [makeNode(null, true)] } as unknown as ParentNode), false)
+  assert.equal(hasVisibleH1({ querySelectorAll: () => [makeNode(null, false)] } as unknown as ParentNode), true)
 })
 
 test('Brand: the logo image, else the PraisonAI glyph', () => {

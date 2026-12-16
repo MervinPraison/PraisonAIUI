@@ -473,7 +473,9 @@ def coerce_a2ui_tool_messages(raw: Any, *, surface_id: str = DEFAULT_SURFACE_ID)
         elif "components" in raw:
             raw = [{"updateComponents": {"components": raw["components"]}}]
         elif any(k in raw for k in _ALL_MSG_KEYS):
-            raw = [raw]
+            keys = [k for k in _ALL_MSG_KEYS if k in raw]
+            # Tool kwargs like createSurface=..., updateComponents=... arrive as one dict.
+            raw = [raw] if len(keys) == 1 else [{k: raw[k]} for k in keys]
         elif raw.get("component"):
             raw = [{"updateComponents": {"components": [raw]}}]
         else:

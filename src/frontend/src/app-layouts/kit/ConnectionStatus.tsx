@@ -1,20 +1,25 @@
-/**
- * The sidebar footer's connection line (Pro: a green dot and "Connected").
- * It follows the browser's network state (online / offline events); a chat
- * whose socket drops says so in the thread itself.
- */
 import { cn } from '@/lib/utils'
-import { useOnline } from './useOnline'
+import { useConnectionState } from './useOnline'
 
-export function ConnectionStatus({ className, detail }: { className?: string; detail?: string }) {
-  const online = useOnline()
+/** Quiet live status dot ("Connected" / "Disconnected" / "Offline") for the foot of a sidebar. */
+export function ConnectionStatus({ detail, className }: { detail?: string; className?: string }) {
+  const state = useConnectionState()
+  const label =
+    state === 'online'
+      ? detail
+        ? `Connected · ${detail}`
+        : 'Connected'
+      : state === 'disconnected'
+        ? 'Disconnected'
+        : 'Offline'
   return (
-    <span role="status" data-aiui-connection={online ? 'online' : 'offline'} className={cn('flex min-w-0 items-center gap-2 text-xs text-muted-foreground', className)}>
-      <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', online ? 'bg-success' : 'bg-warning')} />
-      <span className="truncate">
-        {online ? 'Connected' : 'Offline'}
-        {detail && <span className="text-tier-3"> · {detail}</span>}
-      </span>
+    <span
+      role="status"
+      data-aiui-connection={state}
+      className={cn('inline-flex items-center gap-1.5 text-xs text-muted-foreground', className)}
+    >
+      <span aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full', state === 'online' ? 'bg-success' : 'bg-destructive')} />
+      {label}
     </span>
   )
 }

@@ -161,7 +161,10 @@ def _build_assistant_agent():
     from praisonaiui.a2ui_utils import coerce_a2ui_tool_messages
 
     @tool
-    def send_a2ui_messages(messages: Union[List[Dict[str, Any]], Dict[str, Any], str]) -> Dict[str, Any]:
+    def send_a2ui_messages(
+        messages: Union[List[Dict[str, Any]], Dict[str, Any], str, None] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
         """
         Push A2UI v0.9 UI to the canvas. Always call this for buttons, layouts, forms.
 
@@ -175,7 +178,8 @@ def _build_assistant_agent():
               ]}},
             ])
         """
-        coerced = coerce_a2ui_tool_messages(messages, surface_id="main")
+        # Models often send message keys (createSurface=..., updateComponents=...) as kwargs.
+        coerced = coerce_a2ui_tool_messages(messages if messages is not None else kwargs or None, surface_id="main")
         return sdk_send_a2ui(messages=coerced)
 
     role = (

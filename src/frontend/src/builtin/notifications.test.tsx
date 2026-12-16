@@ -115,6 +115,50 @@ test('createServerNotificationSource syncs, reconciles mutations, and stops quie
   dispose404()
 })
 
+test('createServerNotificationSource reopens SSE automatically after server recovery', async () => {
+  const { reportServerReachable, reportServerUnreachable, resetConnectionForTests } = await import('@/sdk/connection')
+  resetConnectionForTests()
+
+  const opened: Array<{ closed: boolean; close: () => void; onopen?: () => void; onerror?: () => void }> = []
+  class FakeEventSource {
+    onopen?: () => void
+    onerror?: () => void
+    closed = false
+    constructor() {
+      opened.push(this)
+    }
+    addEventListener() {}
+    close() {
+      this.closed = true
+    }
+  }
+
+  const src = createServerNotificationSource(
+    {
+      async fetchJson<T>(): Promise<T> {
+        return { notifications: [] } as T
+      },
+    },
+    { EventSource: FakeEventSource as unknown as typeof EventSource, pollMs: 0 },
+  )
+
+  const dispose = notifications.registerSource('srv-reopen', src)
+  await new Promise((r) => setTimeout(r, 15))
+  assert.equal(opened.length, 1, 'initial SSE stream opened')
+
+  // Simulate server drop -> stream error + disconnected state -> server returns.
+  reportServerUnreachable()
+  opened[0].onerror?.()
+  assert.equal(opened[0].closed, true)
+
+  reportServerReachable()
+  await new Promise((r) => setTimeout(r, 20))
+  assert.equal(opened.length, 2, 'SSE stream reopened after connectivity recovered')
+
+  dispose()
+  resetConnectionForTests()
+})
+
 test('notificationsBuiltin registers header:actions slot and command palette entries', () => {
   const manifest: ShellManifest = {
     sdk: 1,

@@ -904,10 +904,13 @@ class JobsFeature(BaseFeatureProtocol):
                             yield 'event: cancelled\ndata: {"message": "Job cancelled"}\n\n'
                         break
 
-                    # Wait for update or timeout
-                    try:
-                        await asyncio.wait_for(queue.get(), timeout=5.0)
-                    except asyncio.TimeoutError:
+                    # Wait for update, timeout, client disconnect, or server shutdown
+                    from ._sse import DISCONNECTED, SHUTDOWN, TIMEOUT, wait_or_shutdown
+
+                    res = await wait_or_shutdown(queue.get(), request, timeout=5.0)
+                    if res is SHUTDOWN or res is DISCONNECTED:
+                        break
+                    if res is TIMEOUT:
                         yield f'event: heartbeat\ndata: {{"timestamp": "{datetime.utcnow().isoformat()}"}}\n\n'
 
             finally:

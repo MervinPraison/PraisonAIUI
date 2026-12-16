@@ -230,9 +230,9 @@ for `innerHTML`, `dangerouslySetInnerHTML`, new rehype lists.
 
 | Budget | Limit |
 |---|---|
-| Shell boot (JS + CSS before first paint) | 154.0 kB |
+| Shell boot (JS + CSS before first paint) | 155.3 kB |
 | Chat route (added by `/chat`) | 144,750 B |
-| `/chat` first-screen JS (boot + chat route) | 267,150 B |
+| `/chat` first-screen JS (boot + chat route) | 268,550 B |
 | `index.css` | 26.25 kB |
 | Streamdown renderer chunk (collapsible chat code blocks included; the HTML parser is a chunk of its own) | 100 kB |
 | shikiPlugin chunk | 55 kB |
@@ -240,11 +240,11 @@ for `innerHTML`, `dangerouslySetInnerHTML`, new rehype lists.
 | Docs Try it chunk (lazy; endpoint pages, minus the legacy App path) | 7,590 B |
 | Chart block chunk (lazy; recharts, minus boot and the blocks page) | 140.6 kB |
 | Rich-text block chunk (lazy; ProseMirror, minus boot and the blocks page) | 86 kB |
-| Each built-in layout `layout-<id>` (closure minus boot, kit included; ADR cap 24 kB, Mission 28 kB): `chat-canvas` / `workbench` / `command` / `guided` / `mission` | 12.486 / 10.5 / 15.32 / 18.6 / 13.304 kB |
+| Each built-in layout `layout-<id>` (closure minus boot, kit included; ADR cap 24 kB, Mission 28 kB): `chat-canvas` / `workbench` / `command` / `guided` / `mission` | 12.75 / 10.75 / 15.55 / 18.6 / 13.304 kB |
 | Layout kit `layout-kit` (ADR cap 10 kB) | 8.3 kB |
 | Layout features `lf-run-inspector` / `lf-command-bar` / `lf-step-tracker` / `lf-mission-board` (ADR caps 14 / 6 / 6 / 22 kB) | 9.2 / 1.6 / 5.6 / 11.8 kB |
 | Layout feature `lf-artifacts` (track A) | 30 kB |
-| `/chat` first-screen JS with the default layout (boot + `layout-chat-canvas` + kit + chat route) | 279,100 B |
+| `/chat` first-screen JS with the default layout (boot + `layout-chat-canvas` + kit + chat route) | 280,650 B |
 | Pro fonts: Geist + Geist Mono latin woff2 (as served; fetched only by Pro pages) | 58 kB |
 | Paper fonts: Newsreader + Source Sans 3 + JetBrains Mono latin woff2 (as served; fetched only while the Paper look is on) | 140 kB |
 | Wheel: all of `dist/assets` (uncompressed) | 12,075,000 B |

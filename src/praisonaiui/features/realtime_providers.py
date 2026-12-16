@@ -594,7 +594,7 @@ class AzureOpenAIRealtimeManager(OpenAIRealtimeManager):
 
     provider_name = "azure"
     transport = "webrtc"
-    default_model = "gpt-realtime"
+    default_model = "gpt-realtime-2.1"
     default_voice = "alloy"
     env_vars = ("AZURE_OPENAI_API_KEY", "AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_DEPLOYMENT")
 

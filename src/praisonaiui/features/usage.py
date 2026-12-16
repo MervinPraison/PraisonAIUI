@@ -56,6 +56,7 @@ class UsageProtocol(ABC):
 # Default cost table (USD per 1K tokens)
 DEFAULT_COST_TABLE = {
     # OpenAI
+    "gpt-6-luna": {"input": 0.0001, "output": 0.0005},
     "gpt-4o": {"input": 0.0025, "output": 0.01},
     "gpt-4o-mini": {"input": 0.00015, "output": 0.0006},
     "gpt-4-turbo": {"input": 0.01, "output": 0.03},
