@@ -1,12 +1,15 @@
 /**
  * CanvasPreviewComponent — dedicated live A2UI preview panel.
  */
-import {
+import { pluginModuleUrl } from './plugin-bust.js';
+
+const {
   connectSurfaceWs,
   disconnectSurfaceWs,
   loadSurface,
+  registerDefaultSurfaceRenderer,
   renderSurfaceContent,
-} from './surface-utils.js';
+} = await import(pluginModuleUrl('./surface-utils.js', import.meta.url));
 
 let _mount = null;
 
@@ -14,6 +17,7 @@ export function mountPreview(host, options) {
   if (!host) return;
   unmountPreview();
   const surfaceId = options?.surfaceId || 'main';
+  registerDefaultSurfaceRenderer(surfaceId);
   _mount = { host, surfaceId };
   loadSurface(host, surfaceId);
   connectSurfaceWs(host, surfaceId);

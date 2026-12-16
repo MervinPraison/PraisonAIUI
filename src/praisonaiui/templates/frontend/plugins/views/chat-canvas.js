@@ -1,29 +1,9 @@
-﻿/**
+/**
  * ChatWithCanvasComposer — chat left, live A2UI preview right.
  * Vanilla chat.js is unchanged; this view composes both panels.
  */
 import * as chatView from './chat.js';
-import { mountPreview, refreshPreview, unmountPreview } from '../canvas-preview.js';
-
-
-function chatCanvasBuildStamp() {
-  if (typeof window !== 'undefined' && window.__AIUI_BUILD__ != null) {
-    return String(window.__AIUI_BUILD__);
-  }
-  try {
-    return new URL(import.meta.url).searchParams.get('v') || '';
-  } catch (_) {
-    return '';
-  }
-}
-
-async function loadSurfaceUtils() {
-  const v = chatCanvasBuildStamp();
-  const url = v
-    ? `/plugins/surface-utils.js?v=${encodeURIComponent(v)}`
-    : '/plugins/surface-utils.js';
-  return import(url);
-}
+import { pluginModuleUrl } from '../plugin-bust.js';
 
 const STYLE_ID = 'chat-canvas-styles';
 
@@ -42,7 +22,8 @@ const state = views['chat-canvas'] || (views['chat-canvas'] = { live: new Set() 
 function settle() {
   if (state.live.size > 0) return;
   chatView.cleanup();
-  unmountPreview();
+  state.preview?.unmountPreview();
+  state.preview = null;
 }
 
 function injectStyles() {
@@ -144,10 +125,10 @@ export async function render(container) {
 
 async function renderInto(container) {
   injectStyles();
-  (await loadSurfaceUtils()).registerDefaultSurfaceRenderer('main');
-
   const previewCfg = await loadPreviewConfig();
   if (!container.isConnected) return; // left while loading: open no sockets
+  const preview = await import(pluginModuleUrl('../canvas-preview.js', import.meta.url));
+  if (!container.isConnected) return;
   const params = new URLSearchParams(location.search);
   const surfaceId = params.get('surface') || previewCfg.surfaceId || 'main';
   const width = previewCfg.width || '40%';
@@ -183,7 +164,7 @@ async function renderInto(container) {
     toggleBtn.title = collapsed ? 'Expand preview' : 'Collapse preview';
   });
 
-  refreshBtn?.addEventListener('click', () => refreshPreview());
+  refreshBtn?.addEventListener('click', () => preview.refreshPreview());
   fullBtn?.addEventListener('click', () => {
     const url = '/canvas?surface=' + encodeURIComponent(surfaceId);
     if (typeof window.aiui?.selectPage === 'function') {
@@ -194,7 +175,8 @@ async function renderInto(container) {
     }
   });
 
-  mountPreview(previewHost, { surfaceId });
+  state.preview = preview;
+  preview.mountPreview(previewHost, { surfaceId });
   await chatView.render(chatHost);
 }
 

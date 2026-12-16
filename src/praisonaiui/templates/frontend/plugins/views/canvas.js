@@ -3,29 +3,10 @@
  * Supports switching between multiple surfaces on the same page and live WS updates.
  * Renders into [data-page="canvas"]
  */
-function canvasBuildStamp() {
-  if (typeof window !== 'undefined' && window.__AIUI_BUILD__ != null) {
-    return String(window.__AIUI_BUILD__);
-  }
-  try {
-    return new URL(import.meta.url).searchParams.get('v') || '';
-  } catch (_) {
-    return '';
-  }
-}
-
-async function loadSurfaceUtils() {
-  const v = canvasBuildStamp();
-  const url = v
-    ? `/plugins/surface-utils.js?v=${encodeURIComponent(v)}`
-    : '/plugins/surface-utils.js';
-  return import(url);
-}
-
-const MAPPER_OPTS = { mapperOnly: true };
+import { pluginModuleUrl } from '../plugin-bust.js';
 
 let _canvasSurfaceId = 'main';
-let _disconnectWs = () => {};
+let _disconnectSurface = () => {};
 
 async function loadSurfaceList(selectEl, activeId) {
   try {
@@ -50,8 +31,14 @@ async function loadSurfaceList(selectEl, activeId) {
 }
 
 export async function render(container) {
-  const su = await loadSurfaceUtils();
-  su.clearSurfaceRenderer('main');
+  const {
+    connectSurfaceWs,
+    disconnectSurfaceWs,
+    loadSurface,
+    registerDefaultSurfaceRenderer,
+  } = await import(pluginModuleUrl('../surface-utils.js', import.meta.url));
+  if (!container.isConnected) return;
+  registerDefaultSurfaceRenderer('main');
 
   const params = new URLSearchParams(location.search);
   _canvasSurfaceId = params.get('surface') || 'main';
@@ -73,26 +60,24 @@ export async function render(container) {
   const selectEl = container.querySelector('#canvas-surface-select');
 
   await loadSurfaceList(selectEl, _canvasSurfaceId);
-  await su.loadSurface(host, _canvasSurfaceId, MAPPER_OPTS);
-  su.connectSurfaceWs(host, _canvasSurfaceId, undefined, MAPPER_OPTS);
-  _disconnectWs = su.disconnectSurfaceWs;
+  await loadSurface(host, _canvasSurfaceId);
+  if (!container.isConnected) return;
+  connectSurfaceWs(host, _canvasSurfaceId);
+  _disconnectSurface = disconnectSurfaceWs;
 
   selectEl?.addEventListener('change', async () => {
-    const api = await loadSurfaceUtils();
     _canvasSurfaceId = selectEl.value || 'main';
-    api.clearSurfaceRenderer(_canvasSurfaceId);
-    await api.loadSurface(host, _canvasSurfaceId, MAPPER_OPTS);
-    api.connectSurfaceWs(host, _canvasSurfaceId, undefined, MAPPER_OPTS);
-    _disconnectWs = api.disconnectSurfaceWs;
+    registerDefaultSurfaceRenderer(_canvasSurfaceId);
+    await loadSurface(host, _canvasSurfaceId);
+    if (container.isConnected) connectSurfaceWs(host, _canvasSurfaceId);
   });
 
   refreshBtn?.addEventListener('click', async () => {
-    const api = await loadSurfaceUtils();
     await loadSurfaceList(selectEl, _canvasSurfaceId);
-    await api.loadSurface(host, _canvasSurfaceId, MAPPER_OPTS);
+    await loadSurface(host, _canvasSurfaceId);
   });
 }
 
 export function cleanup() {
-  _disconnectWs();
+  _disconnectSurface();
 }
