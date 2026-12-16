@@ -720,3 +720,34 @@ test('a React plugin using openWebSocket exchanges a single-use ticket and recei
   expect(seenUrls.some((u) => u.includes('run=7&ticket=e2e-ticket-99'))).toBe(true)
   expect(errors.pageErrors).toEqual([])
 })
+
+for (const view of ['canvas', 'chat-canvas'] as const) {
+  test(`${view} loads the surface helper for the current build`, async ({ page }) => {
+    const stamp = 'canvas-regression-build'
+    const helperRequests: string[] = []
+    page.on('request', (request) => {
+      const url = new URL(request.url())
+      if (url.pathname === '/plugins/surface-utils.js') {
+        helperRequests.push(url.searchParams.get('v') ?? '')
+      }
+    })
+    await page.route('**/api/surfaces/main', (route) => route.fulfill({
+      json: { id: 'main', messages: [] },
+    }))
+    await page.goto('/overview')
+    await page.evaluate(async ({ view, stamp }) => {
+      // The legacy dashboard can supply the stamp through the import URL.
+      Reflect.deleteProperty(window, '__AIUI_BUILD__')
+      const host = document.createElement('div')
+      host.id = 'canvas-regression-host'
+      document.body.appendChild(host)
+      const url = `/plugins/views/${view}.js?v=${stamp}`
+      const module = await import(url)
+      await module.render(host)
+    }, { view, stamp })
+    const host = page.locator('#canvas-regression-host')
+    const surface = view === 'canvas' ? '#canvas-surface-host' : '#chat-canvas-preview-body'
+    await expect(host.locator(surface)).toContainText(/canvas is empty/i)
+    expect(helperRequests).toEqual([stamp])
+  })
+}
