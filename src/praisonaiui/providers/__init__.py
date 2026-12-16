@@ -19,11 +19,14 @@ import logging
 import os
 import sys
 import uuid
+from contextvars import ContextVar
 from typing import Any, AsyncIterator, Dict, List, Optional
 
 from praisonaiui.provider import BaseProvider, ReplyText, RunEvent, RunEventType
 
 logger = logging.getLogger(__name__)
+
+_direct_tool_scope: ContextVar[Optional[object]] = ContextVar("aiui_direct_tool_scope", default=None)
 
 
 def element_dict(el: Any) -> Optional[Dict[str, Any]]:
@@ -1156,12 +1159,12 @@ class PraisonAIProvider(BaseProvider):
 
         # Set up a queue to bridge streaming events → RunEvent
         event_queue: asyncio.Queue = asyncio.Queue()
+        tool_scope = object()
+        _loop = asyncio.get_running_loop()
 
         # Attach streaming callback to the agent's emitter
         try:
             from praisonaiagents.streaming import StreamEventType as SET  # noqa: F811, F401
-
-            _loop = asyncio.get_running_loop()
 
             def _on_stream_event(stream_event):
                 """Sync callback from StreamEventEmitter → queue (thread-safe)."""
@@ -1200,11 +1203,13 @@ class PraisonAIProvider(BaseProvider):
 
             # ``is not None``: an empty HookRegistry defines __len__ and is falsy,
             # which skipped registration and dropped full tool results (#762).
-            if _hook_registry is not None and hasattr(_hook_registry, "on"):
+            register_hook = getattr(_hook_registry, "register_function", None)
+            unregister_hook = getattr(_hook_registry, "unregister", None)
+            if callable(register_hook) and callable(unregister_hook):
 
-                def _on_hook(event_data, event_name=None):
-                    """Hook callback → queue (thread-safe)."""
-                    if event_name:
+                def _on_hook(event_data, event_name):
+                    """Only queue events from the task that owns this turn."""
+                    if _direct_tool_scope.get() is tool_scope:
                         for run_evt in _hook_event_to_run_events(event_name, event_data):
                             try:
                                 _loop.call_soon_threadsafe(event_queue.put_nowait, run_evt)
@@ -1216,13 +1221,10 @@ class PraisonAIProvider(BaseProvider):
                     try:
                         hook_event = getattr(HookEvent, hook_name.upper(), None)
                         if hook_event:
-                            cb = lambda data, n=hook_name: _on_hook(data, n)  # noqa: E731
-                            if hasattr(_hook_registry, "register_function"):
-                                _hook_ids.append(
-                                    _hook_registry.register_function(event=hook_event, func=cb)
-                                )
-                            else:
-                                _hook_registry.on(hook_event)(cb)
+                            async def callback(data, name=hook_name):
+                                _on_hook(data, name)
+
+                            _hook_ids.append(register_hook(event=hook_event, func=callback))
                     except Exception:
                         pass
         except ImportError:
@@ -1275,6 +1277,7 @@ class PraisonAIProvider(BaseProvider):
 
         async def _run_chat():
             nonlocal full_response, _chat_error, _raw_chat_response
+            scope_token = _direct_tool_scope.set(tool_scope)
             try:
                 chat_kwargs: Dict[str, Any] = {}
                 if "attachments" in kwargs and kwargs["attachments"]:
@@ -1299,74 +1302,77 @@ class PraisonAIProvider(BaseProvider):
             except Exception as exc:
                 _chat_error = exc
             finally:
+                _direct_tool_scope.reset(scope_token)
                 await event_queue.put(None)
 
         chat_task = asyncio.create_task(_run_chat())
         _reasoning = _ReasoningCoalescer()
 
-        # Drain tokens as they arrive from the streaming callback
-        while True:
-            try:
-                run_evt = await asyncio.wait_for(event_queue.get(), timeout=120.0)
-            except asyncio.TimeoutError:
-                break
-            if run_evt is None:  # Sentinel — chat finished
-                break
-            _streamed_tokens += 1
-            # Track actual streamed text content (ignore bogus None tokens from SDK)
-            if run_evt.type == RunEventType.RUN_CONTENT:
-                tok = run_evt.token or run_evt.content or ""
-                if tok and tok != "None":
-                    _streamed_text += tok
-            _fill_approval_tool_call_id(run_evt, _pending_tool_calls)
-            # Track pending tool calls
-            if run_evt.type == RunEventType.TOOL_CALL_STARTED and run_evt.name:
-                key = run_evt.tool_call_id or run_evt.name
-                _pending_tool_calls[key] = run_evt
-            elif run_evt.type == RunEventType.TOOL_CALL_COMPLETED:
-                key = run_evt.tool_call_id or run_evt.name or ""
-                _pending_tool_calls.pop(key, None)
-                # Also try name as secondary key
-                if run_evt.name:
-                    _pending_tool_calls.pop(run_evt.name, None)
-            for out_evt in _reasoning.feed(run_evt):
+        try:
+            # Drain tokens as they arrive from the streaming callback
+            while True:
+                try:
+                    run_evt = await asyncio.wait_for(event_queue.get(), timeout=120.0)
+                except asyncio.TimeoutError:
+                    break
+                if run_evt is None:  # Sentinel — chat finished
+                    break
+                _streamed_tokens += 1
+                # Track actual streamed text content (ignore bogus None tokens from SDK)
+                if run_evt.type == RunEventType.RUN_CONTENT:
+                    tok = run_evt.token or run_evt.content or ""
+                    if tok and tok != "None":
+                        _streamed_text += tok
+                _fill_approval_tool_call_id(run_evt, _pending_tool_calls)
+                # Track pending tool calls
+                if run_evt.type == RunEventType.TOOL_CALL_STARTED and run_evt.name:
+                    key = run_evt.tool_call_id or run_evt.name
+                    _pending_tool_calls[key] = run_evt
+                elif run_evt.type == RunEventType.TOOL_CALL_COMPLETED:
+                    key = run_evt.tool_call_id or run_evt.name or ""
+                    _pending_tool_calls.pop(key, None)
+                    # Also try name as secondary key
+                    if run_evt.name:
+                        _pending_tool_calls.pop(run_evt.name, None)
+                for out_evt in _reasoning.feed(run_evt):
+                    yield out_evt
+
+            # Drain any remaining events that arrived after sentinel
+            while not event_queue.empty():
+                try:
+                    run_evt = event_queue.get_nowait()
+                    if run_evt is not None:
+                        if run_evt.type == RunEventType.RUN_CONTENT:
+                            tok = run_evt.token or run_evt.content or ""
+                            if tok and tok != "None":
+                                _streamed_text += tok
+                        _fill_approval_tool_call_id(run_evt, _pending_tool_calls)
+                        # Track pending tool calls in drain phase too
+                        if run_evt.type == RunEventType.TOOL_CALL_STARTED and run_evt.name:
+                            key = run_evt.tool_call_id or run_evt.name
+                            _pending_tool_calls[key] = run_evt
+                        elif run_evt.type == RunEventType.TOOL_CALL_COMPLETED:
+                            key = run_evt.tool_call_id or run_evt.name or ""
+                            _pending_tool_calls.pop(key, None)
+                            if run_evt.name:
+                                _pending_tool_calls.pop(run_evt.name, None)
+                        for out_evt in _reasoning.feed(run_evt):
+                            yield out_evt
+                except asyncio.QueueEmpty:
+                    break
+            for out_evt in _reasoning.flush():
                 yield out_evt
 
-        # Drain any remaining events that arrived after sentinel
-        while not event_queue.empty():
-            try:
-                run_evt = event_queue.get_nowait()
-                if run_evt is not None:
-                    if run_evt.type == RunEventType.RUN_CONTENT:
-                        tok = run_evt.token or run_evt.content or ""
-                        if tok and tok != "None":
-                            _streamed_text += tok
-                    _fill_approval_tool_call_id(run_evt, _pending_tool_calls)
-                    # Track pending tool calls in drain phase too
-                    if run_evt.type == RunEventType.TOOL_CALL_STARTED and run_evt.name:
-                        key = run_evt.tool_call_id or run_evt.name
-                        _pending_tool_calls[key] = run_evt
-                    elif run_evt.type == RunEventType.TOOL_CALL_COMPLETED:
-                        key = run_evt.tool_call_id or run_evt.name or ""
-                        _pending_tool_calls.pop(key, None)
-                        if run_evt.name:
-                            _pending_tool_calls.pop(run_evt.name, None)
-                    for out_evt in _reasoning.feed(run_evt):
-                        yield out_evt
-            except asyncio.QueueEmpty:
-                break
-        for out_evt in _reasoning.flush():
-            yield out_evt
-
-        await chat_task
-
-        # Tools are done for this turn: remove our hooks before any early return
-        # so they do not stack up on a reused agent.
-        for _hid in _hook_ids:
-            try:
-                _hook_registry.unregister(_hid)
-            except Exception:
-                pass
+            await chat_task
+        finally:
+            for hook_id in _hook_ids:
+                try:
+                    unregister_hook(hook_id)
+                except Exception:
+                    logger.warning("Could not remove agent tool hook", exc_info=True)
+            if not chat_task.done():
+                chat_task.cancel()
+                await asyncio.wait({chat_task}, timeout=CALLBACK_CANCEL_GRACE_S)
 
         if _chat_error:
             yield RunEvent(type=RunEventType.RUN_ERROR, error=str(_chat_error))
