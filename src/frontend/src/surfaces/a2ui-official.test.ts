@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { MessageProcessor } from '@a2ui/web_core/v0_9'
 import { basicCatalog } from '@a2ui/react/v0_9'
-import { BASIC_CATALOG_ID, toOfficialMessages } from './a2ui-official'
+import { BASIC_CATALOG_ID, renderTextVariant, toOfficialMessages } from './a2ui-official'
 import { a2uiToComponents } from './a2uiToComponents'
 
 const loose = [
@@ -145,4 +145,19 @@ test('a foreign catalog is left to the plain mapper', () => {
     { updateComponents: { components: [{ component: 'Text', text: 'Hi' }] } },
   ])
   assert.equal(messages, null)
+})
+
+test('Text variants render as headings, not literal markdown hashes (#753)', async () => {
+  assert.equal(await renderTextVariant('## Status Card'), '<h2 style="margin:0">Status Card</h2>')
+  assert.equal(await renderTextVariant('# Big'), '<h1 style="margin:0">Big</h1>')
+  assert.equal(await renderTextVariant('*Created from chat*'), '<em>Created from chat</em>')
+  assert.equal(await renderTextVariant('plain body'), 'plain body')
+})
+
+test('Text variant renderer escapes model text', async () => {
+  assert.equal(
+    await renderTextVariant('## <img src=x onerror="a()">'),
+    '<h2 style="margin:0">&lt;img src=x onerror=&quot;a()&quot;&gt;</h2>',
+  )
+  assert.equal(await renderTextVariant("<b>'x'</b> & y"), '&lt;b&gt;&#39;x&#39;&lt;/b&gt; &amp; y')
 })

@@ -4,9 +4,9 @@
  * It is not part of the default page bundle; boot and chat stay untouched (R4, R10).
  */
 import { createRoot, type Root } from 'react-dom/client'
-import { A2uiSurface, basicCatalog } from '@a2ui/react/v0_9'
+import { A2uiSurface, MarkdownContext, basicCatalog } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/v0_9'
-import { toOfficialMessages } from './a2ui-official'
+import { renderTextVariant, toOfficialMessages } from './a2ui-official'
 
 const roots = new WeakMap<HTMLElement, Root>()
 
@@ -94,6 +94,10 @@ export function mountA2ui(
     root = createRoot(node)
     roots.set(node, root)
   }
-  root.render(<A2uiSurface surface={surface} processor={processor} />)
+  root.render(
+    <MarkdownContext.Provider value={renderTextVariant}>
+      <A2uiSurface surface={surface} processor={processor} />
+    </MarkdownContext.Provider>,
+  )
   return true
 }

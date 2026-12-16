@@ -18,3 +18,9 @@ def test_shipped_island_exports_the_canvas_mount():
     bundle = ISLAND.read_text(encoding="utf-8")
     assert "mountA2ui" in bundle
     assert "TextField" in bundle
+
+
+def test_shipped_island_renders_text_variants_without_literal_hashes():
+    """#753: h1-h5 / caption Text must not paint as literal `## Title`."""
+    bundle = ISLAND.read_text(encoding="utf-8")
+    assert '<h${' in bundle and 'style="margin:0"' in bundle
