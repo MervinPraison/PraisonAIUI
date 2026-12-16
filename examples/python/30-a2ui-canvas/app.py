@@ -155,10 +155,9 @@ async def on_surface_action(action: dict):
 
 def _build_assistant_agent():
     from praisonaiagents import Agent
-    from praisonaiagents.tools.a2ui_tools import send_a2ui_messages as sdk_send_a2ui
     from praisonaiagents.tools.decorator import tool
 
-    from praisonaiui.a2ui_utils import coerce_a2ui_tool_messages
+    from praisonaiui.a2ui_utils import A2UI_MIME_TYPE, coerce_a2ui_tool_messages
 
     @tool
     def send_a2ui_messages(
@@ -180,7 +179,9 @@ def _build_assistant_agent():
         """
         # Models often send message keys (createSurface=..., updateComponents=...) as kwargs.
         coerced = coerce_a2ui_tool_messages(messages if messages is not None else kwargs or None, surface_id="main")
-        return sdk_send_a2ui(messages=coerced)
+        # Return the A2UI result shape aiui ingests directly; the SDK sender needs the
+        # optional a2ui-agent-sdk and fails on a plain ``pip install aiui`` (#762).
+        return {"mime_type": A2UI_MIME_TYPE, "messages": coerced}
 
     role = (
         "You are a UI builder. For ANY UI request you MUST call send_a2ui_messages "
