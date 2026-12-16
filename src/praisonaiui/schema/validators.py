@@ -312,20 +312,20 @@ def validate_config(config: Config, base_path: Path | None = None, strict: bool 
         registry = get_feature_registry()
         experimental_fields = registry.get_experimental_fields(config)
 
-        for field in experimental_fields:
-            feature = registry.get_feature(field)
+        for field_name in experimental_fields:
+            feature = registry.get_feature(field_name)
             if feature:
                 errors.append(
                     ValidationError(
                         code=4001,
                         category="features",
-                        message=f"Field '{field}' is experimental and not fully implemented: {feature.description}",
+                        message=f"Field '{field_name}' is experimental and not fully implemented: {feature.description}",
                         suggestion="Remove this field or run validation without the --strict flag",
                     )
                 )
                 # Also emit runtime warning
                 warnings.warn(
-                    f"Config field '{field}' is experimental: {feature.description}",
+                    f"Config field '{field_name}' is experimental: {feature.description}",
                     UserWarning,
                     stacklevel=2
                 )
