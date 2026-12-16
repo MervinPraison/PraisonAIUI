@@ -3,14 +3,10 @@
  * Supports switching between multiple surfaces on the same page and live WS updates.
  * Renders into [data-page="canvas"]
  */
-import {
-  connectSurfaceWs,
-  disconnectSurfaceWs,
-  loadSurface,
-  registerDefaultSurfaceRenderer,
-} from '../surface-utils.js';
+import { pluginModuleUrl } from '../plugin-bust.js';
 
 let _canvasSurfaceId = 'main';
+let _disconnectSurface = () => {};
 
 async function loadSurfaceList(selectEl, activeId) {
   try {
@@ -35,6 +31,13 @@ async function loadSurfaceList(selectEl, activeId) {
 }
 
 export async function render(container) {
+  const {
+    connectSurfaceWs,
+    disconnectSurfaceWs,
+    loadSurface,
+    registerDefaultSurfaceRenderer,
+  } = await import(pluginModuleUrl('../surface-utils.js', import.meta.url));
+  if (!container.isConnected) return;
   registerDefaultSurfaceRenderer('main');
 
   const params = new URLSearchParams(location.search);
@@ -58,13 +61,15 @@ export async function render(container) {
 
   await loadSurfaceList(selectEl, _canvasSurfaceId);
   await loadSurface(host, _canvasSurfaceId);
+  if (!container.isConnected) return;
   connectSurfaceWs(host, _canvasSurfaceId);
+  _disconnectSurface = disconnectSurfaceWs;
 
   selectEl?.addEventListener('change', async () => {
     _canvasSurfaceId = selectEl.value || 'main';
     registerDefaultSurfaceRenderer(_canvasSurfaceId);
     await loadSurface(host, _canvasSurfaceId);
-    connectSurfaceWs(host, _canvasSurfaceId);
+    if (container.isConnected) connectSurfaceWs(host, _canvasSurfaceId);
   });
 
   refreshBtn?.addEventListener('click', async () => {
@@ -74,5 +79,5 @@ export async function render(container) {
 }
 
 export function cleanup() {
-  disconnectSurfaceWs();
+  _disconnectSurface();
 }

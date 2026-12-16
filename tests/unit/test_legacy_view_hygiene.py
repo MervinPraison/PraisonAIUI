@@ -769,6 +769,7 @@ def test_chat_canvas_tears_down_only_its_last_mount(tmp_path):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text(text, encoding="utf-8")
     shutil.copy(VIEWS / "chat-canvas.js", tmp_path / "views" / "chat-canvas.js")
+    shutil.copy(PLUGINS / "plugin-bust.js", tmp_path / "plugin-bust.js")
     (tmp_path / "harness.mjs").write_text(_CANVAS_HARNESS, encoding="utf-8")
     proc = subprocess.run(
         [node, str(tmp_path / "harness.mjs"), str(tmp_path / "views" / "chat-canvas.js")],
@@ -784,7 +785,7 @@ def test_chat_canvas_tears_down_only_its_last_mount(tmp_path):
     assert sorted(out["bothRendered"]) == sorted(["preview:mount", "chat:render"] * 2)
     assert out["lateCleanup"] == [], out["lateCleanup"]
     assert out["leftAfterSuperseded"] == teardown
-    assert out["leftWhileLoading"] == teardown  # nothing was opened, nothing is left open
+    assert out["leftWhileLoading"] == ["chat:cleanup"]  # no preview was mounted
     assert "chat:cleanup" not in out["shellWhileSecondShown"], out["shellWhileSecondShown"]
     assert out["shellLeft"][:2] == teardown, out["shellLeft"]
 
