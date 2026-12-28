@@ -1931,7 +1931,7 @@ class Compiler:
         s = (site_title or "").strip()
         if not t or t.casefold() == s.casefold():
             return s or t
-        if s and s.casefold() in t.casefold():
+        if len(s) >= 2 and re.search(rf"\b{re.escape(s)}\b", t, re.I):
             return t
         return f"{t} | {s}" if s else t
 
@@ -1998,7 +1998,7 @@ class Compiler:
         page_title = title.removesuffix(f" | {site_title}")
         template = seo.title_template if seo and seo.title_template else ""
         if page_title.strip().casefold() == site_title.strip().casefold() or (
-            site_title and site_title.strip().casefold() in page_title.strip().casefold()
+            len(site_title.strip()) >= 2 and re.search(rf"\b{re.escape(site_title.strip())}\b", page_title, re.I)
         ):
             t = page_title.strip() or site_title
         elif "%s" in template:

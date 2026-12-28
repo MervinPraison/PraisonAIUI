@@ -88,7 +88,7 @@ def _index(c: Compiler, items: list[dict], full: bool, translations: tuple[str, 
             entry = f"- [{page['title']}]({c._md_url(page['path'])})"
             lines.append(f"{entry}: {page['description']}" if page["description"] else entry)
     if c._spec_files or c._has_docs_api:
-        lines += ["", "## API & OpenAPI", ""]
+        lines += ["", "## OpenAPI specs", ""]
         if c._spec_files:
             lines += [f"- [{title}]({c._absolute_url('/' + file)})" for title, file in c._spec_files]
         else:
