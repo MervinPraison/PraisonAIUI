@@ -39,7 +39,7 @@ export AIUI_AUTH_PASSWORD="replace-with-a-strong-password"
 aiui run app.py --host 0.0.0.0 --port 8000
 ```
 
-For multi-user auth, OAuth, API tokens and reverse-proxy HTTPS headers (`X-Forwarded-Proto`, trusted hosts), follow [Deployment & security](../features/deployment.md).
+For multi-user sign-in, bearer tokens, and reverse-proxy HTTPS headers (`X-Forwarded-Proto`, trusted hosts) in apps you deploy with `aiui run`, follow [Deployment & security](../features/deployment.md).
 </Step>
 <Step title="Verify health and ship">
 While your app is running, run built-in diagnostics from another terminal:

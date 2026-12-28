@@ -43,7 +43,37 @@ def _header(c: Compiler) -> list[str]:
     site = c.config.site
     lines = [f"# {site.title}", "", f"> {site.description or f'Documentation for {site.title}'}"]
     block = instructions_block(c.config.markdown.instructions if c.config.markdown else None)
-    return lines + ["", block] if block else lines
+    if block:
+        lines += ["", block]
+    else:
+        lines += [
+            "",
+            f"## When to use {site.title}",
+            "",
+            f"Use this documentation when answering questions about installing, configuring, or using {site.title}. "
+            "Prefer fetching individual `.md` page URLs listed below or sending `Accept: text/markdown` on any page route.",
+        ]
+    return lines
+
+
+def _package_links(c: Compiler) -> list[tuple[str, str]]:
+    """Extract official CLI/package registry URLs (PyPI, npm, Homebrew) from config."""
+    registries = ("pypi.org/project/", "npmjs.com/package/", "formulae.brew.sh/")
+    seen: set[str] = set()
+    out: list[tuple[str, str]] = []
+    candidates: list[tuple[str, str]] = []
+    if c.config.seo and c.config.seo.organization:
+        for url in c.config.seo.organization.same_as or []:
+            candidates.append(("Official package / CLI", url))
+    if c.config.footer:
+        for col in c.config.footer.links or []:
+            for item in col.items or []:
+                candidates.append((item.label or "Package", item.href or ""))
+    for label, url in candidates:
+        if any(r in url for r in registries) and url not in seen:
+            seen.add(url)
+            out.append((label, url))
+    return out
 
 
 def _index(c: Compiler, items: list[dict], full: bool, translations: tuple[str, ...] = ()) -> str:
@@ -57,14 +87,33 @@ def _index(c: Compiler, items: list[dict], full: bool, translations: tuple[str, 
         for page in pages:
             entry = f"- [{page['title']}]({c._md_url(page['path'])})"
             lines.append(f"{entry}: {page['description']}" if page["description"] else entry)
-    if c._spec_files:  # OpenAPI specs, as published (openapi/<slug>.json)
+    if c._spec_files or c._has_docs_api:
         lines += ["", "## OpenAPI specs", ""]
-        lines += [f"- [{title}]({c._absolute_url('/' + file)})" for title, file in c._spec_files]
+        if c._spec_files:
+            lines += [f"- [{title}]({c._absolute_url('/' + file)})" for title, file in c._spec_files]
+        else:
+            lines.append(
+                f"- [{c.config.site.title} Documentation API (OpenAPI 3.1)]({c._absolute_url('/openapi.json')}): "
+                "Public, read-only search and retrieval API (no authentication or OAuth required)"
+            )
+        lines.append(f"- [API Catalog (RFC 9727)]({c._absolute_url('/.well-known/api-catalog')})")
+    pkg_links = _package_links(c)
+    if pkg_links:
+        lines += ["", "## CLI & Package Registry", ""]
+        lines += [f"- [{label}]({url})" for label, url in pkg_links]
     if translations:  # the other languages' indexes
         lines += ["", "## Languages", ""] + [f"- [{n}]({c._absolute_url('/' + n)})" for n in translations]
+    optional: list[str] = []
     if full:
-        url = c._absolute_url("/llms-full.txt")
-        lines += ["", "## Optional", "", f"- [Complete documentation]({url}): All pages in one file"]
+        optional.append(f"- [Complete documentation]({c._absolute_url('/llms-full.txt')}): All pages in one file")
+    if c._has_agent_skills:
+        optional.append(
+            f"- [Agent Skills Discovery]({c._absolute_url('/.well-known/agent-skills/index.json')}): Machine-readable skill manifest"
+        )
+    if c._site_url():
+        optional.append(f"- [XML Sitemap]({c._absolute_url('/sitemap.xml')}): Indexable URLs")
+    if optional:
+        lines += ["", "## Optional", "", *optional]
     return "\n".join(lines) + "\n"
 
 

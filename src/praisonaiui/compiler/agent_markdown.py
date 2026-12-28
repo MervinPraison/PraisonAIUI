@@ -35,18 +35,48 @@ CONTAINERS = frozenset("Tabs Steps CardGroup AccordionGroup CodeGroup Frame Pane
 FIELD_IN = ("path", "query", "body", "header")
 
 
+_CODEBLOCK = re.compile(rf"<CodeBlock\b({_ATTRS})\s*>(.*?)</CodeBlock\s*>", re.S)
+_COMPONENT_PREVIEW = re.compile(rf"<ComponentPreview\b({_ATTRS})\s*>(.*?)</ComponentPreview\s*>", re.S)
+
+
+def _codeblock_to_fence(m: re.Match[str]) -> str:
+    attrs = _attrs(m.group(1))
+    lang = re.sub(r"[^a-zA-Z0-9_+-]", "", attrs.get("language") or attrs.get("lang") or "")
+    body = m.group(2).strip("\r\n")
+    fence = "````" if "```" in body else "```"
+    return f"{fence}{lang}\n{body}\n{fence}\n"
+
+
+def _component_preview_to_fence(m: re.Match[str]) -> str:
+    body = m.group(2).strip()
+    if not body:
+        return ""
+    fence = "````" if "```" in body else "```"
+    return f"{fence}json\n{body}\n{fence}\n"
+
+
 class _Code:
     """Fenced blocks and code spans swapped for placeholders while the prose is rewritten."""
 
     def __init__(self) -> None:
         self.parts: list[str] = []
 
+    def _stash_preview(self, m: re.Match[str]) -> str:
+        fenced = _component_preview_to_fence(m)
+        if not fenced:
+            return ""
+        self.parts.append(fenced.rstrip("\n"))
+        return f"\n\x00{len(self.parts) - 1}\x00\n"
+
     def mask(self, text: str) -> str:
         out: list[str] = []
         for code, chunk in _prose_segments(text):
             if not code:
+                chunk = _COMPONENT_PREVIEW.sub(self._stash_preview, chunk)
                 out.append(_SPAN.sub(self._keep_span, chunk))
                 continue
+            if chunk.lstrip().startswith("<CodeBlock"):
+                chunk = _CODEBLOCK.sub(_codeblock_to_fence, chunk)
             lines = chunk.rstrip("\n").split("\n")
             ind = len(lines[0]) - len(lines[0].lstrip(" "))
             self.parts.append("\n".join(line[min(ind, len(line) - len(line.lstrip(" "))) :] for line in lines))
@@ -345,12 +375,37 @@ _ALTERNATE = re.compile(r'<link rel="alternate" type="text/markdown" href="([^"]
 
 def prefers_markdown(accept: str) -> bool:
     """Whether an ``Accept`` header ranks ``text/markdown`` at least as high as ``text/html``."""
+    return negotiate_representation(accept) == "markdown"
+
+
+def negotiate_representation(accept: str) -> str:
+    """Return ``"markdown"``, ``"html"``, or ``"not_acceptable"`` for a page ``Accept`` header."""
+    raw = (accept or "").strip()
+    if not raw:
+        return "html"
     q: dict[str, float] = {}
-    for part in accept.lower().split(","):
+    for part in raw.lower().split(","):
         kind, _, params = (p.strip() for p in part.partition(";"))
+        if not kind:
+            continue
         weight = re.search(r"\bq=(\d+(?:\.\d*)?|\.\d+)(?![\d.])", params)
-        q[kind] = max(q.get(kind, 0.0), float(weight.group(1)) if weight else 1.0)
-    return q.get("text/markdown", 0.0) > 0 and q["text/markdown"] >= q.get("text/html", 0.0)
+        val = float(weight.group(1)) if weight else 1.0
+        q[kind] = max(q.get(kind, 0.0), val)
+    if not q:
+        return "html"
+    md_q = q.get("text/markdown", -1.0)
+    html_q = q.get("text/html", -1.0)
+    text_wild = q.get("text/*", -1.0)
+    any_wild = q.get("*/*", -1.0)
+    eff_md = md_q if md_q >= 0 else (text_wild if text_wild >= 0 else any_wild)
+    eff_html = html_q if html_q >= 0 else (text_wild if text_wild >= 0 else any_wild)
+    if md_q > 0 and md_q >= max(0.0, eff_html):
+        return "markdown"
+    if eff_html > 0:
+        return "html"
+    if eff_md > 0:
+        return "markdown"
+    return "not_acceptable"
 
 
 def markdown_twin(html: str, base: str = "") -> str | None:

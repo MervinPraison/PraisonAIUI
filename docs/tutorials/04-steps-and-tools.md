@@ -1,5 +1,5 @@
 ---
-title: "Step 4: Show Agent Reasoning, Steps & Interactive Prompts"
+title: "Step 4: Agent Reasoning, Steps & Prompts"
 nav_title: "4. Steps, Tools & Prompts"
 description: Make your agent transparent by displaying timed tool steps, asking clarifying questions mid-reply and adding action buttons.
 ---

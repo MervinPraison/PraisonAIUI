@@ -1,10 +1,10 @@
 ---
 title: Interactive Response Examples
 nav_title: Response Examples
-description: Live interactive simulations of every response type an AI agent can render when a user sends a message — KPIs, forms, approvals, charts, tables, workflows, boards, and copyable outputs.
+description: Live interactive examples of agent UI responses — KPIs, forms, approvals, charts, tables, workflows, boards, and copyable outputs.
 ---
 
-# Interactive Agent Response Examples
+# Interactive Response Examples
 
 When a user sends a message in Chat, an agent does not have to reply with plain text alone. Using **A2UI surfaces** (`a2ui_surface` / `send_a2ui_messages`) or **UI component blocks** (`aiui.*`), agents can stream rich interactive UI directly into the chat thread or split Canvas.
 

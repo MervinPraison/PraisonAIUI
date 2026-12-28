@@ -355,6 +355,7 @@ class NavBuilder:
             return section(e, hidden, trail)
 
         items = [i for i in (entry(e, False, ()) for e in entries) if i and (i.path or i.children or i.extra.get("href"))]
+        self.manual_used = set(used)
         items += [page_item(p, hidden=True) for p in self.pages if p.slug not in used and not external_url(p.frontmatter)]
         return {"items": [self._item_to_dict(item) for item in items]}
 

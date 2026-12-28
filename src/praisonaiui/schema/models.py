@@ -705,7 +705,12 @@ class SEOOrganizationConfig(BaseModel):
 
     name: Optional[str] = None
     url: Optional[str] = None
+    description: Optional[str] = None
     logo: Optional[str] = None
+    email: Optional[str] = None
+    telephone: Optional[str] = None
+    contact_url: Optional[str] = Field(default=None, alias="contactUrl")
+    address: Optional[dict[str, str]] = None
     same_as: list[str] = Field(default_factory=list, alias="sameAs")
 
     model_config = ConfigDict(populate_by_name=True)
@@ -718,6 +723,12 @@ class SEOConfig(BaseModel):
     default_image: Optional[str] = Field(default=None, alias="defaultImage")
     twitter: Optional[dict[str, str]] = None
     site_url: Optional[str] = Field(default=None, alias="siteUrl")
+    site_type: Optional[Literal["content", "business", "app", "store"]] = Field(
+        default=None,
+        alias="siteType",
+        description="Declares <meta name='is-agentic-site-type'> for agent-readiness evaluators "
+        "(defaults to 'content' on docs builds)",
+    )
     robots: Optional[dict[str, bool]] = None
     indexing: Literal["navigable", "all"] = Field(
         default="navigable",

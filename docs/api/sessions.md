@@ -1,5 +1,6 @@
 ---
 nav_title: Sessions API
+description: HTTP API reference for listing, creating, inspecting, and deleting PraisonAIUI chat sessions and persisted conversation histories.
 ---
 
 # Sessions API Reference

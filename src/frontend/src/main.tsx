@@ -40,8 +40,9 @@ const rootEl = document.getElementById('root')
 
 function bootFailed(err: unknown) {
   console.error('[aiui] failed to load the UI bundle', err)
-  // `aiui build` pages keep a <noscript> nav in #root: show the message all the same.
-  if (!rootEl || [...rootEl.children].some((el) => el.tagName !== 'NOSCRIPT')) return
+  document.documentElement.classList.remove('aiui-js')
+  // `aiui build` pages keep a <noscript> or data-aiui-ssr subtree in #root: show the message all the same.
+  if (!rootEl || [...rootEl.children].some((el) => el.tagName !== 'NOSCRIPT' && !el.hasAttribute('data-aiui-ssr'))) return
   const msg = document.createElement('div')
   msg.setAttribute('role', 'alert')
   msg.style.cssText = 'padding:24px;font:14px system-ui,sans-serif'
@@ -49,7 +50,7 @@ function bootFailed(err: unknown) {
   const again = msg.appendChild(document.createElement('button'))
   again.textContent = 'Reload'
   again.onclick = () => window.location.replace(cacheBustUrl(window.location.href, String(Date.now())))
-  rootEl.appendChild(msg)
+  rootEl.prepend(msg)
 }
 
 // The preloadError handler never calls preventDefault, so a failed import

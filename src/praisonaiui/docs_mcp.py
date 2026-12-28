@@ -33,6 +33,8 @@ from praisonaiui.docs_feedback import MAX_COMMENT, DocsFeedback
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
 ENDPOINT = "/mcp"
 CARD_PATHS = ("/.well-known/mcp", "/.well-known/mcp.json", "/.well-known/mcp/server-card.json")
+AI_CATALOG_PATH = "/.well-known/ai-catalog.json"
+SERVER_JSON_PATH = "/server.json"
 LLMS_PATHS = ("/llms.txt", "/.well-known/llms.txt")
 MAX_BODY_BYTES = 64 * 1024
 MAX_RESULTS = 50
@@ -308,18 +310,60 @@ class DocsMcp:
                        "something." if self.feedback else "")
 
     def card(self, site_url: str) -> dict:
-        """The server card ``/.well-known/mcp`` serves."""
+        """The server card ``/.well-known/mcp`` and ``/.well-known/mcp/server-card.json`` serve."""
+        from praisonaiui.compiler.access import ACCESS_FILE
+
         info = self.server_info()
+        endpoint_url = site_url + ENDPOINT
+        auth_required = (self.root / ACCESS_FILE).is_file()
         return {
+            "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
             **info,
             "description": f"Search and read the {info['title']} documentation.",
+            "websiteUrl": site_url + "/",
             "protocolVersion": PROTOCOL_VERSIONS[0],
             "serverInfo": info,
-            "transport": {"type": "streamable-http", "url": site_url + ENDPOINT},
+            "transport": {"type": "streamable-http", "url": endpoint_url},
+            "remotes": [
+                {
+                    "type": "streamable-http",
+                    "url": endpoint_url,
+                    "supportedProtocolVersions": list(PROTOCOL_VERSIONS),
+                }
+            ],
             "capabilities": {"tools": {"listChanged": False}},
-            "authentication": {"required": False},
+            "authentication": {"required": auth_required},
             "instructions": self.instructions(),
             "tools": self.tools,
+        }
+
+    def ai_catalog(self, site_url: str) -> dict:
+        """Domain-level AI catalog ``/.well-known/ai-catalog.json`` (specVersion 1.0)."""
+        info = self.server_info()
+        host = urlsplit(site_url).netloc or "localhost"
+        return {
+            "specVersion": "1.0",
+            "entries": [
+                {
+                    "identifier": f"urn:air:{host}:mcp:{info['name']}",
+                    "type": "application/mcp-server-card+json",
+                    "url": site_url + "/.well-known/mcp/server-card.json",
+                }
+            ],
+        }
+
+    def registry_server(self, site_url: str) -> dict:
+        """MCP registry metadata served at ``/server.json``."""
+        info = self.server_info()
+        host = urlsplit(site_url).netloc or "localhost"
+        return {
+            "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+            "name": f"{host}/{info['name']}",
+            "title": f"{info['title']} Docs MCP",
+            "description": f"Search and read the {info['title']} documentation.",
+            "version": info["version"],
+            "websiteUrl": site_url + "/",
+            "remotes": [{"type": "streamable-http", "url": site_url + ENDPOINT}],
         }
 
     def _page(self, path: str) -> Optional[tuple[str, Path]]:
@@ -438,21 +482,31 @@ class DocsMcp:
         from praisonaiui import http_guard as hg
 
         path, method = scope.get("path", "/"), scope.get("method", "GET")
-        if path not in (ENDPOINT, *CARD_PATHS, *LLMS_PATHS, "/ui-config.json"):
+        if path not in (ENDPOINT, *CARD_PATHS, AI_CATALOG_PATH, SERVER_JSON_PATH, *LLMS_PATHS, "/ui-config.json"):
             return False
         no_cache = {"Cache-Control": "no-cache"}
         response: Response
+
+        def _problem(status: int, code: str, title: str, detail: str, resolution: str, extra: dict | None = None) -> Response:
+            return JSONResponse(
+                {"type": f"https://httpstatuses.io/{status}", "title": title, "status": status,
+                 "code": code, "detail": detail, "resolution": resolution},
+                status_code=status,
+                media_type="application/problem+json; charset=utf-8",
+                headers={**no_cache, **(extra or {})},
+            )
+
         if not hg.host_allowed(scope, hg.configured_hosts()):  # DNS rebinding
-            response = PlainTextResponse("Host not allowed", status_code=400)
+            response = _problem(400, "host_not_allowed", "Bad Request", "Host not allowed.", "Send a valid Host header.")
         elif path == ENDPOINT:
             if method != "POST":
-                response = PlainTextResponse("Method Not Allowed", 405, headers={"Allow": "POST"})
+                response = _problem(405, "method_not_allowed", "Method Not Allowed", "MCP endpoint requires POST.", "Send a JSON-RPC 2.0 POST request to /mcp.", {"Allow": "POST"})
             elif not hg.origin_allowed(scope, hg.configured_origins() + self.origins):
-                response = PlainTextResponse("Origin not allowed", status_code=403)
+                response = _problem(403, "origin_not_allowed", "Forbidden", "Origin not allowed.", "Use an allowed Origin header or omit Origin for non-browser clients.")
             elif hg.header(scope, b"mcp-protocol-version") not in ("", *PROTOCOL_VERSIONS):
-                response = PlainTextResponse("Unsupported MCP-Protocol-Version", status_code=400)
+                response = _problem(400, "unsupported_protocol_version", "Bad Request", "Unsupported MCP-Protocol-Version.", f"Use one of: {', '.join(PROTOCOL_VERSIONS)}.")
             elif not hg.header(scope, b"content-type").lower().startswith("application/json"):
-                response = PlainTextResponse("Send application/json", status_code=415)
+                response = _problem(415, "unsupported_media_type", "Unsupported Media Type", "Send application/json.", "Set Content-Type: application/json.")
             else:
                 body = b""
                 while True:
@@ -461,7 +515,7 @@ class DocsMcp:
                     if message["type"] == "http.disconnect" or not message.get("more_body") or len(body) > MAX_BODY_BYTES:
                         break
                 if len(body) > MAX_BODY_BYTES:
-                    response = PlainTextResponse("Request too large", status_code=413)
+                    response = _problem(413, "payload_too_large", "Payload Too Large", "Request exceeds maximum allowed size.", f"Keep JSON-RPC payloads under {MAX_BODY_BYTES} bytes.")
                 else:
                     try:
                         msg = json.loads(body)
@@ -476,7 +530,12 @@ class DocsMcp:
         elif method not in ("GET", "HEAD"):
             return False
         elif path in CARD_PATHS:
-            response = JSONResponse(self.card(self._site_url(scope)), headers=no_cache)
+            media = "application/mcp-server-card+json; charset=utf-8" if path.endswith("server-card.json") else "application/json"
+            response = JSONResponse(self.card(self._site_url(scope)), headers=no_cache, media_type=media)
+        elif path == AI_CATALOG_PATH:
+            response = JSONResponse(self.ai_catalog(self._site_url(scope)), headers=no_cache)
+        elif path == SERVER_JSON_PATH:
+            response = JSONResponse(self.registry_server(self._site_url(scope)), headers=no_cache)
         elif path == "/ui-config.json":
             config = self._load("ui-config.json")
             if not isinstance(config, dict):
