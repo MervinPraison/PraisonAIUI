@@ -96,6 +96,11 @@ def _index(c: Compiler, items: list[dict], full: bool, translations: tuple[str, 
                 f"- [{c.config.site.title} Documentation API (OpenAPI 3.1)]({c._absolute_url('/openapi.json')}): "
                 "Public, read-only search and retrieval API (no authentication or OAuth required)"
             )
+            lines.append(
+                "- Versioning & deprecation policy: Stable `/api/v1` endpoints; breaking changes introduce a new major "
+                "URL prefix (`/api/v2`) and deprecated endpoints emit RFC 9745 `Deprecation` and RFC 8594 `Sunset` "
+                "headers at least 90 days before removal."
+            )
         lines.append(f"- [API Catalog (RFC 9727)]({c._absolute_url('/.well-known/api-catalog')})")
     pkg_links = _package_links(c)
     if pkg_links:

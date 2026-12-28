@@ -34,7 +34,9 @@ _HR_RE = re.compile(r"^(?:(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,})$")
 _TABLE_SEP_RE = re.compile(r"^\|?\s*:?-{1,}:?(?:\s*\|\s*:?-{1,}:?)*\s*\|?$")
 _INLINE_CODE_RE = re.compile(r"(`+)([^\n]+?)\1")
 _IMAGE_RE = re.compile(r'!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
-_LINK_RE = re.compile(r'\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)(?:\s+"[^"]*")?\)')
+_LINK_RE = re.compile(
+    r'\[([^\]]+)\]\(([^()\s]+(?:\([^()\s]*\)[^()\s]*)*|\([^()\s]*\)[^()\s]*(?:\([^()\s]*\)[^()\s]*)*)(?:\s+"[^"]*")?\)'
+)
 _BOLD_RE = re.compile(r"\*\*([^*]+)\*\*")
 _ITALIC_RE = re.compile(r"(?<!\*)\*([^*\n]+)\*(?!\*)")
 _SAFE_HREF_RE = re.compile(r"^(?:/(?!/)[^\s\"'<>]*|https?://[^\s\"'<>]+)$", re.I)
@@ -379,6 +381,16 @@ def render_docs_home_html(
     body_html: str = "",
 ) -> str:
     """Render semantic homepage HTML (hero + features + optional body) with one clear ``<h1>``."""
+    # Plain docs/index.md without `layout: home`: render body directly without duplicating title/description.
+    if not docs_home and body_html.strip():
+        cleaned = body_html.strip()
+        if "<h1>" in cleaned:
+            return cleaned
+        lead = f"<h1>{html.escape(site_title)}</h1>"
+        if site_desc:
+            lead += f"\n<p>{html.escape(site_desc)}</p>"
+        return f"{lead}\n{cleaned}"
+
     parts: list[str] = []
     hero = (docs_home or {}).get("hero") or {}
     features = (docs_home or {}).get("features") or []

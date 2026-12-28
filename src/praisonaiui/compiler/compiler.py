@@ -1300,6 +1300,12 @@ class Compiler:
                 "(function(){document.documentElement.classList.add('aiui-js');try{",
                 1,
             )
+        if "html.aiui-js [data-aiui-ssr]" not in html and "</head>" in html:
+            html = html.replace(
+                "</head>",
+                "  <style>html.aiui-js [data-aiui-ssr]{display:none}</style>\n</head>",
+                1,
+            )
         if theme and theme.strict:  # the configured mode only: a stored choice is ignored
             html = html.replace("localStorage.getItem('aiui-theme-preference')", "null")
         if theme and theme.preset == PAPER_LOOK and "data-aiui-look=" not in html:
@@ -2090,6 +2096,16 @@ class Compiler:
         logo = (org and org.logo) or (self.config.logo and self._asset(self.config.logo.light)) or self.config.site.logo
         if logo and not logo.startswith(("http://", "https://", "/")):
             logo = None  # an emoji or a relative name, not an image URL
+        if not logo:
+            # Auto-fallback to the generated raster PNG social card (Google-valid Organization logo).
+            docs_home = f"{self.config.site.route_base_docs.rstrip('/') or '/docs'}/index"
+            home_card = docs_home if docs_home in self._og_cards else next(iter(self._og_cards), None)
+            if home_card:
+                logo = "/" + og.card_path(home_card)
+            elif self.config.seo and self.config.seo.default_image:
+                di = self.config.seo.default_image
+                if not re.split(r"[?#]", di, maxsplit=1)[0].lower().endswith(".svg"):
+                    logo = di
         search = self.config.search
         contact_url = org.contact_url if org else None
         if contact_url and contact_url.startswith("/"):
