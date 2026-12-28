@@ -1,5 +1,7 @@
 ---
+title: Application Design Protocol (ADP) Spec
 nav_title: Specification
+description: Normative v1alpha1 specification for Application Design Protocol (ADP) manifests covering site metadata, theming, navigation, templates, and routing.
 ---
 
 # Application Design Protocol (ADP) — Normative Specification

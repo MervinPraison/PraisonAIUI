@@ -135,39 +135,85 @@ class DocsScanner:
             if end_idx != -1:
                 content = content[end_idx + 3 :]
 
+        def _clean(raw: str) -> str:
+            text = _TAG.sub(" ", _COMMENT.sub(" ", raw))
+            text = re.sub(r"!\[([^\]]*)\]\([^)]+\)", r"\1", text)
+            text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+            text = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
+            text = re.sub(r"\*([^*]+)\*", r"\1", text)
+            text = re.sub(r"`([^`]+)`", r"\1", text)
+            return re.sub(r"\s+", " ", text).strip()
+
+        def _trim(text: str) -> str:
+            if len(text) <= 160:
+                return text
+            # Prefer a complete sentence boundary >= 50 chars before falling back to word boundary.
+            window = text[:160]
+            sent_end = max(window.rfind(". "), window.rfind("! "), window.rfind("? "))
+            if sent_end >= 50:
+                return window[: sent_end + 1].strip()
+            cut = text[:159]
+            if " " in cut:
+                cut = cut.rsplit(" ", 1)[0]
+            # Drop unclosed parenthetical tails and trailing dangling articles/conjunctions.
+            if cut.count("(") > cut.count(")"):
+                cut = cut.rsplit("(", 1)[0].rstrip()
+            dangling = {"a", "an", "and", "as", "by", "for", "from", "in", "of", "on", "or", "that", "the", "to", "which", "with"}
+            words = cut.rstrip(" ,;:-(").split()
+            while len(words) > 4 and words[-1].lower().rstrip(" ,;:-") in dangling:
+                words.pop()
+            return (" ".join(words).rstrip(" ,;:-(") + "…") if words else cut.rstrip(" ,;:-(")
+
+        def _is_block_line(s: str) -> bool:
+            return (
+                s.startswith(("#", "+", "|", ">", "!", "---", "import ", "export ", "{"))
+                or bool(re.match(r"^[-*]\s+", s))
+                or bool(re.match(r"^\d+[.)]\s+", s))
+            )
+
         in_code = in_tag = False
+        para: list[str] = []
+
+        def _flush_para() -> str | None:
+            if not para:
+                return None
+            cleaned = _clean(" ".join(para))
+            para.clear()
+            return _trim(cleaned) if len(cleaned) >= 20 else None
+
         for line in content.splitlines():
             stripped = line.strip()
-            if stripped.startswith("```"):
+            if stripped.startswith(("```", "~~~")):
+                if result := _flush_para():
+                    return result
                 in_code = not in_code
                 continue
-            if in_code or not stripped:
+            if in_code:
+                continue
+            if not stripped:
+                if result := _flush_para():
+                    return result
                 continue
             # A component or HTML tag over several lines (<img\n  src=...\n/>): skip its attributes.
             if in_tag:
                 in_tag = ">" not in stripped
                 continue
             if stripped.startswith("<") and ">" not in stripped:
+                if result := _flush_para():
+                    return result
                 in_tag = True
                 continue
-            if stripped.startswith(("#", "-", "*", "+", "|", ">", "!", "---", "import ", "export ", "{")):
+            if _is_block_line(stripped):
+                if result := _flush_para():
+                    return result
                 continue
+            if stripped.startswith("<") and stripped.endswith(">") and not _clean(stripped):
+                if result := _flush_para():
+                    return result
+                continue
+            para.append(stripped)
 
-            text = _TAG.sub(" ", _COMMENT.sub(" ", stripped))
-            text = re.sub(r"!\[([^\]]*)\]\([^)]+\)", r"\1", text)
-            text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
-            text = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
-            text = re.sub(r"\*([^*]+)\*", r"\1", text)
-            text = re.sub(r"`([^`]+)`", r"\1", text)
-            text = re.sub(r"\s+", " ", text).strip()
-            if len(text) >= 20:
-                if len(text) <= 160:
-                    return text
-                cut = text[:160]
-                if " " in cut:
-                    cut = cut.rsplit(" ", 1)[0]
-                return cut.rstrip(" ,;:-")
-        return ""
+        return _flush_para() or ""
 
     def _path_to_slug(self, file_path: Path) -> str:
         """Convert a file path to a URL slug."""

@@ -19,8 +19,10 @@ from praisonaiui.compiler import (
     boot_data,
     branding,
     changelog,
+    cloudflare_worker,
     code_theme,
     csp,
+    docs_api,
     integrations,
     prerender,
     site_assets,
@@ -130,6 +132,8 @@ class Compiler:
         self._route_sources: dict[str, Path] = {}  # route -> source markdown path from DocsScanner
         self._unlisted_manual_warnings: list[str] = []
         self._spec_files: list[tuple[str, str]] = []  # (title, published path) per spec
+        self._has_docs_api: bool = False
+        self._has_agent_skills: bool = False
         self._brand_files: dict[str, Path] = {}  # logo/favicon/background images to publish (branding.py)
         self._site_assets: site_assets.SiteAssets | None = None  # fonts, custom CSS/JS (site_assets.py)
         self._site_components: site_components.Components | None = None  # site.components (components.py)
@@ -247,6 +251,9 @@ class Compiler:
         if extras.css or self._code().css:  # site.theme.fonts, site.theme.code
             with (output_dir / "assets" / "theme.css").open("a", encoding="utf-8") as f:
                 f.write("".join(f"\n{css}" for css in (extras.css, self._code().css) if css))
+        # Hide the no-JS semantic SSR subtree before first paint when JS is active (zero FOUC/CLS).
+        with (output_dir / "assets" / "theme.css").open("a", encoding="utf-8") as f:
+            f.write("\nhtml.aiui-js [data-aiui-ssr]{display:none}\n")
         found = self._integrations()
         if found:  # integrations: the loader beside the pages, the consent banner's CSS
             (output_dir / integrations.SCRIPT).write_text(found.script, encoding="utf-8")
@@ -259,6 +266,8 @@ class Compiler:
             files.append(site_assets.CUSTOM_CSS)
 
         # OpenAPI specs (loaded and checked once, by validate_config)
+        self._has_docs_api = False
+        self._has_agent_skills = False
         files.extend(self._write_api_specs(output_dir, validation.api_specs, indent))
         files.extend(self._write_try_data(output_dir, indent))
 
@@ -290,11 +299,15 @@ class Compiler:
             files.extend(route_files)
             files.extend(self._generate_sitemap(output_dir, nav))
             files.extend(self._generate_robots(output_dir))
-            files.extend(agent_skills.write_agent_skills(self, output_dir, nav))
+            files.extend(docs_api.write_docs_api_files(self, output_dir, indent))
+            skill_files = agent_skills.write_agent_skills(self, output_dir, nav)
+            self._has_agent_skills = bool(skill_files)
+            files.extend(skill_files)
             files.extend(write_llms_files(self, output_dir, nav))
             files.extend(self._generate_search_index(output_dir, nav))
             files.extend(docs_access.write(self, output_dir))
             files.extend(self._write_root_agent_files(output_dir))
+            files.extend(cloudflare_worker.write_cloudflare_worker(self, output_dir))
             self._patch_homepage_seo(output_dir, nav)
             self._patch_not_found_page(output_dir)
             warnings.extend(self._unlisted_manual_warnings)
@@ -801,10 +814,9 @@ class Compiler:
         if entries:
             builder = NavBuilder(pages + api_pages, base_path=base, directory=nav_config.directory)
             nav = builder.to_dict_grouped(entries + extra, docs_dir=docs_dir)
-            listed = {p["path"].rstrip("/") for p in self._collect_nav_pages(nav) if not p["hidden"]}
+            manual_used = getattr(builder, "manual_used", set())
             for p in pages:
-                route = f"{route_base}/{p.slug}".rstrip("/")
-                if route not in listed and not p.hidden and not p.frontmatter.get("noindex") and not external_url(p.frontmatter):
+                if p.slug not in manual_used and not p.hidden and not p.frontmatter.get("noindex") and not external_url(p.frontmatter):
                     rel = p.path.relative_to(self.base_path).as_posix() if p.path.is_relative_to(self.base_path) else p.path.as_posix()
                     self._unlisted_manual_warnings.append(
                         f"{rel}: unlisted in manual navigation (published as hidden/noindex; add to navigation or content.docs.exclude)"
@@ -892,6 +904,8 @@ class Compiler:
         ``/.well-known/api-catalog``."""
         self._spec_files = []
         if not specs:
+            if not self._custom_root_file("openapi.json"):
+                (output_dir / "openapi.json").unlink(missing_ok=True)
             return []
         (output_dir / "openapi").mkdir(parents=True, exist_ok=True)
         index = [{
@@ -913,9 +927,9 @@ class Compiler:
         (output_dir / ".well-known").mkdir(exist_ok=True)
         self._write_json(output_dir / ".well-known/api-catalog", catalog, indent)
         written = [e["file"] for e in index] + ["openapi/index.json", ".well-known/api-catalog"]
-        # Also publish the primary spec at the standard root /openapi.json path.
+        # Also publish the primary spec at the standard root /openapi.json path (always overwrite on rebuild).
         primary = next(iter(specs.values()), None)
-        if primary is not None and not (output_dir / "openapi.json").exists():
+        if primary is not None and not self._custom_root_file("openapi.json"):
             self._write_json(output_dir / "openapi.json", strip_excluded(primary.bundled), indent)
             written.append("openapi.json")
         return written
@@ -1239,10 +1253,16 @@ class Compiler:
                 page.write_text(csp.patch_page(text, meta), encoding="utf-8")
         name = csp.HEADER if mode == "enforce" else csp.REPORT_ONLY
         headers_text = csp.headers_file(name, csp.render(policy))
+        prefix = self.url_base
         if (output_dir / ".well-known" / "api-catalog").is_file():
             headers_text += (
-                "\n/.well-known/api-catalog\n"
+                f"\n{prefix}/.well-known/api-catalog\n"
                 '  Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"; charset=utf-8\n'
+            )
+        if (output_dir / ".well-known" / "mcp" / "server-card.json").is_file():
+            headers_text += (
+                f"\n{prefix}/.well-known/mcp/server-card.json\n"
+                "  Content-Type: application/mcp-server-card+json; charset=utf-8\n"
             )
         (output_dir / csp.HEADERS_FILE).write_text(headers_text, encoding="utf-8")
         return [csp.HEADERS_FILE]
@@ -1274,6 +1294,12 @@ class Compiler:
         }[mode]
         html = html_path.read_text(encoding="utf-8")
         html = html.replace("__AIUI_DARK_DEFAULT__", dark_default)
+        if "classList.add('aiui-js')" not in html:
+            html = html.replace(
+                "(function(){try{",
+                "(function(){document.documentElement.classList.add('aiui-js');try{",
+                1,
+            )
         if theme and theme.strict:  # the configured mode only: a stored choice is ignored
             html = html.replace("localStorage.getItem('aiui-theme-preference')", "null")
         if theme and theme.preset == PAPER_LOOK and "data-aiui-look=" not in html:
@@ -1460,7 +1486,8 @@ class Compiler:
 
             # Add canonical URL, OG tags, and semantic no-JS SSR HTML before </head>
             tags = self._page_tags(path, page_title, page_desc, page)
-            html = set_robots_meta(head.strip_meta(html, tags), tags["robots"])
+            strip_keys = list(tags) + (["og:locale"] if page.get("lang") and "og:locale" not in tags else [])
+            html = set_robots_meta(head.strip_meta(html, strip_keys), tags["robots"])
             seo_tags = head.render(tags)
             json_ld = self._build_json_ld(path, title, page_desc, trails.get(path, []), tags, page)
 
@@ -1472,7 +1499,13 @@ class Compiler:
                     self.config.site.route_base_docs, self._page_url, body_html=page_ssr,
                 )
             crawl_nav = self._build_crawl_nav_html(nav)
-            ssr_block = prerender.wrap_ssr_root(page_ssr, crawl_nav)
+            ssr_header = prerender.render_ssr_header(
+                self.config.navbar, site_title, self.config.site.route_base_docs, self._page_url
+            )
+            ssr_footer = prerender.render_ssr_footer(self.config.footer, self._page_url)
+            ssr_block = prerender.wrap_ssr_root(
+                page_ssr, crawl_nav, header_html=ssr_header, footer_html=ssr_footer
+            )
 
             # Inject SEO tags (and, on the docs home, the hero preload) before </head>
             head_extra = f"\n{hero_preload}" if hero_preload and path.rstrip("/") == home_path else ""
@@ -1816,7 +1849,8 @@ class Compiler:
             f'content="{self._escape_html(site_desc)}"',
         )
         if "</head>" in html and 'rel="canonical"' not in html:
-            html = head.strip_meta(html, tags).replace(
+            strip_keys = list(tags) + (["og:locale"] if page.get("lang") and "og:locale" not in tags else [])
+            html = head.strip_meta(html, strip_keys).replace(
                 "</head>", f"{head.render(tags)}\n{self._markdown_link(docs_home)}\n{json_ld}\n</head>", 1
             )
         html = set_robots_meta(html, tags["robots"])
@@ -1829,7 +1863,13 @@ class Compiler:
                 self._docs_home(), site_title, site_desc,
                 self.config.site.route_base_docs, self._page_url, body_html=home_body,
             )
-            ssr_block = prerender.wrap_ssr_root(home_ssr, crawl_nav)
+            ssr_header = prerender.render_ssr_header(
+                self.config.navbar, site_title, self.config.site.route_base_docs, self._page_url
+            )
+            ssr_footer = prerender.render_ssr_footer(self.config.footer, self._page_url)
+            ssr_block = prerender.wrap_ssr_root(
+                home_ssr, crawl_nav, header_html=ssr_header, footer_html=ssr_footer
+            )
             html = html.replace(
                 '<div id="root"></div>',
                 f'<div id="root">{ssr_block}</div>'
@@ -1851,12 +1891,14 @@ class Compiler:
             'content="Documentation built with PraisonAIUI"',
             f'content="{self._escape_html(desc)}"',
         )
+        llms_url = self._absolute_url("/llms.txt") if (output_dir / "llms.txt").is_file() else None
+        sitemap_url = self._absolute_url("/sitemap.xml") if (output_dir / "sitemap.xml").is_file() else None
         if '<div id="root"></div>' in html:
             ssr_404 = prerender.not_found_html(
                 site_title,
                 self._page_url("/"),
-                self._absolute_url("/llms.txt"),
-                self._absolute_url("/sitemap.xml"),
+                llms_url,
+                sitemap_url,
             )
             html = html.replace('<div id="root"></div>', f'<div id="root">{ssr_404}</div>', 1)
         not_found.write_text(html, encoding="utf-8")
@@ -1870,11 +1912,13 @@ class Compiler:
         if docs_index_md.is_file() and docs_index_md != root_index_md:
             root_index_md.write_bytes(docs_index_md.read_bytes())
             written.append("index.md")
+        llms_url = self._absolute_url("/llms.txt") if (output_dir / "llms.txt").is_file() else None
+        sitemap_url = self._absolute_url("/sitemap.xml") if (output_dir / "sitemap.xml").is_file() else None
         md_404 = prerender.not_found_markdown(
             self.config.site.title,
             self._page_url("/"),
-            self._absolute_url("/llms.txt"),
-            self._absolute_url("/sitemap.xml"),
+            llms_url,
+            sitemap_url,
         )
         (output_dir / "404.md").write_text(md_404, encoding="utf-8")
         written.append("404.md")
@@ -1882,11 +1926,13 @@ class Compiler:
 
     @staticmethod
     def _format_page_title(title: str, site_title: str) -> str:
-        """Return ``title | site_title``, avoiding duplicate ``Site | Site``."""
+        """Return ``title | site_title``, avoiding duplicate ``Site | Site`` or double brand."""
         t = (title or "").strip()
         s = (site_title or "").strip()
         if not t or t.casefold() == s.casefold():
             return s or t
+        if s and s.casefold() in t.casefold():
+            return t
         return f"{t} | {s}" if s else t
 
     @staticmethod
@@ -1905,11 +1951,14 @@ class Compiler:
         return mapping.get(code.lower())
 
     def _docs_home_path(self, nav: dict) -> str:
-        """The route of the docs home page (``/docs/index`` unless the nav names another)."""
+        """The route of the docs home page (``<routeBaseDocs>/index`` unless the nav names another)."""
+        base = self.config.site.route_base_docs.rstrip("/") or "/docs"
+        expected = f"{base}/index"
         for page in self._collect_nav_pages(nav):
-            if page["path"].rstrip("/").endswith("/docs/index") or page["path"] == "/docs/index":
-                return page["path"].rstrip("/") or "/docs/index"
-        return "/docs/index"
+            p = page["path"].rstrip("/")
+            if p == expected or p.endswith(expected):
+                return p or expected
+        return expected
 
     def _hero_preload(self, nav: dict) -> str:
         """Preload tags for the docs home hero image (docs_home.hero_preload_tags)."""
@@ -1919,10 +1968,11 @@ class Compiler:
         return self._ROOT_URL_RE.sub(rf"\1\2{self.url_base}/", tags) if self.url_base else tags
 
     def _build_crawl_nav_html(self, nav: dict) -> str:
-        """Static nav links for non-JS crawlers."""
+        """Static nav links for non-JS crawlers (public pages only under docs.auth, R8)."""
+        rules = docs_access.page_rules(self)
         links: list[str] = []
         for page in self._collect_nav_pages(nav):
-            if page["hidden"]:
+            if page["hidden"] or not docs_access.is_public(rules, page["path"]):
                 continue
             path = page["path"].rstrip("/") or "/"
             title = self._escape_html(page["title"])
@@ -1947,8 +1997,10 @@ class Compiler:
         # The page's own title, without the " | Site" suffix
         page_title = title.removesuffix(f" | {site_title}")
         template = seo.title_template if seo and seo.title_template else ""
-        if page_title.strip().casefold() == site_title.strip().casefold():
-            t = site_title
+        if page_title.strip().casefold() == site_title.strip().casefold() or (
+            site_title and site_title.strip().casefold() in page_title.strip().casefold()
+        ):
+            t = page_title.strip() or site_title
         elif "%s" in template:
             parts = template.split("%s")
             if len(parts) >= 3:
@@ -2039,6 +2091,9 @@ class Compiler:
         if logo and not logo.startswith(("http://", "https://", "/")):
             logo = None  # an emoji or a relative name, not an image URL
         search = self.config.search
+        contact_url = org.contact_url if org else None
+        if contact_url and contact_url.startswith("/"):
+            contact_url = self._absolute_url(contact_url)
         site = {
             "url": self._site_url() or self.url_base,
             "name": self.config.site.title,
@@ -2051,7 +2106,7 @@ class Compiler:
                 "logo": self._absolute_url(logo) if logo and logo.startswith("/") else logo,
                 "email": org and org.email,
                 "telephone": org and org.telephone,
-                "contactUrl": org and org.contact_url,
+                "contactUrl": contact_url,
                 "address": org and org.address,
                 "sameAs": org.same_as if org else [],
             },
@@ -2121,7 +2176,12 @@ class Compiler:
         if not md_content:
             return ""
 
-        return self._simple_md_to_html(md_content)
+        return prerender.markdown_to_semantic_html(
+            md_content,
+            site_url=self._site_url() or self.url_base,
+            docs_base=self.config.site.route_base_docs,
+            trailing_slash=self._trailing_slash(),
+        )
 
     @staticmethod
     def _simple_md_to_html(md: str) -> str:

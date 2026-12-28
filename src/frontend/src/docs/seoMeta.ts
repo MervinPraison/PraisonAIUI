@@ -40,7 +40,8 @@ export function mergeTags(
     if (!('og:url' in overrides)) tags['og:url'] = tags.canonical
     if (!('twitter:image' in overrides) && tags['og:image']) tags['twitter:image'] = tags['og:image']
     const img = tags['twitter:image'] ?? ''
-    const isRaster = Boolean(img) && !img.split('?', 1)[0].toLowerCase().endsWith('.svg')
+    const imgClean = img.split(/[?#]/, 1)[0].toLowerCase()
+    const isRaster = Boolean(img) && !imgClean.endsWith('.svg') && !imgClean.startsWith('data:image/svg+xml')
     tags['twitter:card'] ??= isRaster ? 'summary_large_image' : 'summary'
     if (NOINDEX.test(defaults.robots ?? '') && !NOINDEX.test(tags.robots ?? '')) tags.robots = defaults.robots
     return tags

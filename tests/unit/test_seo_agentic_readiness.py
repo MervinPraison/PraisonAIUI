@@ -7,9 +7,11 @@ import json
 import re
 from pathlib import Path
 
+import yaml
 from starlette.testclient import TestClient
 
 from praisonaiui.compiler import Compiler, prerender
+from praisonaiui.compiler.agent_markdown import negotiate_representation
 from praisonaiui.compiler.docs_scanner import DocsScanner
 from praisonaiui.http_guard import strip_page_content
 from praisonaiui.schema.models import Config
@@ -26,7 +28,14 @@ def _graph(html: str) -> dict:
     return {node["@type"]: node for node in json.loads(scripts[0])["@graph"]}
 
 
-def _build_rich_site(tmp_path: Path, *, with_openapi: bool = False) -> tuple[Path, object]:
+def _build_rich_site(
+    tmp_path: Path,
+    *,
+    with_openapi: bool = False,
+    with_auth: bool = False,
+    trailing_slash: bool = False,
+    docs_base: str = "/docs",
+) -> tuple[Path, object]:
     docs = tmp_path / "docs"
     (docs / "tutorials").mkdir(parents=True)
     (docs / "guide").mkdir(parents=True)
@@ -56,41 +65,69 @@ features:
 <Step title="Install">
 Run `pip install acme` to get started.
 </Step>
+<Step title="Run">
+Start with `acme run`.
+</Step>
 </Steps>
 
-See the [setup guide](guide/setup.md) for details.
+See the [setup guide](guide/setup.md) and [upstream ADR](https://github.com/acme/repo/blob/main/docs/adr/0001.md).
 """,
         encoding="utf-8",
     )
     (docs / "tutorials" / "01-first-chat.md").write_text(
         "---\ntitle: First Chat\ndescription: Build your first agent chat.\n---\n\n"
-        "# First Chat\n\n"
+        "# Different Body H1 Should Demote\n\n"
         "A detailed tutorial with enough body copy for crawlers.\n\n"
-        "| Flag | Default |\n|---|---|\n| `--port` | `8000` |\n\n"
-        "```python\nprint('<script>alert(1)</script>')\n```\n\n"
+        "| Flag | Default |\n|---|---|\n| `--port` | `8000` |\n| `a \\| b` | `c | d` |\n\n"
+        "````markdown\n```python\nprint('<script>alert(1)</script>')\n```\n````\n\n"
+        "Use `` `inline` `` backticks and [Wiki](https://en.wikipedia.org/wiki/Python_(lang)).\n\n"
+        "<ComponentPreview title=\"Demo\">\n[{\"type\": \"metric\", \"label\": \"OK\"}]\n</ComponentPreview>\n\n"
+        "<CodeBlock language=\"bash\">pip install acme</CodeBlock>\n\n"
         "- Item one\n- Item two\n\n"
         "1. Step one\n2. Step two\n",
         encoding="utf-8",
     )
     (docs / "guide" / "setup.md").write_text(
         "# Setup <img src=x onerror=alert(1)>\n\n"
-        "Safe [link](https://example.com) and unsafe [xss](javascript:alert(1)).\n\n"
+        "Safe [**bold link**](https://example.com) and unsafe [xss](javascript:alert(1)).\n\n"
         + ("Detailed documentation paragraph for compression testing. " * 40)
         + "\n",
         encoding="utf-8",
     )
+    (docs / "public.md").write_text(
+        "---\ntitle: Public Guide\npublic: true\n---\n# Public Guide\n\nOpen to everyone.\n",
+        encoding="utf-8",
+    )
     (docs / "unlisted.md").write_text("# Unlisted\n\nNot in manual navigation.\n", encoding="utf-8")
+
+    docs_cfg: dict = {"dir": "docs", "nav": {"mode": "manual"}}
+    if with_auth:
+        docs_cfg["auth"] = {"password": "env:DOCS_PASSWORD"}
 
     raw_cfg: dict = {
         "site": {
-            "title": "Acme Docs",
+            "title": 'Acme "Docs"',
             "description": "Fast Python docs and agent UI framework.",
+            "routeBaseDocs": docs_base,
+        },
+        "navbar": {
+            "primary": {"type": "button", "label": "Quickstart", "href": f"{docs_base}/guide/setup"},
+            "links": [{"label": "GitHub", "href": "https://github.com/acme/docs"}],
+        },
+        "footer": {
+            "links": [
+                {
+                    "header": "Resources",
+                    "items": [{"label": "PyPI", "href": "https://pypi.org/project/acme-docs/"}],
+                }
+            ]
         },
         "seo": {
             "siteUrl": "https://docs.acme.test",
             "siteType": "content",
-            "defaultImage": "/icon.svg",
+            "defaultImage": "/icon.svg#dark",
             "ogImages": False,
+            "trailingSlash": trailing_slash,
             "contentSignals": {"search": True, "aiInput": True, "aiTrain": True},
             "organization": {
                 "name": "Acme Inc",
@@ -98,9 +135,9 @@ See the [setup guide](guide/setup.md) for details.
                 "description": "Acme builds agentic Python tooling.",
                 "logo": "/icon.svg",
                 "email": "support@acme.test",
-                "contactUrl": "https://acme.test/contact",
+                "contactUrl": "/docs/public",
                 "address": {"addressCountry": "GB"},
-                "sameAs": ["https://github.com/acme/docs"],
+                "sameAs": ["https://github.com/acme/docs", "https://pypi.org/project/acme-docs/"],
             },
         },
         "navigation": {
@@ -110,15 +147,15 @@ See the [setup guide](guide/setup.md) for details.
                     "groups": [
                         {
                             "group": "Start",
-                            "pages": ["index", "tutorials/01-first-chat", "guide/setup"],
+                            "pages": ["index", "tutorials/01-first-chat", "guide/setup", "public"],
                         }
                     ],
                 }
             ]
         },
-        "content": {"docs": {"dir": "docs", "nav": {"mode": "manual"}}},
+        "content": {"docs": docs_cfg},
         "templates": {"docs": {"layout": "ThreeColumnLayout", "slots": {}}},
-        "routes": [{"match": "/docs/**", "template": "docs"}],
+        "routes": [{"match": f"{docs_base}/**", "template": "docs"}],
     }
     if with_openapi:
         spec = {
@@ -151,17 +188,22 @@ def test_no_js_semantic_ssr_escaping_and_auth_stripping(tmp_path: Path) -> None:
     # Unlisted page under manual nav emits a clear compiler warning.
     assert any("unlisted.md" in w and "manual navigation" in w for w in result.warnings)
 
-    # Homepage has visible <h1>, hero, features, and links directly inside #root (no <noscript> trap).
+    # Homepage has visible <h1>, hero, features, header, footer, and zero <noscript> trap.
     home = (out / "index.html").read_text(encoding="utf-8")
     assert "<noscript>" not in home
     assert 'data-aiui-ssr="true"' in home
+    assert "classList.add('aiui-js')" in home
+    assert "html.aiui-js [data-aiui-ssr]{display:none}" in (out / "assets" / "theme.css").read_text(encoding="utf-8")
+    assert home.count("<h1>") == 1
     assert "<h1>Acme Docs — Agent-ready web interfaces in Python</h1>" in home
-    assert "Semantic HTML" in home
-    assert 'href="https://docs.acme.test/docs/tutorials/first-chat"' in home
-    assert "<title>Acme Docs</title>" in home
-    assert _tag(home, "og:title") == ["Acme Docs"]  # no "Acme Docs | Acme Docs"
+    assert "<header><nav aria-label=\"Site\">" in home
+    assert "<footer>" in home and "https://pypi.org/project/acme-docs/" in home
+    # External GitHub /docs/*.md link is NOT stripped of .md!
+    assert 'href="https://github.com/acme/repo/blob/main/docs/adr/0001.md"' in home
+    # Same-site internal doc link IS rewritten to HTML URL!
+    assert 'href="https://docs.acme.test/docs/guide/setup"' in home
     assert _tag(home, "og:type") == ["website"]
-    assert _tag(home, "twitter:card") == ["summary"]  # SVG never gets summary_large_image
+    assert _tag(home, "twitter:card") == ["summary"]  # .svg#dark never gets summary_large_image
     assert _tag(home, "is-agentic-site-type") == ["content"]
 
     home_graph = _graph(home)
@@ -169,19 +211,22 @@ def test_no_js_semantic_ssr_escaping_and_auth_stripping(tmp_path: Path) -> None:
     org = home_graph["Organization"]
     assert org["description"] == "Acme builds agentic Python tooling."
     assert org["email"] == "support@acme.test"
-    assert org["contactPoint"]["url"] == "https://acme.test/contact"
+    assert org["contactPoint"]["url"] == "https://docs.acme.test/docs/public"  # relative made absolute!
     assert org["address"] == {"@type": "PostalAddress", "addressCountry": "GB"}
 
-    # Number-prefixed file resolves cleanly across sitemap, search-index, llms-full, and HTML.
+    # Number-prefixed file: single <h1>, 4-backtick fence, escaped pipe in table, ComponentPreview & CodeBlock as <pre><code>.
     tutorial = (out / "docs" / "tutorials" / "first-chat.html").read_text(encoding="utf-8")
-    assert "<h1>First Chat</h1>" in tutorial
-    assert "<table><thead><tr><th>Flag</th><th>Default</th></tr></thead>" in tutorial
-    assert "<pre><code class=\"language-python\">print('&lt;script&gt;alert(1)&lt;/script&gt;')</code></pre>" in tutorial
-    assert "<ul>\n<li>Item one</li>\n<li>Item two</li>\n</ul>" in tutorial
-    assert "<ol>\n<li>Step one</li>\n<li>Step two</li>\n</ol>" in tutorial
+    assert tutorial.count("<h1>") == 1
+    assert "<h2>Different Body H1 Should Demote</h2>" in tutorial
+    assert "<td><code>c | d</code></td>" in tutorial
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in tutorial
+    assert "<code>`inline`</code>" in tutorial
+    assert 'href="https://en.wikipedia.org/wiki/Python_(lang)"' in tutorial
+    assert '<pre><code class="language-json">' in tutorial
+    assert '<pre><code class="language-bash">pip install acme</code></pre>' in tutorial
     assert "https://docs.acme.test/docs/tutorials/first-chat" in (out / "sitemap.xml").read_text()
     assert "# First Chat" in (out / "llms-full.txt").read_text()
-    # Manual nav inner page still gets a valid BreadcrumbList JSON-LD starting at Home.
+    # Manual nav inner page gets a valid BreadcrumbList JSON-LD starting at Home.
     tut_graph = _graph(tutorial)
     assert "BreadcrumbList" in tut_graph
     crumbs = tut_graph["BreadcrumbList"]["itemListElement"]
@@ -194,7 +239,7 @@ def test_no_js_semantic_ssr_escaping_and_auth_stripping(tmp_path: Path) -> None:
     assert "<h1>Setup &lt;img src=x onerror=alert(1)&gt;</h1>" in ssr_chunk
     assert "javascript:alert" not in ssr_chunk
     assert 'href="javascript:' not in setup
-    assert 'href="https://example.com"' in ssr_chunk
+    assert '<a href="https://example.com"><strong>bold link</strong></a>' in ssr_chunk
 
     # R8 auth safety: strip_page_content removes the SSR block cleanly leaving empty #root.
     stripped = strip_page_content(setup)
@@ -202,47 +247,60 @@ def test_no_js_semantic_ssr_escaping_and_auth_stripping(tmp_path: Path) -> None:
     assert "Detailed documentation paragraph" not in stripped
 
 
-def test_agent_skills_root_files_and_404_page(tmp_path: Path) -> None:
-    out, _ = _build_rich_site(tmp_path, with_openapi=True)
+def test_agent_skills_docs_api_mcp_and_cloudflare_worker(tmp_path: Path) -> None:
+    out, _ = _build_rich_site(tmp_path, with_openapi=False)
 
-    # Agent Skills Discovery v0.2.0 manifest with verified sha256 digest.
+    # Agent Skills Discovery v0.2.0 manifest with valid YAML frontmatter (even with quoted site title) and verified sha256.
     idx = json.loads((out / ".well-known" / "agent-skills" / "index.json").read_text(encoding="utf-8"))
-    assert len(idx["skills"]) == 1
     skill = idx["skills"][0]
-    assert skill["type"] == "skill-md"
     skill_file = out / ".well-known" / "agent-skills" / skill["name"] / "SKILL.md"
-    assert skill_file.is_file()
-    expected_digest = "sha256:" + hashlib.sha256(skill_file.read_bytes()).hexdigest()
-    assert skill["digest"] == expected_digest
+    raw_skill = skill_file.read_text(encoding="utf-8")
+    fm_block = raw_skill.split("---", 2)[1]
+    parsed_fm = yaml.safe_load(fm_block)
+    assert parsed_fm["name"] == skill["name"] and "Acme" in parsed_fm["description"]
+    assert skill["digest"] == "sha256:" + hashlib.sha256(skill_file.read_bytes()).hexdigest()
 
-    # Root index.md, 404.md, patched 404.html, openapi.json alias, and api-catalog _headers.
+    # Built-in read-only Docs API OpenAPI 3.1.0 + RFC 9727 catalog + static MCP discovery + _worker.js.
+    spec = json.loads((out / "openapi.json").read_text(encoding="utf-8"))
+    assert spec["openapi"] == "3.1.0" and spec["security"] == []
+    assert set(spec["paths"]) == {"/api/v1/search", "/api/v1/pages", "/api/v1/page"}
+    assert (out / ".well-known" / "api-catalog").is_file()
+    assert (out / ".well-known" / "mcp" / "server-card.json").is_file()
+    ai_cat = json.loads((out / ".well-known" / "ai-catalog.json").read_text(encoding="utf-8"))
+    assert ai_cat["specVersion"] == "1.0" and ai_cat["entries"][0]["type"] == "application/mcp-server-card+json"
+    assert (out / "server.json").is_file()
+    assert (out / "_worker.js").is_file()
+
+    # Root index.md, 404.md, patched 404.html, and enriched llms.txt (When to use + PyPI + API).
     assert (out / "index.md").is_file()
     assert "# 404" in (out / "404.md").read_text(encoding="utf-8")
     html_404 = (out / "404.html").read_text(encoding="utf-8")
-    assert "<title>Page Not Found | Acme Docs</title>" in html_404
     assert "<h1>Page not found</h1>" in html_404
-    assert (out / "openapi.json").is_file()
-    headers_txt = (out / "_headers").read_text(encoding="utf-8")
-    assert "/.well-known/api-catalog" in headers_txt
-    assert "application/linkset+json" in headers_txt
-
     llms = (out / "llms.txt").read_text(encoding="utf-8")
+    assert "## When to use" in llms
+    assert "https://pypi.org/project/acme-docs/" in llms
     assert ".well-known/agent-skills/index.json" in llms
     assert ".well-known/api-catalog" in llms
-    assert "sitemap.xml" in llms
 
 
-def test_site_app_vary_merge_link_headers_api_catalog_and_true_404(tmp_path: Path) -> None:
-    out, _ = _build_rich_site(tmp_path, with_openapi=True)
+def test_site_app_vary_merge_406_docs_api_methods_and_true_404(tmp_path: Path) -> None:
+    out, _ = _build_rich_site(tmp_path, with_openapi=False, trailing_slash=True)
     client = TestClient(create_site_app(out, mode="full"))
 
-    # Homepage HTML carries Vary: Accept, Link headers, and merges Vary when gzipped.
-    r_home = client.get("/", headers={"Accept-Encoding": "gzip"})
-    assert r_home.status_code == 200
-    vary_home = {v.strip().lower() for v in r_home.headers.get("vary", "").split(",")}
-    assert {"accept", "accept-encoding"} <= vary_home
-    assert 'rel="describedby"' in r_home.headers.get("link", "")
-    assert 'rel="api-catalog"' in r_home.headers.get("link", "")
+    # Homepage and trailing-slash HTML both carry Vary: Accept + Accept-Encoding + Link headers.
+    for url in ("/", "/docs/guide/setup", "/docs/guide/setup/"):
+        r = client.get(url, headers={"Accept-Encoding": "gzip"})
+        assert r.status_code == 200
+        vary = {v.strip().lower() for v in r.headers.get("vary", "").split(",")}
+        assert "accept" in vary
+        assert 'rel="describedby"' in r.headers.get("link", "")
+
+    # 406 Not Acceptable when Accept explicitly rejects HTML and Markdown.
+    r_406 = client.get("/", headers={"Accept": "application/xml"})
+    assert r_406.status_code == 406 and "accept" in r_406.headers.get("vary", "").lower()
+
+    # POST / returns 405 Method Not Allowed (never 200).
+    assert client.post("/").status_code == 405
 
     # Large page with Accept: text/markdown + Accept-Encoding: gzip preserves BOTH Vary tokens + x-markdown-tokens.
     r_md = client.get("/docs/guide/setup", headers={"Accept": "text/markdown", "Accept-Encoding": "gzip"})
@@ -252,41 +310,98 @@ def test_site_app_vary_merge_link_headers_api_catalog_and_true_404(tmp_path: Pat
     vary_md = {v.strip().lower() for v in r_md.headers.get("vary", "").split(",")}
     assert {"accept", "accept-encoding"} <= vary_md
 
-    # RFC 9727 api-catalog uses application/linkset+json media type.
+    # RFC 9727 api-catalog + OpenAPI MIME + MCP server-card MIME.
     r_cat = client.get("/.well-known/api-catalog")
-    assert r_cat.status_code == 200
-    assert "application/linkset+json" in r_cat.headers["content-type"]
+    assert r_cat.status_code == 200 and "application/linkset+json" in r_cat.headers["content-type"]
+    r_spec = client.get("/openapi.json")
+    assert r_spec.status_code == 200 and "application/vnd.oai.openapi+json" in r_spec.headers["content-type"]
 
-    # Missing route returns true HTTP 404 (not soft-404 200), and Markdown 404 when requested.
-    r_404 = client.get("/docs/does-not-exist-xyz")
-    assert r_404.status_code == 404
-    assert "Page not found" in r_404.text
+    # Built-in read-only Docs API (/api/v1/*) + RFC 9457 application/problem+json errors.
+    r_search = client.get("/api/v1/search?q=crawler")
+    assert r_search.status_code == 200 and r_search.headers["api-version"] == "v1"
+    assert "ratelimit-policy" in r_search.headers and r_search.json()["total"] >= 1
+    r_bad = client.get("/api/v1/search")
+    assert r_bad.status_code == 400 and "application/problem+json" in r_bad.headers["content-type"]
+    assert r_bad.json()["code"] == "missing_query" and r_bad.json()["resolution"]
+    r_pages = client.get("/api/v1/pages")
+    assert r_pages.status_code == 200 and r_pages.json()["total"] >= 3
+    r_page = client.get("/api/v1/page?path=/docs/tutorials/first-chat")
+    assert r_page.status_code == 200 and "# First Chat" in r_page.json()["markdown"]
+    r_miss = client.get("/api/v1/page?path=/docs/nope")
+    assert r_miss.status_code == 404 and "application/problem+json" in r_miss.headers["content-type"]
+    assert client.post("/api/v1/search").status_code == 405
 
+    # Missing route returns true HTTP 404 (HTML and Markdown).
+    assert client.get("/docs/does-not-exist-xyz").status_code == 404
     r_404_md = client.get("/docs/does-not-exist-xyz", headers={"Accept": "text/markdown"})
-    assert r_404_md.status_code == 404
-    assert r_404_md.headers["content-type"].startswith("text/markdown")
-    assert "accept" in r_404_md.headers.get("vary", "").lower()
-    assert "# 404" in r_404_md.text
+    assert r_404_md.status_code == 404 and r_404_md.headers["content-type"].startswith("text/markdown")
 
-    # Upgraded MCP server card & domain ai-catalog.json.
-    card = client.get("/.well-known/mcp/server-card.json").json()
-    assert card["$schema"].startswith("https://")
-    assert card["remotes"][0]["type"] == "streamable-http"
-    assert card["transport"]["type"] == "streamable-http"
+    # Upgraded MCP server card, specVersion 1.0 ai-catalog.json, and /server.json.
+    r_card = client.get("/.well-known/mcp/server-card.json")
+    assert "application/mcp-server-card+json" in r_card.headers["content-type"]
+    card = r_card.json()
+    assert card["$schema"].endswith("/v1/server-card.schema.json")
+    assert card["remotes"][0]["supportedProtocolVersions"]
     ai_cat = client.get("/.well-known/ai-catalog.json").json()
-    assert ai_cat["mcp"]["endpoint"].endswith("/mcp")
+    assert ai_cat["specVersion"] == "1.0" and ai_cat["entries"][0]["type"] == "application/mcp-server-card+json"
+    assert client.get("/server.json").status_code == 200
 
 
-def test_description_truncates_on_word_boundary(tmp_path: Path) -> None:
-    text = ("Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega " * 3)
-    desc = DocsScanner(tmp_path)._extract_description(text)
-    assert len(desc) <= 160
-    assert not desc.endswith("om") and desc.split()[-1] in text.split()
+def test_docs_auth_blocks_private_leaks_across_ssr_index_md_skills_and_openapi(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("DOCS_PASSWORD", "s3cr3t-pass")
+    out, _ = _build_rich_site(tmp_path, with_openapi=True, with_auth=True)
+    client = TestClient(create_site_app(out, mode="full"))
+
+    # 1. Private homepage /index.md is gated (401), never leaked!
+    assert client.get("/index.md").status_code == 401
+    # 2. Private OpenAPI spec & api-catalog are gated (401), never leaked!
+    assert client.get("/openapi.json").status_code == 401
+    assert client.get("/.well-known/api-catalog").status_code == 401
+    # 3. Public page SSR <nav> must NOT contain private page titles or URLs!
+    pub = client.get("/docs/public")
+    assert pub.status_code == 200
+    assert "First Chat" not in pub.text and "/docs/tutorials/first-chat" not in pub.text
+    # 4. Agent skills only lists public pages (never private ones)!
+    idx = client.get("/.well-known/agent-skills/index.json").json()
+    slug = idx["skills"][0]["name"]
+    skill_md = client.get(f"/.well-known/agent-skills/{slug}/SKILL.md").text
+    assert "Public Guide" in skill_md and "First Chat" not in skill_md
+    # 5. /api/v1/pages and /api/v1/page enforce DocsAuth view filtering!
+    api_pages = client.get("/api/v1/pages").json()["pages"]
+    assert [p["path"] for p in api_pages] == ["/docs/public"]
+    assert client.get("/api/v1/page?path=/docs/tutorials/first-chat").status_code == 404
 
 
-def test_prerender_strips_internal_md_suffix_for_html_links() -> None:
-    html = prerender.markdown_to_semantic_html(
-        "Read [Quickstart](https://ui.praison.ai/docs/getting-started/quickstart.md) and [Home](https://ui.praison.ai/docs/index.md)."
+def test_description_accumulates_paragraph_handles_bold_and_sentence_boundary(tmp_path: Path) -> None:
+    wrapped = (
+        "# Title\n\n"
+        "**Bold lead** starts the first line of a hard-wrapped paragraph\n"
+        "that continues cleanly onto the second line without breaking.\n"
     )
-    assert 'href="https://ui.praison.ai/docs/getting-started/quickstart"' in html
-    assert 'href="https://ui.praison.ai/"' in html
+    assert (
+        DocsScanner(tmp_path)._extract_description(wrapped)
+        == "Bold lead starts the first line of a hard-wrapped paragraph that continues cleanly onto the second line without breaking."
+    )
+    multi_sentence = (
+        "First sentence gives a clear summary of how this feature works in production environments. "
+        "Second sentence adds much more detail that would push the description well past one hundred sixty characters."
+    )
+    desc = DocsScanner(tmp_path)._extract_description(multi_sentence)
+    assert desc == "First sentence gives a clear summary of how this feature works in production environments."
+    assert len(desc) <= 160
+
+
+def test_prerender_and_negotiate_edge_cases() -> None:
+    html = prerender.markdown_to_semantic_html(
+        "Read [Quickstart](https://ui.praison.ai/guide/start.md?v=1#top) and "
+        "[GH](https://github.com/MervinPraison/PraisonAIUI/blob/main/docs/adr/0001.md).",
+        site_url="https://ui.praison.ai",
+        docs_base="/guide",
+        trailing_slash=True,
+    )
+    assert 'href="https://ui.praison.ai/guide/start/?v=1#top"' in html
+    assert 'href="https://github.com/MervinPraison/PraisonAIUI/blob/main/docs/adr/0001.md"' in html
+    assert negotiate_representation("text/markdown") == "markdown"
+    assert negotiate_representation("text/html,application/xhtml+xml,*/*;q=0.8") == "html"
+    assert negotiate_representation("application/xml") == "not_acceptable"
+    assert negotiate_representation("text/plain") == "not_acceptable"

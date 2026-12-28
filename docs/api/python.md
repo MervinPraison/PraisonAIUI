@@ -1,5 +1,6 @@
 ---
 nav_title: Python API
+description: Complete Python SDK reference for praisonaiui (import praisonaiui as aiui) covering server configuration, chat handlers, pages, blocks, and themes.
 ---
 
 # Python SDK API

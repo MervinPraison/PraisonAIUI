@@ -281,17 +281,21 @@ export default function App() {
   const formatSeoTitle = (title: string, cfg: UIConfig) => {
     const titleTemplate = cfg.seo?.titleTemplate || '%s | %s'
     const siteName = cfg.site?.title || 'Documentation'
-    if (title.trim().toLowerCase() === siteName.trim().toLowerCase()) {
+    const clean = title.trim()
+    if (!clean || clean.toLowerCase() === siteName.toLowerCase()) {
       return siteName
     }
-    if (titleTemplate.includes('%s')) {
-      let formattedTitle = titleTemplate.replace('%s', title)
-      if (formattedTitle.includes('%s')) {
-        formattedTitle = formattedTitle.replace('%s', siteName)
-      }
-      return formattedTitle
+    if (siteName && clean.toLowerCase().includes(siteName.toLowerCase())) {
+      return clean
     }
-    return `${title} | ${siteName}`
+    if (titleTemplate.includes('%s')) {
+      const parts = titleTemplate.split('%s')
+      if (parts.length >= 3) {
+        return `${parts[0]}${clean}${parts[1]}${siteName}${parts.slice(2).join('')}`
+      }
+      return titleTemplate.replace('%s', clean)
+    }
+    return `${clean} | ${siteName}`
   }
 
   const updateSEO = (
@@ -340,14 +344,46 @@ export default function App() {
     }
     if (jsonLd.dataset.page === tags.canonical) return
     jsonLd.dataset.page = tags.canonical
-    jsonLd.textContent = JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'TechArticle',
-      headline: title,
-      description: metaDescription,
-      url: tags.canonical,
-      isPartOf: { '@type': 'WebSite', name: siteName, url: seoUrl(cfg, '/') },
-    })
+    const isHome = canonicalPath === '/'
+    const rootUrl = seoUrl(cfg, '/')
+    const pageNode = isHome
+      ? {
+          '@type': 'WebPage',
+          '@id': `${tags.canonical}#webpage`,
+          name: title,
+          description: metaDescription,
+          url: tags.canonical,
+          isPartOf: { '@id': `${rootUrl}#website` },
+        }
+      : {
+          '@type': 'TechArticle',
+          '@id': `${tags.canonical}#article`,
+          headline: title,
+          description: metaDescription,
+          url: tags.canonical,
+          mainEntityOfPage: tags.canonical,
+          isPartOf: { '@id': `${rootUrl}#website` },
+        }
+    let preserved: unknown[] = []
+    try {
+      const existing = JSON.parse(jsonLd.textContent || '{}')
+      if (Array.isArray(existing['@graph'])) {
+        preserved = existing['@graph'].filter(
+          (n: Record<string, unknown>) => n && (n['@type'] === 'Organization' || n['@type'] === 'WebSite'),
+        )
+      }
+    } catch {
+      preserved = []
+    }
+    if (preserved.length > 0) {
+      jsonLd.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': [...preserved, pageNode] })
+    } else {
+      jsonLd.textContent = JSON.stringify({
+        '@context': 'https://schema.org',
+        ...pageNode,
+        isPartOf: { '@type': 'WebSite', name: siteName, url: rootUrl },
+      })
+    }
   }
 
   const selectNavItem = (item: NavItem) => {

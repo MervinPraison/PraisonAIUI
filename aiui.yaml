@@ -26,7 +26,7 @@ seo:
     name: "PraisonAI"
     url: "https://praison.ai"
     description: "Open-source Python AI agent framework and web UI ecosystem for streaming chat, artifacts canvases, dashboards, and documentation sites."
-    logo: "/icon.svg"
+    logo: "/og/docs/index.png"
     email: "contact@praison.com"
     contactUrl: "https://github.com/MervinPraison/PraisonAIUI/issues"
     address:
@@ -475,17 +475,41 @@ redirects:
     destination: /docs/getting-started/quickstart
   - source: /docs/examples
     destination: /docs/examples/basic
+  - source: /docs/tutorials
+    destination: /docs/tutorials/first-chat
+  - source: /docs/components
+    destination: /docs/components/overview
+  - source: /docs/a2ui
+    destination: /docs/a2ui/overview
+  - source: /docs/guides
+    destination: /docs/guides/server-pages
+  - source: /docs/concepts
+    destination: /docs/concepts/architecture
+  - source: /docs/features
+    destination: /docs/docs-ui/overview
+  - source: /docs/adr
+    destination: /docs/concepts/architecture
   - source: /docs/adr/react-app-shell-and-plugin-sdk
     destination: /docs/concepts/architecture
   - source: /docs/adr/replay-view-clean-room
     destination: /docs/features/replay
   - source: /docs/adr/selectable-layouts
     destination: /docs/features/layouts
+  - source: /docs/adr/0001-replay-view-clean-room
+    destination: /docs/features/replay
+  - source: /docs/adr/0002-react-app-shell-and-plugin-sdk
+    destination: /docs/concepts/architecture
+  - source: /docs/adr/0003-selectable-layouts
+    destination: /docs/features/layouts
   - source: /docs/adr/:slug*
     destination: /docs/concepts/architecture
+  - source: /docs/frontend
+    destination: /docs/features/react-shell
   - source: /docs/frontend/beautifului
     destination: /docs/features/react-shell
   - source: /docs/frontend/BEAUTIFULUI_UPSTREAM
+    destination: /docs/features/react-shell
+  - source: /docs/frontend/beautifului-adapter-architecture
     destination: /docs/features/react-shell
   - source: /docs/frontend/:slug*
     destination: /docs/features/react-shell
@@ -498,6 +522,16 @@ redirects:
   - source: /docs/features/integration-analysis
     destination: /docs/features/backend-integration
   - source: /docs/features/standardization-verification
+    destination: /docs/concepts/architecture
+  - source: /docs/features/video-studio
+    destination: /docs/features/media-analysis
+  - source: /docs/features/feature-inventory
+    destination: /docs/features/dashboard
+  - source: /docs/features/gap-analysis
+    destination: /docs/concepts/architecture
+  - source: /docs/reports
+    destination: /docs/concepts/architecture
+  - source: /docs/reports/ui-reset-2026-11
     destination: /docs/concepts/architecture
 
 templates:

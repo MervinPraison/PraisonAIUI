@@ -166,7 +166,7 @@ def create_site_app(
     from starlette.exceptions import HTTPException
     from starlette.middleware import Middleware
     from starlette.middleware.cors import CORSMiddleware
-    from starlette.responses import FileResponse, PlainTextResponse, RedirectResponse
+    from starlette.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
     from starlette.routing import Mount
 
     from praisonaiui.compiler import redirects as rd
@@ -179,16 +179,225 @@ def create_site_app(
     # Fixed names (index.html, ui-config.json …) change on every build.
     site = NoCacheStaticFiles(directory=str(root), html=True)
 
-    def _link_header(candidate: Path) -> str:
-        from praisonaiui.compiler.agent_markdown import markdown_twin
+    _API_HEADERS = {
+        "API-Version": "v1",
+        "RateLimit-Policy": '"default";q=120;w=60',
+        "RateLimit": '"default";r=119;t=60',
+        "Cache-Control": "no-cache",
+    }
 
+    def _problem(status: int, code: str, title: str, detail: str, resolution: str, extra: dict | None = None):
+        return JSONResponse(
+            {
+                "type": f"https://httpstatuses.io/{status}",
+                "title": title,
+                "status": status,
+                "code": code,
+                "detail": detail,
+                "resolution": resolution,
+            },
+            status_code=status,
+            media_type="application/problem+json; charset=utf-8",
+            headers={**_API_HEADERS, **(extra or {})},
+        )
+
+    def _site_origin(scope: dict) -> str:
+        from praisonaiui.http_guard import header
+
+        host = header(scope, b"host") or "localhost"
+        return f"{scope.get('scheme', 'http')}://{host}{base}"
+
+    def _serve_docs_api(scope: dict):
+        """Read-only public Docs API (``/api/v1/search``, ``/api/v1/pages``, ``/api/v1/page``)."""
+        from urllib.parse import parse_qs
+
+        from praisonaiui.docs_auth import view as auth_view
+        from praisonaiui.docs_mcp import prepare, search
+
+        path = scope.get("path", "/")
+        method = scope.get("method", "GET")
+        if method not in ("GET", "HEAD"):
+            return _problem(
+                405,
+                "method_not_allowed",
+                "Method Not Allowed",
+                f"{method} is not supported on {path}.",
+                "Send a GET request to this read-only endpoint.",
+                {"Allow": "GET, HEAD"},
+            )
+        origin = _site_origin(scope)
+        qs = parse_qs(scope.get("query_string", b"").decode("latin-1"))
+        v = auth_view(scope)
+        can = v.can if v else None
+
+        def _load_index():
+            idx_file = root / "search-index.json"
+            if not idx_file.is_file():
+                return None
+            try:
+                return json.loads(idx_file.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return None
+
+        if path == "/api/v1/search":
+            q = (qs.get("q", [""])[0] or "").strip()
+            if not q:
+                return _problem(
+                    400,
+                    "missing_query",
+                    "Bad Request",
+                    "Query parameter 'q' is required.",
+                    "Pass ?q=<keywords>, for example /api/v1/search?q=quickstart.",
+                )
+            raw_limit = (qs.get("limit", ["10"])[0] or "10").strip()
+            try:
+                limit = int(raw_limit)
+            except ValueError:
+                limit = -1
+            if limit < 1 or limit > 50:
+                return _problem(
+                    400,
+                    "invalid_limit",
+                    "Bad Request",
+                    "Parameter 'limit' must be an integer between 1 and 50.",
+                    "Pass an integer such as ?limit=10.",
+                )
+            idx = _load_index()
+            if not isinstance(idx, dict):
+                return _problem(
+                    503,
+                    "index_unavailable",
+                    "Service Unavailable",
+                    "Search index is not available for this site.",
+                    "Fetch /llms.txt or retry after the search index is built.",
+                )
+            hits = search(idx, q, limit, prepare(idx), can)
+            results = []
+            for h in hits:
+                route = h["path"]
+                md_path = "/docs/index.md" if route in ("/", "/docs/index") else f"{route}.md"
+                pub_route = "/" if route == "/docs/index" else route
+                results.append(
+                    {
+                        "title": h["title"],
+                        "heading": h.get("heading") or "",
+                        "path": route,
+                        "url": f"{origin}{pub_route}",
+                        "markdownUrl": f"{origin}{md_path}",
+                        "snippet": h.get("snippet") or "",
+                    }
+                )
+            return JSONResponse({"query": q, "total": len(results), "results": results}, headers=_API_HEADERS)
+
+        if path == "/api/v1/pages":
+            idx = _load_index()
+            if not isinstance(idx, dict):
+                return _problem(
+                    503,
+                    "index_unavailable",
+                    "Service Unavailable",
+                    "Page index is not available for this site.",
+                    "Fetch /llms.txt for the page list.",
+                )
+            pages = []
+            for p in idx.get("pages", []):
+                route = p.get("p") or "/"
+                if can and not can(route):
+                    continue
+                md_path = "/docs/index.md" if route in ("/", "/docs/index") else f"{route}.md"
+                pub_route = "/" if route == "/docs/index" else route
+                pages.append(
+                    {
+                        "title": p.get("t") or route,
+                        "path": route,
+                        "description": p.get("d") or "",
+                        "url": f"{origin}{pub_route}",
+                        "markdownUrl": f"{origin}{md_path}",
+                    }
+                )
+            return JSONResponse({"site": origin, "total": len(pages), "pages": pages}, headers=_API_HEADERS)
+
+        if path == "/api/v1/page":
+            raw_path = (qs.get("path", [""])[0] or "").strip()
+            if not raw_path:
+                return _problem(
+                    400,
+                    "missing_path",
+                    "Bad Request",
+                    "Query parameter 'path' is required.",
+                    "Pass ?path=/docs/getting-started/quickstart or ?path=/.",
+                )
+            parsed = urlsplit(raw_path).path
+            if base and (parsed == base or parsed.startswith(base + "/")):
+                parsed = parsed[len(base) :] or "/"
+            clean = "/" + parsed.strip("/").removesuffix(".md").removesuffix(".html").strip("/")
+            clean = clean.rstrip("/") or "/"
+            if ".." in raw_path:
+                return _problem(
+                    400,
+                    "invalid_path",
+                    "Bad Request",
+                    "Path must not contain traversal segments.",
+                    "Use a canonical route from /api/v1/pages.",
+                )
+            if can and not can(clean):
+                return _problem(
+                    404,
+                    "page_not_found",
+                    "Not Found",
+                    f"No documentation page exists at '{clean}'.",
+                    "Call GET /api/v1/pages or GET /api/v1/search to list valid page paths.",
+                )
+            md_candidates = ["/docs/index.md", "/index.md"] if clean in ("/", "/docs", "/docs/index") else [f"{clean}.md", f"{clean}/index.md"]
+            found = None
+            found_rel = ""
+            for cand in md_candidates:
+                f = root / cand.lstrip("/")
+                if _is_safe_path(f, root) and f.is_file():
+                    found, found_rel = f, cand
+                    break
+            if not found:
+                return _problem(
+                    404,
+                    "page_not_found",
+                    "Not Found",
+                    f"No documentation page exists at '{clean}'.",
+                    "Call GET /api/v1/pages or GET /api/v1/search to list valid page paths.",
+                )
+            pub_route = "/" if clean == "/docs/index" else clean
+            return JSONResponse(
+                {
+                    "path": clean,
+                    "url": f"{origin}{pub_route}",
+                    "markdownUrl": f"{origin}{found_rel}",
+                    "markdown": found.read_text(encoding="utf-8"),
+                },
+                headers=_API_HEADERS,
+            )
+
+        return _problem(
+            404,
+            "endpoint_not_found",
+            "Not Found",
+            f"Unknown API endpoint '{path}'.",
+            "Inspect /openapi.json for supported read-only endpoints.",
+        )
+
+    def _link_header(scope: dict, candidate: Path) -> str:
+        from praisonaiui.compiler.agent_markdown import markdown_twin
+        from praisonaiui.docs_auth import view as auth_view
+
+        v = auth_view(scope)
+        gated = v is not None and v.reader is None
         parts: list[str] = []
         if (root / "llms.txt").is_file():
             parts.append(f'<{base}/llms.txt>; rel="describedby"; type="text/plain"')
-        if (root / ".well-known" / "agent-skills" / "index.json").is_file():
+        if not gated and (root / ".well-known" / "agent-skills" / "index.json").is_file():
             parts.append(f'<{base}/.well-known/agent-skills/index.json>; rel="describedby"; type="application/json"')
-        if (root / ".well-known" / "api-catalog").is_file():
+        if not gated and (root / ".well-known" / "api-catalog").is_file():
             parts.append(f'<{base}/.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"')
+        if not gated and (root / "openapi.json").is_file():
+            parts.append(f'<{base}/openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json"')
         try:
             twin = markdown_twin(candidate.read_text(encoding="utf-8"), base)
         except OSError:
@@ -200,7 +409,7 @@ def create_site_app(
     async def _html_file(scope, candidate: Path, *, status_code: int = 200):
         headers = {"Cache-Control": "no-cache", "Vary": "Accept"}
         if status_code == 200:
-            link = _link_header(candidate)
+            link = _link_header(scope, candidate)
             if link:
                 headers["Link"] = link
         response = FileResponse(
@@ -268,11 +477,16 @@ def create_site_app(
         if mcp and await mcp.serve(scope, receive, send):
             return
         path = scope.get("path", "/")
+        method = scope.get("method", "GET")
         rel = path.strip("/")
+        # Public read-only Docs API (/api/v1/search, /api/v1/pages, /api/v1/page)
+        if path.startswith("/api/v1/"):
+            await _serve_docs_api(scope)(scope, receive, send)
+            return
         # redirects: (compiler/redirects.py). An exact rule's file is its stub;
         # a wildcard rule gives way to a file at the path.
         hit = rd.match(redirects, path) if redirects else None
-        if hit and (rd.is_exact(hit[0]["source"]) or not has_file(rel)):
+        if hit and method in ("GET", "HEAD") and (rd.is_exact(hit[0]["source"]) or not has_file(rel)):
             dest = base + hit[1] if rd.is_internal(hit[1]) else hit[1]
             query = scope.get("query_string", b"").decode("latin-1")
             if query and "?" not in dest:
@@ -280,78 +494,113 @@ def create_site_app(
             code = 301 if hit[0].get("permanent", True) else 302
             await RedirectResponse(dest, status_code=code)(scope, receive, send)
             return
-        # RFC 9727 API catalog must be served as application/linkset+json.
-        if path == "/.well-known/api-catalog":
-            catalog_file = root / ".well-known" / "api-catalog"
-            if _is_safe_path(catalog_file, root) and catalog_file.is_file():
-                response = FileResponse(
-                    str(catalog_file),
-                    media_type='application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"; charset=utf-8',
-                    stat_result=catalog_file.stat(),
-                    headers={"Cache-Control": "no-cache"},
-                )
-                await (await gzip_file_response(response, scope))(scope, receive, send)
-                return
-        # `Accept: text/markdown` on a page URL: the page as Markdown (agents).
-        md = markdown_file(scope, rel)
-        if md:
-            try:
-                approx_tokens = max(1, len(md.read_text(encoding="utf-8")) // 4)
-            except OSError:
-                approx_tokens = 1
-            headers = {
-                "Cache-Control": "no-cache",
-                "Vary": "Accept",
-                "x-markdown-tokens": str(approx_tokens),
-            }
-            response = FileResponse(
-                str(md), media_type="text/markdown; charset=utf-8", headers=headers
-            )
-            await (await gzip_file_response(response, scope))(scope, receive, send)
-            return
-        # Root `/` HTML response gets Vary: Accept and RFC 8288 Link discovery headers.
-        if not rel:
-            index_page = root / "index.html"
-            if _is_safe_path(index_page, root) and index_page.is_file():
-                await (await _html_file(scope, index_page))(scope, receive, send)
-                return
-        # /docs/x is the canonical URL and the build writes docs/x.html beside
-        # docs/x/index.html: answer it directly instead of StaticFiles' 307.
-        if rel and not path.endswith("/") and "." not in rel.rsplit("/", 1)[-1]:
-            page = root / f"{rel}.html"
-            if _is_safe_path(page, root) and page.is_file():
-                await (await _html_file(scope, page))(scope, receive, send)
-                return
-        # Agent-friendly HTTP 404 before StaticFiles(html=True) intercepts with 404.html.
-        if rel and not has_file(rel):
-            from starlette.datastructures import Headers
-
-            from praisonaiui.compiler.agent_markdown import prefers_markdown
-
-            if prefers_markdown(Headers(scope=scope).get("accept", "")):
-                md_404 = root / "404.md"
-                if _is_safe_path(md_404, root) and md_404.is_file():
-                    body = md_404.read_text(encoding="utf-8")
-                else:
-                    body = (
-                        "# 404 — Page Not Found\n\n"
-                        f"The requested path `{path}` was not found.\n\n"
-                        f"- [Home]({base}/)\n"
-                        f"- [LLM index]({base}/llms.txt)\n"
-                        f"- [Sitemap]({base}/sitemap.xml)\n"
+        if method in ("GET", "HEAD"):
+            # Exact MIME overrides for well-known agentic discovery files.
+            if path == "/.well-known/api-catalog":
+                catalog_file = root / ".well-known" / "api-catalog"
+                if _is_safe_path(catalog_file, root) and catalog_file.is_file():
+                    response = FileResponse(
+                        str(catalog_file),
+                        media_type='application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"; charset=utf-8',
+                        stat_result=catalog_file.stat(),
+                        headers={"Cache-Control": "no-cache"},
                     )
-                response = PlainTextResponse(
-                    body,
-                    status_code=404,
-                    media_type="text/markdown; charset=utf-8",
-                    headers={"Vary": "Accept", "Cache-Control": "no-cache"},
-                )
-                await response(scope, receive, send)
-                return
-            html_404 = root / "404.html"
-            if "." not in rel.rsplit("/", 1)[-1] and _is_safe_path(html_404, root) and html_404.is_file():
-                await (await _html_file(scope, html_404, status_code=404))(scope, receive, send)
-                return
+                    await (await gzip_file_response(response, scope))(scope, receive, send)
+                    return
+            if path == "/openapi.json":
+                spec_file = root / "openapi.json"
+                if _is_safe_path(spec_file, root) and spec_file.is_file():
+                    hdrs = {"Cache-Control": "no-cache"}
+                    if (root / ".well-known" / "api-catalog").is_file():
+                        hdrs["Link"] = f'<{base}/.well-known/api-catalog>; rel="api-catalog"'
+                    response = FileResponse(
+                        str(spec_file),
+                        media_type="application/vnd.oai.openapi+json;version=3.1; charset=utf-8",
+                        stat_result=spec_file.stat(),
+                        headers=hdrs,
+                    )
+                    await (await gzip_file_response(response, scope))(scope, receive, send)
+                    return
+            if path == "/.well-known/mcp/server-card.json":
+                card_file = root / ".well-known" / "mcp" / "server-card.json"
+                if _is_safe_path(card_file, root) and card_file.is_file():
+                    response = FileResponse(
+                        str(card_file),
+                        media_type="application/mcp-server-card+json; charset=utf-8",
+                        stat_result=card_file.stat(),
+                        headers={"Cache-Control": "no-cache"},
+                    )
+                    await (await gzip_file_response(response, scope))(scope, receive, send)
+                    return
+
+            last_seg = rel.rsplit("/", 1)[-1] if rel else ""
+            is_page_route = "." not in last_seg
+            if is_page_route:
+                from starlette.datastructures import Headers
+
+                from praisonaiui.compiler.agent_markdown import negotiate_representation
+
+                rep = negotiate_representation(Headers(scope=scope).get("accept", ""))
+                if rep == "not_acceptable":
+                    await PlainTextResponse(
+                        "Not Acceptable: supported representations are text/html and text/markdown.",
+                        status_code=406,
+                        headers={"Vary": "Accept", "Cache-Control": "no-cache"},
+                    )(scope, receive, send)
+                    return
+                if rep == "markdown":
+                    md = markdown_file(scope, rel)
+                    if md:
+                        try:
+                            approx_tokens = max(1, len(md.read_text(encoding="utf-8")) // 4)
+                        except OSError:
+                            approx_tokens = 1
+                        headers = {
+                            "Cache-Control": "no-cache",
+                            "Vary": "Accept",
+                            "x-markdown-tokens": str(approx_tokens),
+                        }
+                        response = FileResponse(
+                            str(md), media_type="text/markdown; charset=utf-8", headers=headers
+                        )
+                        await (await gzip_file_response(response, scope))(scope, receive, send)
+                        return
+                    if rel and not has_file(rel):
+                        md_404 = root / "404.md"
+                        if _is_safe_path(md_404, root) and md_404.is_file():
+                            body = md_404.read_text(encoding="utf-8")
+                        else:
+                            body = (
+                                "# 404 — Page Not Found\n\n"
+                                f"The requested path `{path}` was not found.\n\n"
+                                f"- [Home]({base}/)\n"
+                                f"- [LLM index]({base}/llms.txt)\n"
+                                f"- [Sitemap]({base}/sitemap.xml)\n"
+                            )
+                        await PlainTextResponse(
+                            body,
+                            status_code=404,
+                            media_type="text/markdown; charset=utf-8",
+                            headers={"Vary": "Accept", "Cache-Control": "no-cache"},
+                        )(scope, receive, send)
+                        return
+                # Root `/` HTML response gets Vary: Accept and RFC 8288 Link discovery headers.
+                if not rel:
+                    index_page = root / "index.html"
+                    if _is_safe_path(index_page, root) and index_page.is_file():
+                        await (await _html_file(scope, index_page))(scope, receive, send)
+                        return
+                # Extensionless or trailing-slash docs routes: serve via _html_file so Vary: Accept + Link stay intact.
+                html_candidates = [root / rel / "index.html", root / f"{rel}.html"] if path.endswith("/") else [root / f"{rel}.html", root / rel / "index.html"]
+                for page in html_candidates:
+                    if _is_safe_path(page, root) and page.is_file():
+                        await (await _html_file(scope, page))(scope, receive, send)
+                        return
+                # Missing page route on a compiled build (has 404.html) returns true HTTP 404.
+                html_404 = root / "404.html"
+                if rel and not has_file(rel) and _is_safe_path(html_404, root) and html_404.is_file():
+                    await (await _html_file(scope, html_404, status_code=404))(scope, receive, send)
+                    return
         try:
             await site(scope, receive, send)
             return
@@ -360,8 +609,8 @@ def create_site_app(
                 raise
         last = path.rstrip("/").rsplit("/", 1)[-1]
         response = PlainTextResponse("Not Found", status_code=404)
-        # Bare SPA directories without 404.html keep extensionless fallback to index.html.
-        if "." not in last:
+        # Bare SPA directories without 404.html keep extensionless fallback to index.html on GET/HEAD.
+        if method in ("GET", "HEAD") and "." not in last:
             index_page = root / "index.html"
             if _is_safe_path(index_page, root) and index_page.is_file():
                 response = await _html_file(scope, index_page)

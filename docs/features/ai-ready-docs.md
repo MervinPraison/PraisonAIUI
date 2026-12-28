@@ -1,6 +1,6 @@
 ---
 title: AI-ready docs
-description: Every page as clean Markdown for agents, llms.txt by nav group, llms-full.txt, agent instructions, Visibility, Accept text/markdown, an MCP server and Ask AI with cited answers.
+description: Agent-ready Markdown twins, llms.txt, Agent Skills discovery, read-only Docs API, OpenAPI 3.1, MCP server, and Cloudflare _worker.js edge delivery.
 ---
 
 # AI-ready docs
@@ -12,9 +12,14 @@ on any static host.
 | URL | What it holds |
 |---|---|
 | `/docs/<page>.md` | the page as agent-ready Markdown (below) |
+| `/index.md`, `/404.md` | root Markdown mirror of the docs home and agent-friendly Markdown 404 body |
 | `/llms.txt` | the [llmstxt.org](https://llmstxt.org) index: one `##` section per nav group, each page linked as its `.md` |
 | `/llms-full.txt` | every indexed page's agent-ready Markdown in one file |
 | `/.well-known/llms.txt`, `/.well-known/llms-full.txt` | copies, where some agents look first |
+| `/.well-known/agent-skills/index.json` | Agent Skills Discovery v0.2.0 manifest with SHA-256 digest linking `SKILL.md` |
+| `/openapi.json`, `/.well-known/api-catalog` | OpenAPI 3.1 spec (`security: []`) and RFC 9727 linkset for the read-only Docs API (`/api/v1/search`, `/api/v1/pages`, `/api/v1/page`) |
+| `/.well-known/mcp/server-card.json`, `/.well-known/ai-catalog.json`, `/server.json` | MCP Streamable HTTP server card, domain AI catalog (`specVersion: "1.0"`), and MCP registry metadata |
+| `/_worker.js` | zero-dependency Cloudflare Pages / Worker edge adapter for `Accept: text/markdown`, `Vary: Accept`, `406`, `404.md`, HTTP 301s, `/api/v1/*`, and `/mcp` |
 
 Each page's HTML names its Markdown (`<link rel="alternate" type="text/markdown" href="…/docs/guide/install.md">`).
 Links are absolute with a site URL (`seo.siteUrl` or a `CNAME`, see

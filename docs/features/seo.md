@@ -102,7 +102,11 @@ all its pages, and pages no group lists are hidden too
 A folder without an `index.md` is a sidebar section only, never a page: it
 gets no route and no sitemap entry.
 
-### Content signals
+### Content signals & site type
+
+`seo.siteType` (`content` | `business` | `app` | `store`, defaulting to `content` on docs builds) writes `<meta name="is-agentic-site-type">` so agent-readiness evaluators select the matching site-type lens.
+
+`seo.organization` accepts `name`, `url`, `description`, `logo`, `email`, `telephone`, `contactUrl`, `address` (`PostalAddress` fields such as `addressCountry`), and `sameAs` to emit complete JSON-LD `Organization` and `ContactPoint` metadata alongside `WebSite`, `WebPage` (homepage) / `TechArticle` (inner pages), and `BreadcrumbList`.
 
 `seo.contentSignals` writes a [Content-Signal](https://contentsignals.org)
 line into robots.txt, saying how crawlers may use the pages: `search`

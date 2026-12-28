@@ -1,3 +1,8 @@
+---
+title: Dark Mode
+description: Configure light, dark, and system color modes plus switch or menu theme toggles in PraisonAIUI apps and documentation sites.
+---
+
 # Dark Mode
 
 Enable and customize dark mode for your site.

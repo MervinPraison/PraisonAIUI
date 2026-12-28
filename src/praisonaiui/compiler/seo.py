@@ -132,7 +132,8 @@ def merge(defaults: dict[str, str], overrides: dict[str, str], absolute: Callabl
     if "twitter:image" not in overrides and tags.get("og:image"):
         tags["twitter:image"] = tags["og:image"]
     img = tags.get("twitter:image", "")
-    is_raster = bool(img) and not img.split("?", 1)[0].lower().endswith(".svg")
+    img_clean = re.split(r"[?#]", img, maxsplit=1)[0].lower()
+    is_raster = bool(img) and not img_clean.endswith(".svg") and not img_clean.startswith("data:image/svg+xml")
     tags.setdefault("twitter:card", "summary_large_image" if is_raster else "summary")
     if is_noindex(defaults.get("robots")) and not is_noindex(tags.get("robots")):
         tags["robots"] = defaults["robots"]
