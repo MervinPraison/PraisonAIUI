@@ -39,7 +39,9 @@ def build_docs_openapi(c: Compiler, site_url: str) -> dict:
     title = c.config.site.title
     desc = (
         f"Public, read-only documentation search and retrieval API for {title}. "
-        "No authentication, API keys, or OAuth scopes are required."
+        "No authentication, API keys, or OAuth scopes are required. "
+        "Stable URL versioning (/api/v1): breaking changes introduce a new major version prefix (/api/v2); "
+        "deprecated endpoints emit RFC 9745 Deprecation and RFC 8594 Sunset headers with at least 90 days notice."
     )
     problem_schema = {
         "type": "object",
@@ -71,13 +73,31 @@ def build_docs_openapi(c: Compiler, site_url: str) -> dict:
             contact["url"] = org.contact_url
         info["contact"] = contact
 
+    std_headers = {
+        "API-Version": {"$ref": "#/components/headers/API-Version"},
+        "RateLimit-Policy": {"$ref": "#/components/headers/RateLimit-Policy"},
+        "RateLimit": {"$ref": "#/components/headers/RateLimit"},
+        "Link": {"$ref": "#/components/headers/Link"},
+        "Deprecation": {"$ref": "#/components/headers/Deprecation"},
+        "Sunset": {"$ref": "#/components/headers/Sunset"},
+    }
     return {
         "openapi": "3.1.0",
         "info": info,
-        "externalDocs": {"description": f"{title} documentation", "url": f"{site_url}/"},
+        "externalDocs": {"description": f"{title} documentation, API versioning, and deprecation policy", "url": f"{site_url}/llms.txt"},
         "servers": [{"url": site_url, "description": f"{title} public documentation"}],
         "security": [],
-        "x-api-lifecycle": "stable",
+        "x-api-lifecycle": {
+            "status": "stable",
+            "current_major_version": "v1",
+            "versioning_strategy": "url-path",
+            "deprecation_policy": (
+                "Breaking changes introduce a new major URL prefix (/api/v2). "
+                "Deprecated operations emit RFC 9745 Deprecation and RFC 8594 Sunset headers "
+                'with Link rel="successor-version" at least 90 days before removal.'
+            ),
+            "deprecation_policy_url": f"{site_url}/llms.txt",
+        },
         "x-rate-limit-policy": {"limit": 120, "windowSeconds": 60, "scope": "ip"},
         "paths": {
             "/api/v1/search": {
@@ -105,6 +125,7 @@ def build_docs_openapi(c: Compiler, site_url: str) -> dict:
                     "responses": {
                         "200": {
                             "description": "Matching documentation pages and sections",
+                            "headers": std_headers,
                             "content": {
                                 "application/json": {
                                     "schema": {
@@ -147,6 +168,7 @@ def build_docs_openapi(c: Compiler, site_url: str) -> dict:
                     "responses": {
                         "200": {
                             "description": "Public documentation page list",
+                            "headers": std_headers,
                             "content": {
                                 "application/json": {
                                     "schema": {
@@ -196,6 +218,7 @@ def build_docs_openapi(c: Compiler, site_url: str) -> dict:
                     "responses": {
                         "200": {
                             "description": "Page metadata and clean Markdown body",
+                            "headers": std_headers,
                             "content": {
                                 "application/json": {
                                     "schema": {
@@ -218,7 +241,17 @@ def build_docs_openapi(c: Compiler, site_url: str) -> dict:
                 }
             },
         },
-        "components": {"schemas": {"ProblemDetails": problem_schema}},
+        "components": {
+            "schemas": {"ProblemDetails": problem_schema},
+            "headers": {
+                "API-Version": {"description": "Current major API version (e.g. v1)", "schema": {"type": "string"}},
+                "RateLimit-Policy": {"description": "IETF RateLimit-Policy structured field", "schema": {"type": "string"}},
+                "RateLimit": {"description": "IETF RateLimit structured field", "schema": {"type": "string"}},
+                "Link": {"description": "RFC 8288 discovery links (service-desc, api-catalog, service-doc, deprecation)", "schema": {"type": "string"}},
+                "Deprecation": {"description": "RFC 9745 deprecation timestamp (emitted when an operation is deprecated)", "schema": {"type": "string"}},
+                "Sunset": {"description": "RFC 8594 HTTP-date when a deprecated version will be removed (at least 90 days notice)", "schema": {"type": "string"}},
+            },
+        },
     }
 
 

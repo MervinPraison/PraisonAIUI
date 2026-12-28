@@ -183,6 +183,12 @@ def create_site_app(
         "API-Version": "v1",
         "RateLimit-Policy": '"default";q=120;w=60',
         "RateLimit": '"default";r=119;t=60',
+        "Link": (
+            f'<{base}/openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json", '
+            f'<{base}/.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json", '
+            f'<{base}/>; rel="service-doc"; type="text/html", '
+            f'<{base}/llms.txt>; rel="deprecation"; type="text/plain"'
+        ),
         "Cache-Control": "no-cache",
     }
 

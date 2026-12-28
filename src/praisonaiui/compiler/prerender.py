@@ -379,6 +379,16 @@ def render_docs_home_html(
     body_html: str = "",
 ) -> str:
     """Render semantic homepage HTML (hero + features + optional body) with one clear ``<h1>``."""
+    # Plain docs/index.md without `layout: home`: render body directly without duplicating title/description.
+    if not docs_home and body_html.strip():
+        cleaned = body_html.strip()
+        if "<h1>" in cleaned:
+            return cleaned
+        lead = f"<h1>{html.escape(site_title)}</h1>"
+        if site_desc:
+            lead += f"\n<p>{html.escape(site_desc)}</p>"
+        return f"{lead}\n{cleaned}"
+
     parts: list[str] = []
     hero = (docs_home or {}).get("hero") or {}
     features = (docs_home or {}).get("features") or []

@@ -405,3 +405,55 @@ def test_prerender_and_negotiate_edge_cases() -> None:
     assert negotiate_representation("text/html,application/xhtml+xml,*/*;q=0.8") == "html"
     assert negotiate_representation("application/xml") == "not_acceptable"
     assert negotiate_representation("text/plain") == "not_acceptable"
+
+
+def test_plain_index_no_duplicate_h1_lifecycle_headers_and_multihost_worker(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from praisonaiui.compiler import og_image as og
+
+    monkeypatch.setattr(og, "available", lambda: True)
+    monkeypatch.setattr(og, "write", lambda cards, output_dir, cache, fonts: [og.card_path(r) for r in cards])
+    monkeypatch.setattr(og, "style", lambda theme, dark: {"accent": "#2563eb"})
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "index.md").write_text(
+        "# Plain Subdomain\n\nA clear standalone documentation homepage without layout home frontmatter.\n",
+        encoding="utf-8",
+    )
+    cfg = Config.model_validate({
+        "site": {"title": "Plain Subdomain", "description": "Plain docs."},
+        "seo": {"siteUrl": "https://plain.praison.ai", "ogImages": True},
+        "content": {"docs": {"dir": "docs"}},
+        "templates": {"docs": {"layout": "ThreeColumnLayout", "slots": {}}},
+        "routes": [{"match": "/docs/**", "template": "docs"}],
+    })
+    out = tmp_path / "site"
+    res = Compiler(cfg, base_path=tmp_path).compile(out)
+    assert res.success, res.error
+
+    # Plain docs/index.md (no layout: home) keeps single <h1> with no duplicate <h2> title.
+    home = (out / "index.html").read_text(encoding="utf-8")
+    assert home.count("<h1>") == 1
+    assert "<h2>Plain Subdomain</h2>" not in home
+    # Auto raster PNG Organization.logo fallback when logo is unset.
+    graph = _graph(home)
+    assert graph["Organization"]["logo"]["url"] == "https://plain.praison.ai/og/docs/index.png"
+
+    # OpenAPI 3.1 x-api-lifecycle + RFC 9745/8594 Deprecation/Sunset headers + llms.txt policy.
+    spec = json.loads((out / "openapi.json").read_text(encoding="utf-8"))
+    assert isinstance(spec["x-api-lifecycle"], dict)
+    assert spec["x-api-lifecycle"]["versioning_strategy"] == "url-path"
+    assert {"Deprecation", "Sunset", "API-Version", "Link"} <= set(spec["components"]["headers"])
+    assert "Deprecation" in spec["paths"]["/api/v1/search"]["get"]["responses"]["200"]["headers"]
+    assert "Deprecation" in (out / "llms.txt").read_text(encoding="utf-8")
+
+    # Multi-host Cloudflare _worker.js: per-host redirectsCache, capability-gated Link headers, clean pathOverride.
+    worker = (out / "_worker.js").read_text(encoding="utf-8")
+    assert "const redirectsCache = new Map()" in worker
+    assert "getHostCapabilities" in worker
+    assert 'rel="deprecation"' in worker
+
+    client = TestClient(create_site_app(out, mode="full"))
+    r = client.get("/api/v1/pages")
+    assert r.status_code == 200 and 'rel="deprecation"' in r.headers.get("link", "")
