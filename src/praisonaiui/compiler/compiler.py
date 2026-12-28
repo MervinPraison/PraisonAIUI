@@ -1300,6 +1300,12 @@ class Compiler:
                 "(function(){document.documentElement.classList.add('aiui-js');try{",
                 1,
             )
+        if "html.aiui-js [data-aiui-ssr]" not in html and "</head>" in html:
+            html = html.replace(
+                "</head>",
+                "  <style>html.aiui-js [data-aiui-ssr]{display:none}</style>\n</head>",
+                1,
+            )
         if theme and theme.strict:  # the configured mode only: a stored choice is ignored
             html = html.replace("localStorage.getItem('aiui-theme-preference')", "null")
         if theme and theme.preset == PAPER_LOOK and "data-aiui-look=" not in html:

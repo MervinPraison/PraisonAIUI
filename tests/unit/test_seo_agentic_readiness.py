@@ -405,6 +405,9 @@ def test_prerender_and_negotiate_edge_cases() -> None:
     assert negotiate_representation("text/html,application/xhtml+xml,*/*;q=0.8") == "html"
     assert negotiate_representation("application/xml") == "not_acceptable"
     assert negotiate_representation("text/plain") == "not_acceptable"
+    # Linear-time link regex: unclosed/long parenthesized URLs must not catastrophically backtrack.
+    adversarial = "[label](" + "a" * 2000 + " " + "b" * 2000
+    assert prerender.inline_md_to_html(adversarial).startswith("[label](")
 
 
 def test_plain_index_no_duplicate_h1_lifecycle_headers_and_multihost_worker(
