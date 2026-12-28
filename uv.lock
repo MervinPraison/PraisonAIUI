@@ -207,7 +207,7 @@ wheels = [
 
 [[package]]
 name = "aiui"
-version = "0.3.209"
+version = "0.3.210"
 source = { editable = "." }
 dependencies = [
     { name = "croniter" },
