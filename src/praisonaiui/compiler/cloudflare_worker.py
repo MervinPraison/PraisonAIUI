@@ -93,7 +93,7 @@ function mergeVary(existing, token) {
   return parts.join(", ");
 }
 
-function problemJson(status, code, title, detail, resolution) {
+function problemJson(status, code, title, detail, resolution, extra = {}) {
   return new Response(
     JSON.stringify({
       type: `https://httpstatuses.io/${status}`,
@@ -103,7 +103,7 @@ function problemJson(status, code, title, detail, resolution) {
       detail,
       resolution,
     }),
-    { status, headers: { ...RATE_HEADERS, "Content-Type": "application/problem+json; charset=utf-8" } },
+    { status, headers: { ...RATE_HEADERS, ...extra, "Content-Type": "application/problem+json; charset=utf-8" } },
   );
 }
 
@@ -167,8 +167,8 @@ async function handleDocsApi(request, env, url) {
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: { ...RATE_HEADERS, "Access-Control-Allow-Methods": "GET, OPTIONS" } });
   }
-  if (request.method !== "GET") {
-    return problemJson(405, "method_not_allowed", "Method Not Allowed", `${request.method} is not supported on ${url.pathname}.`, "Send a GET request to this read-only endpoint.");
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return problemJson(405, "method_not_allowed", "Method Not Allowed", `${request.method} is not supported on ${url.pathname}.`, "Send a GET request to this read-only endpoint.", { Allow: "GET, HEAD, OPTIONS" });
   }
   const origin = `${url.protocol}//${url.host}`;
   if (url.pathname === "/api/v1/search") {
@@ -254,7 +254,7 @@ async function handleDocsApi(request, env, url) {
 
 async function handleMcp(request, env, url) {
   if (request.method !== "POST") {
-    return problemJson(405, "method_not_allowed", "Method Not Allowed", "MCP Streamable HTTP requires POST.", "Send a JSON-RPC 2.0 POST request to /mcp with Content-Type: application/json.");
+    return problemJson(405, "method_not_allowed", "Method Not Allowed", "MCP Streamable HTTP requires POST.", "Send a JSON-RPC 2.0 POST request to /mcp with Content-Type: application/json.", { Allow: "POST" });
   }
   const ct = (request.headers.get("content-type") || "").toLowerCase();
   if (!ct.startsWith("application/json")) {
@@ -332,6 +332,19 @@ export default {
 
     if (pathname.startsWith("/api/v1/")) return handleDocsApi(request, env, url);
     if (pathname === "/mcp") return handleMcp(request, env, url);
+
+    // Canonicalize /docs/index -> / with HTTP 301
+    if ((request.method === "GET" || request.method === "HEAD") && (pathname === "/docs/index" || pathname === "/docs/index/")) {
+      return Response.redirect(`${url.protocol}//${url.host}/${url.search}`, 301);
+    }
+
+    // Alias /.well-known/mcp and /.well-known/mcp.json to server-card.json
+    if ((request.method === "GET" || request.method === "HEAD") && (pathname === "/.well-known/mcp" || pathname === "/.well-known/mcp.json")) {
+      const res = await fetchStatic(request, env, "/.well-known/mcp/server-card.json");
+      const headers = new Headers(res.headers);
+      if (res.ok) headers.set("Content-Type", "application/mcp-server-card+json; charset=utf-8");
+      return new Response(res.body, { status: res.status, headers });
+    }
 
     // 1. Real HTTP 301/302 redirects from _redirects (solves /about, /contact, /privacy & legacy 404s)
     if (request.method === "GET" || request.method === "HEAD") {
