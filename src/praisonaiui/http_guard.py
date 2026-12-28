@@ -144,7 +144,9 @@ def is_public_http(scope: dict) -> bool:
 
 
 _PAGE_CONTENT = re.compile(
-    r'<noscript>.*?</noscript>|<script type="application/json" id="aiui-(?:initial-doc|boot-data)">.*?</script>'
+    r'<!--aiui-ssr-start-->.*?<!--aiui-ssr-end-->'
+    r'|<noscript>.*?</noscript>'
+    r'|<script type="application/json" id="aiui-(?:initial-doc|boot-data)">.*?</script>'
     r'|\s*<link rel="preload" href="[^"]*/ui-config\.json" as="fetch" crossorigin>',
     re.S | re.I,
 )

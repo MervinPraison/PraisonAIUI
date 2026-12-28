@@ -30,10 +30,22 @@ _COMPRESSIBLE = (
     "text/",
     "application/javascript",
     "application/json",
+    "application/linkset+json",
     "application/manifest+json",
     "application/xml",
     "image/svg+xml",
 )
+
+
+def _merge_vary(existing: str | None, token: str) -> str:
+    """Append ``token`` to a ``Vary`` header value without clobbering existing tokens (e.g. ``Accept``)."""
+    if not existing:
+        return token
+    parts = [p.strip() for p in existing.split(",") if p.strip()]
+    if any(p.casefold() == token.casefold() or p == "*" for p in parts):
+        return ", ".join(parts)
+    parts.append(token)
+    return ", ".join(parts)
 
 _cache: "OrderedDict[tuple[str, int, int], bytes]" = OrderedDict()
 _cache_bytes = 0
@@ -121,7 +133,7 @@ async def gzip_file_response(response: Response, scope: Any) -> Response:
         k: v for k, v in response.headers.items() if k not in ("content-length", "accept-ranges")
     }
     headers["content-encoding"] = "gzip"
-    headers["vary"] = "Accept-Encoding"
+    headers["vary"] = _merge_vary(headers.get("vary"), "Accept-Encoding")
     return Response(body, status_code=200, headers=headers, media_type=response.media_type)
 
 
@@ -143,7 +155,7 @@ def gzip_body(scope: dict, response: Response) -> Response:
     response.body = gzip.compress(body, compresslevel=6, mtime=0)
     response.headers["content-length"] = str(len(response.body))
     response.headers["content-encoding"] = "gzip"
-    response.headers["vary"] = "Accept-Encoding"
+    response.headers["vary"] = _merge_vary(response.headers.get("vary"), "Accept-Encoding")
     return response
 
 

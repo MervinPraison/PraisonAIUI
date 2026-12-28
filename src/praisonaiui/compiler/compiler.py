@@ -15,12 +15,14 @@ from urllib.parse import urlparse
 from praisonaiui.compiler import access as docs_access
 from praisonaiui.compiler import agent_markdown as am
 from praisonaiui.compiler import (
+    agent_skills,
     boot_data,
     branding,
     changelog,
     code_theme,
     csp,
     integrations,
+    prerender,
     site_assets,
 )
 from praisonaiui.compiler import components as site_components
@@ -125,6 +127,8 @@ class Compiler:
         self._inline_mismatches: list[str] = []
         self._api = None  # openapi_pages.ApiReference: endpoint pages (compile() sets it)
         self._api_sources: dict[str, Path] = {}  # route -> published source of an endpoint page
+        self._route_sources: dict[str, Path] = {}  # route -> source markdown path from DocsScanner
+        self._unlisted_manual_warnings: list[str] = []
         self._spec_files: list[tuple[str, str]] = []  # (title, published path) per spec
         self._brand_files: dict[str, Path] = {}  # logo/favicon/background images to publish (branding.py)
         self._site_assets: site_assets.SiteAssets | None = None  # fonts, custom CSS/JS (site_assets.py)
@@ -286,10 +290,14 @@ class Compiler:
             files.extend(route_files)
             files.extend(self._generate_sitemap(output_dir, nav))
             files.extend(self._generate_robots(output_dir))
+            files.extend(agent_skills.write_agent_skills(self, output_dir, nav))
             files.extend(write_llms_files(self, output_dir, nav))
             files.extend(self._generate_search_index(output_dir, nav))
             files.extend(docs_access.write(self, output_dir))
+            files.extend(self._write_root_agent_files(output_dir))
             self._patch_homepage_seo(output_dir, nav)
+            self._patch_not_found_page(output_dir)
+            warnings.extend(self._unlisted_manual_warnings)
         # After every page, so a stub never takes a page's file
         files.extend(rd.write_redirects(output_dir, redirects, self.url_base, self._page_url))
         files.extend(self._write_csp(output_dir, files))  # last: it hashes every page's inline scripts
@@ -782,8 +790,10 @@ class Compiler:
             read=self._page_text,
         )
         pages = scanner.scan()
-
         base, api = self.config.site.route_base_docs, self._api
+        route_base = base.rstrip("/")
+        self._route_sources = {f"{route_base}/{p.slug}": p.path for p in pages}
+        self._unlisted_manual_warnings = []
         api_pages = [DocPage(path=Path(f"{p.slug}.md"), slug=p.slug, title=p.title, description=p.description,
                              hidden=p.hidden, frontmatter=p.frontmatter) for p in (api.pages if api else [])]
         extra = api.sidebar_extra(nav_config.mode == "manual") if api else []
@@ -791,6 +801,14 @@ class Compiler:
         if entries:
             builder = NavBuilder(pages + api_pages, base_path=base, directory=nav_config.directory)
             nav = builder.to_dict_grouped(entries + extra, docs_dir=docs_dir)
+            listed = {p["path"].rstrip("/") for p in self._collect_nav_pages(nav) if not p["hidden"]}
+            for p in pages:
+                route = f"{route_base}/{p.slug}".rstrip("/")
+                if route not in listed and not p.hidden and not p.frontmatter.get("noindex") and not external_url(p.frontmatter):
+                    rel = p.path.relative_to(self.base_path).as_posix() if p.path.is_relative_to(self.base_path) else p.path.as_posix()
+                    self._unlisted_manual_warnings.append(
+                        f"{rel}: unlisted in manual navigation (published as hidden/noindex; add to navigation or content.docs.exclude)"
+                    )
         else:
             roots = lang.roots(self.config.navigation)  # version and language folders
             nav = NavBuilder(pages, base_path=base, directory=nav_config.directory, roots=roots).to_dict()
@@ -894,7 +912,13 @@ class Compiler:
             for s, e in zip(specs.values(), index)])
         (output_dir / ".well-known").mkdir(exist_ok=True)
         self._write_json(output_dir / ".well-known/api-catalog", catalog, indent)
-        return [e["file"] for e in index] + ["openapi/index.json", ".well-known/api-catalog"]
+        written = [e["file"] for e in index] + ["openapi/index.json", ".well-known/api-catalog"]
+        # Also publish the primary spec at the standard root /openapi.json path.
+        primary = next(iter(specs.values()), None)
+        if primary is not None and not (output_dir / "openapi.json").exists():
+            self._write_json(output_dir / "openapi.json", strip_excluded(primary.bundled), indent)
+            written.append("openapi.json")
+        return written
 
     def _write_try_data(self, output_dir: Path, indent: int | None) -> list[str]:
         """Each endpoint page's Try-it data, ``openapi/try/<slug>.json`` (compiler/playground.py)."""
@@ -1214,7 +1238,13 @@ class Compiler:
             for page, text in pages.items():
                 page.write_text(csp.patch_page(text, meta), encoding="utf-8")
         name = csp.HEADER if mode == "enforce" else csp.REPORT_ONLY
-        (output_dir / csp.HEADERS_FILE).write_text(csp.headers_file(name, csp.render(policy)), encoding="utf-8")
+        headers_text = csp.headers_file(name, csp.render(policy))
+        if (output_dir / ".well-known" / "api-catalog").is_file():
+            headers_text += (
+                "\n/.well-known/api-catalog\n"
+                '  Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"; charset=utf-8\n'
+            )
+        (output_dir / csp.HEADERS_FILE).write_text(headers_text, encoding="utf-8")
         return [csp.HEADERS_FILE]
 
     def _color_mode(self) -> str:
@@ -1412,7 +1442,7 @@ class Compiler:
             page_file.parent.mkdir(parents=True, exist_ok=True)
 
             # Build page-specific HTML
-            page_title = f"{title} | {site_title}"
+            page_title = self._format_page_title(title, site_title)
             page_desc = page.get("description") or f"{title} - {site_desc}"
             html = self._with_lang(template_html, page.get("lang"))
 
@@ -1428,18 +1458,21 @@ class Compiler:
                 f'content="{self._escape_html(page_desc)}"',
             )
 
-            # Add canonical URL, OG tags, and noscript content before </head>
+            # Add canonical URL, OG tags, and semantic no-JS SSR HTML before </head>
             tags = self._page_tags(path, page_title, page_desc, page)
             html = set_robots_meta(head.strip_meta(html, tags), tags["robots"])
             seo_tags = head.render(tags)
             json_ld = self._build_json_ld(path, title, page_desc, trails.get(path, []), tags, page)
 
-            # Try to load markdown content for noscript pre-rendering
-            noscript_content = self._get_noscript_content(output_dir, path)
+            # Render clean semantic HTML directly inside <div id="root"> (no <noscript> trap)
+            page_ssr = self._get_noscript_content(output_dir, path)
+            if path.rstrip("/") == home_path:
+                page_ssr = prerender.render_docs_home_html(
+                    self._docs_home(), site_title, site_desc,
+                    self.config.site.route_base_docs, self._page_url, body_html=page_ssr,
+                )
             crawl_nav = self._build_crawl_nav_html(nav)
-            noscript_block = crawl_nav
-            if noscript_content:
-                noscript_block += noscript_content
+            ssr_block = prerender.wrap_ssr_root(page_ssr, crawl_nav)
 
             # Inject SEO tags (and, on the docs home, the hero preload) before </head>
             head_extra = f"\n{hero_preload}" if hero_preload and path.rstrip("/") == home_path else ""
@@ -1450,11 +1483,11 @@ class Compiler:
                 f"{seo_tags}\n{self._markdown_link(path)}\n{json_ld}{head_extra}\n</head>",
             )
 
-            # Inject noscript crawl content inside <div id="root">, and the page's
+            # Inject semantic SSR content inside <div id="root">, and the page's
             # markdown after it (docs/docLoader.ts adoptInlinedDoc)
             html = html.replace(
                 '<div id="root"></div>',
-                f'<div id="root"><noscript>{noscript_block}</noscript></div>'
+                f'<div id="root">{ssr_block}</div>'
                 + self._inline_doc_script(output_dir, path),
             )
 
@@ -1613,8 +1646,11 @@ class Compiler:
         pages = [p for p in self._collect_nav_pages(nav) if docs_access.is_public(rules, p["path"])]
         home = self._docs_home_path(nav)
         if docs_access.is_public(rules, "/") and not any(p["noindex"] and p["path"].rstrip("/") == home for p in pages):
-            root_lastmod = self._format_lastmod(self.base_path / "docs" / "index.md")
-            alternates = next((self._alternates(p) for p in pages if p["path"].rstrip("/") == home), {})
+            home_page = next((p for p in pages if p["path"].rstrip("/") == home), {})
+            root_lastmod = home_page.get("lastUpdated") or self._format_lastmod(
+                self._resolve_md_source(home) or (self.base_path / "docs" / "index.md")
+            )
+            alternates = self._alternates(home_page) if home_page else {}
             urls.append(self._sitemap_url_entry(self._absolute_url("/"), root_lastmod, alternates))
         for page in pages:
             if page.get("noindex"):
@@ -1623,7 +1659,7 @@ class Compiler:
             if self._public_path(path) == "/":
                 continue  # the docs home is the site root, listed above
             loc = self._page_url(path)
-            lastmod = self._format_lastmod(self._resolve_md_source(path))
+            lastmod = page.get("lastUpdated") or self._format_lastmod(self._resolve_md_source(path))
             urls.append(self._sitemap_url_entry(loc, lastmod, self._alternates(page)))
         xhtml = ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' if "<xhtml:link" in "".join(urls) else ""
 
@@ -1670,6 +1706,10 @@ class Compiler:
 
         if route_path.rstrip("/") in self._api_sources:
             return self._api_sources[route_path.rstrip("/")]
+        if route_path.rstrip("/") in self._route_sources:
+            candidate = self._route_sources[route_path.rstrip("/")]
+            if candidate.is_file():
+                return candidate
         rel = route_path[len(base) :].lstrip("/")
         docs_dir = self.base_path / self.config.content.docs.dir
         index_files = ["index.md", "index.mdx", "README.md", *self.config.content.docs.index_files]
@@ -1784,12 +1824,85 @@ class Compiler:
         if preload and 'rel="preload" as="image"' not in html:
             html = html.replace("</head>", f"{preload}\n</head>", 1)
         if '<div id="root"></div>' in html:
+            home_body = self._get_noscript_content(output_dir, docs_home)
+            home_ssr = prerender.render_docs_home_html(
+                self._docs_home(), site_title, site_desc,
+                self.config.site.route_base_docs, self._page_url, body_html=home_body,
+            )
+            ssr_block = prerender.wrap_ssr_root(home_ssr, crawl_nav)
             html = html.replace(
                 '<div id="root"></div>',
-                f'<div id="root"><noscript>{crawl_nav}</noscript></div>'
+                f'<div id="root">{ssr_block}</div>'
                 + self._inline_doc_script(output_dir, docs_home),
             )
         index_path.write_text(html, encoding="utf-8")
+
+    def _patch_not_found_page(self, output_dir: Path) -> None:
+        """Give ``404.html`` a real title, description, and semantic no-JS 404 body."""
+        not_found = output_dir / "404.html"
+        if not not_found.is_file():
+            return
+        site_title = self.config.site.title
+        title = f"Page Not Found | {site_title}"
+        desc = f"The requested page on {site_title} could not be found."
+        html = not_found.read_text(encoding="utf-8")
+        html = html.replace("<title>Documentation</title>", f"<title>{self._escape_html(title)}</title>")
+        html = html.replace(
+            'content="Documentation built with PraisonAIUI"',
+            f'content="{self._escape_html(desc)}"',
+        )
+        if '<div id="root"></div>' in html:
+            ssr_404 = prerender.not_found_html(
+                site_title,
+                self._page_url("/"),
+                self._absolute_url("/llms.txt"),
+                self._absolute_url("/sitemap.xml"),
+            )
+            html = html.replace('<div id="root"></div>', f'<div id="root">{ssr_404}</div>', 1)
+        not_found.write_text(html, encoding="utf-8")
+
+    def _write_root_agent_files(self, output_dir: Path) -> list[str]:
+        """Write root ``index.md`` (mirror of docs home) and ``404.md`` for agents."""
+        written: list[str] = []
+        base = self.config.site.route_base_docs.strip("/")
+        docs_index_md = output_dir / base / "index.md" if base else output_dir / "index.md"
+        root_index_md = output_dir / "index.md"
+        if docs_index_md.is_file() and docs_index_md != root_index_md:
+            root_index_md.write_bytes(docs_index_md.read_bytes())
+            written.append("index.md")
+        md_404 = prerender.not_found_markdown(
+            self.config.site.title,
+            self._page_url("/"),
+            self._absolute_url("/llms.txt"),
+            self._absolute_url("/sitemap.xml"),
+        )
+        (output_dir / "404.md").write_text(md_404, encoding="utf-8")
+        written.append("404.md")
+        return written
+
+    @staticmethod
+    def _format_page_title(title: str, site_title: str) -> str:
+        """Return ``title | site_title``, avoiding duplicate ``Site | Site``."""
+        t = (title or "").strip()
+        s = (site_title or "").strip()
+        if not t or t.casefold() == s.casefold():
+            return s or t
+        return f"{t} | {s}" if s else t
+
+    @staticmethod
+    def _og_locale(lang_code: str | None) -> str | None:
+        if not lang_code:
+            return None
+        code = lang_code.strip().replace("-", "_")
+        if "_" in code:
+            a, b = code.split("_", 1)
+            return f"{a.lower()}_{b.upper()}"
+        mapping = {
+            "en": "en_US", "fr": "fr_FR", "de": "de_DE", "es": "es_ES", "it": "it_IT",
+            "pt": "pt_BR", "ja": "ja_JP", "ko": "ko_KR", "zh": "zh_CN", "nl": "nl_NL",
+            "ru": "ru_RU", "ar": "ar_AR", "hi": "hi_IN", "ta": "ta_IN", "te": "te_IN", "ml": "ml_IN",
+        }
+        return mapping.get(code.lower())
 
     def _docs_home_path(self, nav: dict) -> str:
         """The route of the docs home page (``/docs/index`` unless the nav names another)."""
@@ -1834,7 +1947,9 @@ class Compiler:
         # The page's own title, without the " | Site" suffix
         page_title = title.removesuffix(f" | {site_title}")
         template = seo.title_template if seo and seo.title_template else ""
-        if "%s" in template:
+        if page_title.strip().casefold() == site_title.strip().casefold():
+            t = site_title
+        elif "%s" in template:
             parts = template.split("%s")
             if len(parts) >= 3:
                 t = f"{parts[0]}{page_title}{parts[1]}{site_title}{''.join(parts[2:])}"
@@ -1843,16 +1958,21 @@ class Compiler:
         else:
             t = template or title
 
+        is_home = self._public_path(path) == "/"
         tags = {
             "canonical": self._page_url(path),
             "og:title": t,
             "og:description": description,
-            "og:type": "article",
+            "og:type": "website" if is_home else "article",
             "og:site_name": site_title,
             "twitter:title": t,
             "twitter:description": description,
             "robots": self._robots_meta(bool(page.get("noindex"))),
+            "is-agentic-site-type": (seo.site_type if seo and seo.site_type else "content"),
         }
+        locale = self._og_locale(page.get("lang") or (self.config.i18n.default_locale if self.config.i18n else None))
+        if locale:
+            tags["og:locale"] = locale
         image = self._og_image(path, page)
         if image:
             tags["og:image"] = image
@@ -1922,17 +2042,30 @@ class Compiler:
         site = {
             "url": self._site_url() or self.url_base,
             "name": self.config.site.title,
+            "description": self.config.site.description or "",
             "search": not (search and search.enabled is False),
             "organization": {
                 "name": org and org.name,
                 "url": org and org.url,
+                "description": org and org.description,
                 "logo": self._absolute_url(logo) if logo and logo.startswith("/") else logo,
+                "email": org and org.email,
+                "telephone": org and org.telephone,
+                "contactUrl": org and org.contact_url,
+                "address": org and org.address,
                 "sameAs": org.same_as if org else [],
             },
         }
+        is_home = self._public_path(path) == "/"
+        crumbs = [(c["title"], self._page_url(c["path"])) for c in trail if c.get("path")]
+        if not is_home:
+            home_url = self._page_url("/")
+            if not crumbs or crumbs[0][1] != home_url:
+                crumbs = [(self.config.site.title, home_url), *crumbs]
         ld = head.json_ld({
             "url": url, "title": title, "description": description,
-            "crumbs": [(c["title"], self._page_url(c["path"])) for c in trail if c.get("path")],
+            "isHome": is_home,
+            "crumbs": crumbs,
             "dateModified": (page or {}).get("lastUpdated"),
             "keywords": tags.get("keywords"),
             "image": tags.get("og:image"),
@@ -1968,10 +2101,13 @@ class Compiler:
         return ""
 
     def _get_noscript_content(self, output_dir: Path, path: str) -> str:
-        """Load markdown file and convert to simple HTML for noscript block."""
-        # Try to find the corresponding markdown file
+        """Load cleaned agent Markdown (falling back to source) and convert to semantic HTML."""
         relative = path.lstrip("/")
+        # Prefer the cleaned agent-ready `.md` (MDX tags like <Steps>, <Card>, <Tabs> already converted
+        # and internal links already resolved); fall back to `.source.md`.
         md_candidates = [
+            output_dir / f"{relative}.md",
+            output_dir / relative / "index.md",
             output_dir / f"{relative}{am.SOURCE_SUFFIX}",
             output_dir / relative / f"index{am.SOURCE_SUFFIX}",
         ]
@@ -1985,84 +2121,17 @@ class Compiler:
         if not md_content:
             return ""
 
-        # Simple markdown-to-HTML conversion for SEO (headings, paragraphs, lists)
         return self._simple_md_to_html(md_content)
 
     @staticmethod
     def _simple_md_to_html(md: str) -> str:
-        """Minimal markdown to HTML for noscript SEO content."""
-        lines = md.split("\n")
-        result: list[str] = []
-        in_code = False
-        in_frontmatter = False
-        frontmatter_seen = False
-
-        for line in lines:
-            stripped = line.strip()
-
-            # Skip frontmatter block (between first pair of --- markers)
-            if stripped == "---" and not frontmatter_seen:
-                if not in_frontmatter:
-                    in_frontmatter = True
-                    continue
-                else:
-                    in_frontmatter = False
-                    frontmatter_seen = True
-                    continue
-            if in_frontmatter:
-                continue
-
-            # Code blocks
-            if stripped.startswith("```"):
-                in_code = not in_code
-                continue
-            if in_code:
-                continue
-
-            # Headings
-            hm = re.match(r"^(#{1,6})\s+(.+)", stripped)
-            if hm:
-                level = len(hm.group(1))
-                text = hm.group(2)
-                result.append(f"<h{level}>{text}</h{level}>")
-                continue
-
-            # Empty lines
-            if not stripped:
-                continue
-
-            # List items
-            if re.match(r"^[-*+]\s+", stripped):
-                text = re.sub(r"^[-*+]\s+", "", stripped)
-                result.append(f"<li>{Compiler._inline_md_to_html(text)}</li>")
-                continue
-
-            # Paragraphs
-            result.append(f"<p>{Compiler._inline_md_to_html(stripped)}</p>")
-
-        return "\n".join(result)
+        """Convert Markdown to escaped semantic HTML for no-JS SSR output."""
+        return prerender.markdown_to_semantic_html(md)
 
     @staticmethod
     def _inline_md_to_html(text: str) -> str:
-        """Convert inline markdown (links, emphasis) for noscript HTML."""
-        escaped = (
-            text.replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-        )
-
-        def link_repl(match: re.Match[str]) -> str:
-            label = match.group(1)
-            href = match.group(2)
-            if href.startswith("/") or href.startswith("http://") or href.startswith("https://"):
-                safe_href = href.replace('"', "&quot;")
-                return f'<a href="{safe_href}">{label}</a>'
-            return label
-
-        escaped = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link_repl, escaped)
-        escaped = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", escaped)
-        escaped = re.sub(r"`([^`]+)`", r"<code>\1</code>", escaped)
-        return escaped
+        """Convert inline Markdown (links, emphasis, code) to escaped HTML."""
+        return prerender.inline_md_to_html(text)
 
     @staticmethod
     def _escape_html(text: str) -> str:

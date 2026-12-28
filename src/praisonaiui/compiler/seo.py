@@ -131,7 +131,9 @@ def merge(defaults: dict[str, str], overrides: dict[str, str], absolute: Callabl
         tags["og:url"] = tags["canonical"]
     if "twitter:image" not in overrides and tags.get("og:image"):
         tags["twitter:image"] = tags["og:image"]
-    tags.setdefault("twitter:card", "summary_large_image" if tags.get("twitter:image") else "summary")
+    img = tags.get("twitter:image", "")
+    is_raster = bool(img) and not img.split("?", 1)[0].lower().endswith(".svg")
+    tags.setdefault("twitter:card", "summary_large_image" if is_raster else "summary")
     if is_noindex(defaults.get("robots")) and not is_noindex(tags.get("robots")):
         tags["robots"] = defaults["robots"]
     return tags
@@ -175,8 +177,25 @@ def json_ld(page: dict, site: dict) -> dict:
     org: dict = {"@type": "Organization", "@id": org_id, "name": org_cfg.get("name") or site["name"]}
     if org_cfg.get("url") or root:
         org["url"] = org_cfg.get("url") or f"{root}/"
+    if org_cfg.get("description") or site.get("description"):
+        org["description"] = org_cfg.get("description") or site["description"]
     if org_cfg.get("logo"):
         org["logo"] = {"@type": "ImageObject", "url": org_cfg["logo"]}
+    if org_cfg.get("email"):
+        org["email"] = org_cfg["email"]
+    if org_cfg.get("telephone"):
+        org["telephone"] = org_cfg["telephone"]
+    if org_cfg.get("email") or org_cfg.get("telephone") or org_cfg.get("contactUrl"):
+        contact: dict = {"@type": "ContactPoint", "contactType": "customer support"}
+        if org_cfg.get("email"):
+            contact["email"] = org_cfg["email"]
+        if org_cfg.get("telephone"):
+            contact["telephone"] = org_cfg["telephone"]
+        if org_cfg.get("contactUrl"):
+            contact["url"] = org_cfg["contactUrl"]
+        org["contactPoint"] = contact
+    if isinstance(org_cfg.get("address"), dict) and org_cfg["address"]:
+        org["address"] = {"@type": "PostalAddress", **org_cfg["address"]}
     if org_cfg.get("sameAs"):
         org["sameAs"] = list(org_cfg["sameAs"])
     website: dict = {"@type": "WebSite", "@id": site_id, "name": site["name"], "url": f"{root}/",
@@ -187,11 +206,17 @@ def json_ld(page: dict, site: dict) -> dict:
             "target": {"@type": "EntryPoint", "urlTemplate": f"{root}/?q={{search_term_string}}"},
             "query-input": "required name=search_term_string",
         }
+    is_home = bool(page.get("isHome"))
+    doc_type = "WebPage" if is_home else "TechArticle"
+    doc_fragment = "#webpage" if is_home else "#article"
     article: dict = {
-        "@type": "TechArticle", "@id": f"{page['url']}#article", "headline": page["title"],
-        "description": page["description"], "url": page["url"], "mainEntityOfPage": page["url"],
+        "@type": doc_type, "@id": f"{page['url']}{doc_fragment}",
+        ("name" if is_home else "headline"): page["title"],
+        "description": page["description"], "url": page["url"],
         "isPartOf": {"@id": site_id}, "publisher": {"@id": org_id},
     }
+    if not is_home:
+        article["mainEntityOfPage"] = page["url"]
     for key in ("dateModified", "keywords", "image"):
         if page.get(key):
             article[key] = page[key]

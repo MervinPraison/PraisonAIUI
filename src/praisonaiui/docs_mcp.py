@@ -33,6 +33,7 @@ from praisonaiui.docs_feedback import MAX_COMMENT, DocsFeedback
 PROTOCOL_VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26")
 ENDPOINT = "/mcp"
 CARD_PATHS = ("/.well-known/mcp", "/.well-known/mcp.json", "/.well-known/mcp/server-card.json")
+AI_CATALOG_PATH = "/.well-known/ai-catalog.json"
 LLMS_PATHS = ("/llms.txt", "/.well-known/llms.txt")
 MAX_BODY_BYTES = 64 * 1024
 MAX_RESULTS = 50
@@ -308,18 +309,35 @@ class DocsMcp:
                        "something." if self.feedback else "")
 
     def card(self, site_url: str) -> dict:
-        """The server card ``/.well-known/mcp`` serves."""
+        """The server card ``/.well-known/mcp`` and ``/.well-known/mcp/server-card.json`` serve."""
         info = self.server_info()
+        endpoint_url = site_url + ENDPOINT
         return {
+            "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
             **info,
             "description": f"Search and read the {info['title']} documentation.",
+            "websiteUrl": site_url + "/",
             "protocolVersion": PROTOCOL_VERSIONS[0],
             "serverInfo": info,
-            "transport": {"type": "streamable-http", "url": site_url + ENDPOINT},
+            "transport": {"type": "streamable-http", "url": endpoint_url},
+            "remotes": [{"type": "streamable-http", "url": endpoint_url}],
             "capabilities": {"tools": {"listChanged": False}},
             "authentication": {"required": False},
             "instructions": self.instructions(),
             "tools": self.tools,
+        }
+
+    def ai_catalog(self, site_url: str) -> dict:
+        """Domain-level AI catalog ``/.well-known/ai-catalog.json`` pointing to the MCP card."""
+        info = self.server_info()
+        return {
+            "name": info["title"],
+            "mcp": {
+                "serverCard": site_url + "/.well-known/mcp/server-card.json",
+                "endpoint": site_url + ENDPOINT,
+                "transport": "streamable-http",
+            },
+            "llms": site_url + "/llms.txt",
         }
 
     def _page(self, path: str) -> Optional[tuple[str, Path]]:
@@ -438,7 +456,7 @@ class DocsMcp:
         from praisonaiui import http_guard as hg
 
         path, method = scope.get("path", "/"), scope.get("method", "GET")
-        if path not in (ENDPOINT, *CARD_PATHS, *LLMS_PATHS, "/ui-config.json"):
+        if path not in (ENDPOINT, *CARD_PATHS, AI_CATALOG_PATH, *LLMS_PATHS, "/ui-config.json"):
             return False
         no_cache = {"Cache-Control": "no-cache"}
         response: Response
@@ -477,6 +495,8 @@ class DocsMcp:
             return False
         elif path in CARD_PATHS:
             response = JSONResponse(self.card(self._site_url(scope)), headers=no_cache)
+        elif path == AI_CATALOG_PATH:
+            response = JSONResponse(self.ai_catalog(self._site_url(scope)), headers=no_cache)
         elif path == "/ui-config.json":
             config = self._load("ui-config.json")
             if not isinstance(config, dict):

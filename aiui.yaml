@@ -13,8 +13,29 @@ site:
 
 seo:
   siteUrl: "https://ui.praison.ai"
+  siteType: "content"
   titleTemplate: "%s | %s"
-  defaultImage: "/icon.svg"
+  ogImages: true
+  twitter:
+    handle: "@MervinPraison"
+  contentSignals:
+    search: true
+    aiInput: true
+    aiTrain: true
+  organization:
+    name: "PraisonAI"
+    url: "https://praison.ai"
+    description: "Open-source Python AI agent framework and web UI ecosystem for streaming chat, artifacts canvases, dashboards, and documentation sites."
+    logo: "/icon.svg"
+    email: "contact@praison.com"
+    contactUrl: "https://github.com/MervinPraison/PraisonAIUI/issues"
+    address:
+      addressCountry: "GB"
+    sameAs:
+      - "https://github.com/MervinPraison/PraisonAIUI"
+      - "https://pypi.org/project/aiui/"
+      - "https://x.com/MervinPraison"
+      - "https://youtube.com/@MervinPraison"
   robots:
     index: true
     follow: true
@@ -355,6 +376,12 @@ navigation:
             - concepts/architecture
             - concepts/bootstrap
             - testing
+        - group: "Project"
+          icon: info
+          pages:
+            - about
+            - contact
+            - privacy
 
 
 # Navbar actions
@@ -378,6 +405,12 @@ footer:
   links:
     - header: "PraisonAIUI"
       items:
+        - label: "About"
+          href: "/docs/about"
+        - label: "Contact"
+          href: "/docs/contact"
+        - label: "Privacy Policy"
+          href: "/docs/privacy"
         - label: "GitHub"
           href: "https://github.com/MervinPraison/PraisonAIUI"
         - label: "PyPI"
@@ -417,6 +450,7 @@ content:
       - "**/*.mdx"
     # Internal analysis and working notes stay in the repository, off the site.
     exclude:
+      - "features/video-studio.md"
       - "features/gap-analysis.md"
       - "features/comparison-openclaw.md"
       - "features/standardization-verification.md"
@@ -429,6 +463,42 @@ content:
       - "adr/*"
     nav:
       mode: manual
+
+redirects:
+  - source: /about
+    destination: /docs/about
+  - source: /contact
+    destination: /docs/contact
+  - source: /privacy
+    destination: /docs/privacy
+  - source: /docs/getting-started
+    destination: /docs/getting-started/quickstart
+  - source: /docs/examples
+    destination: /docs/examples/basic
+  - source: /docs/adr/react-app-shell-and-plugin-sdk
+    destination: /docs/concepts/architecture
+  - source: /docs/adr/replay-view-clean-room
+    destination: /docs/features/replay
+  - source: /docs/adr/selectable-layouts
+    destination: /docs/features/layouts
+  - source: /docs/adr/:slug*
+    destination: /docs/concepts/architecture
+  - source: /docs/frontend/beautifului
+    destination: /docs/features/react-shell
+  - source: /docs/frontend/BEAUTIFULUI_UPSTREAM
+    destination: /docs/features/react-shell
+  - source: /docs/frontend/:slug*
+    destination: /docs/features/react-shell
+  - source: /docs/features/beautifului-integration
+    destination: /docs/features/react-shell
+  - source: /docs/features/comparison-openclaw
+    destination: /docs/docs-ui/overview
+  - source: /docs/features/differentiation
+    destination: /docs/docs-ui/overview
+  - source: /docs/features/integration-analysis
+    destination: /docs/features/backend-integration
+  - source: /docs/features/standardization-verification
+    destination: /docs/concepts/architecture
 
 templates:
   docs:

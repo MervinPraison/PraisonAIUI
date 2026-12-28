@@ -52,10 +52,11 @@ FILTERED = frozenset({"/search-index.json", "/docs-nav.json", "/llms.txt", "/llm
 _LANGUAGE_LLMS = re.compile(r"/llms-[a-z0-9-]+\.txt")
 #: Open to anyone: the site's config and discovery files, and the endpoints that filter by reader.
 OPEN = frozenset({"/ui-config.json", "/aiui-manifest.json", "/route-manifest.json", "/robots.txt",
-                  "/sitemap.xml", "/404.html", "/LICENSE-fonts.txt", "/mcp", "/.well-known/mcp",
-                  "/.well-known/mcp.json", "/.well-known/mcp/server-card.json", "/api/docs/ask",
-                  "/api/docs/search", "/api/docs/feedback"})
-OPEN_PREFIXES = ("/assets/", "/plugins/", "/grammars/")
+                  "/sitemap.xml", "/404.html", "/404.md", "/index.md", "/openapi.json",
+                  "/LICENSE-fonts.txt", "/mcp", "/.well-known/mcp", "/.well-known/mcp.json",
+                  "/.well-known/mcp/server-card.json", "/.well-known/ai-catalog.json",
+                  "/.well-known/api-catalog", "/api/docs/ask", "/api/docs/search", "/api/docs/feedback"})
+OPEN_PREFIXES = ("/assets/", "/plugins/", "/grammars/", "/.well-known/agent-skills/")
 _OPEN = frozenset(p.casefold() for p in OPEN)
 _PAGE_SUFFIXES = (".source.md", ".md", "/index.html", ".html", "/rss.xml")
 _LINK = re.compile(r"^- \[[^\]]*\]\(([^)\s]+)\)")

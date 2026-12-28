@@ -281,6 +281,9 @@ export default function App() {
   const formatSeoTitle = (title: string, cfg: UIConfig) => {
     const titleTemplate = cfg.seo?.titleTemplate || '%s | %s'
     const siteName = cfg.site?.title || 'Documentation'
+    if (title.trim().toLowerCase() === siteName.trim().toLowerCase()) {
+      return siteName
+    }
     if (titleTemplate.includes('%s')) {
       let formattedTitle = titleTemplate.replace('%s', title)
       if (formattedTitle.includes('%s')) {
@@ -315,7 +318,7 @@ export default function App() {
         robots: robotsContent(page?.noindex, cfg.seo?.robots),
         'og:title': formattedTitle,
         'og:description': metaDescription,
-        'og:type': 'article',
+        'og:type': canonicalPath === '/' ? 'website' : 'article',
         'og:site_name': siteName,
         'twitter:title': formattedTitle,
         'twitter:description': metaDescription,

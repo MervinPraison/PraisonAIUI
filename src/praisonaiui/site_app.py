@@ -179,14 +179,38 @@ def create_site_app(
     # Fixed names (index.html, ui-config.json …) change on every build.
     site = NoCacheStaticFiles(directory=str(root), html=True)
 
-    async def _html_file(scope, candidate: Path):
+    def _link_header(candidate: Path) -> str:
+        from praisonaiui.compiler.agent_markdown import markdown_twin
+
+        parts: list[str] = []
+        if (root / "llms.txt").is_file():
+            parts.append(f'<{base}/llms.txt>; rel="describedby"; type="text/plain"')
+        if (root / ".well-known" / "agent-skills" / "index.json").is_file():
+            parts.append(f'<{base}/.well-known/agent-skills/index.json>; rel="describedby"; type="application/json"')
+        if (root / ".well-known" / "api-catalog").is_file():
+            parts.append(f'<{base}/.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"')
+        try:
+            twin = markdown_twin(candidate.read_text(encoding="utf-8"), base)
+        except OSError:
+            twin = None
+        if twin:
+            parts.append(f'<{base}{twin}>; rel="alternate"; type="text/markdown"')
+        return ", ".join(parts)
+
+    async def _html_file(scope, candidate: Path, *, status_code: int = 200):
+        headers = {"Cache-Control": "no-cache", "Vary": "Accept"}
+        if status_code == 200:
+            link = _link_header(candidate)
+            if link:
+                headers["Link"] = link
         response = FileResponse(
             str(candidate),
-            media_type="text/html",
+            status_code=status_code,
+            media_type="text/html; charset=utf-8",
             stat_result=candidate.stat(),
-            headers={"Cache-Control": "no-cache"},
+            headers=headers,
         )
-        return await gzip_file_response(response, scope)
+        return await gzip_file_response(response, scope) if status_code == 200 else response
 
     def markdown_file(scope, rel: str) -> Optional[Path]:
         """A page's agent-ready Markdown when the request's ``Accept`` prefers it."""
@@ -256,15 +280,41 @@ def create_site_app(
             code = 301 if hit[0].get("permanent", True) else 302
             await RedirectResponse(dest, status_code=code)(scope, receive, send)
             return
+        # RFC 9727 API catalog must be served as application/linkset+json.
+        if path == "/.well-known/api-catalog":
+            catalog_file = root / ".well-known" / "api-catalog"
+            if _is_safe_path(catalog_file, root) and catalog_file.is_file():
+                response = FileResponse(
+                    str(catalog_file),
+                    media_type='application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"; charset=utf-8',
+                    stat_result=catalog_file.stat(),
+                    headers={"Cache-Control": "no-cache"},
+                )
+                await (await gzip_file_response(response, scope))(scope, receive, send)
+                return
         # `Accept: text/markdown` on a page URL: the page as Markdown (agents).
         md = markdown_file(scope, rel)
         if md:
-            headers = {"Cache-Control": "no-cache", "Vary": "Accept"}
+            try:
+                approx_tokens = max(1, len(md.read_text(encoding="utf-8")) // 4)
+            except OSError:
+                approx_tokens = 1
+            headers = {
+                "Cache-Control": "no-cache",
+                "Vary": "Accept",
+                "x-markdown-tokens": str(approx_tokens),
+            }
             response = FileResponse(
                 str(md), media_type="text/markdown; charset=utf-8", headers=headers
             )
             await (await gzip_file_response(response, scope))(scope, receive, send)
             return
+        # Root `/` HTML response gets Vary: Accept and RFC 8288 Link discovery headers.
+        if not rel:
+            index_page = root / "index.html"
+            if _is_safe_path(index_page, root) and index_page.is_file():
+                await (await _html_file(scope, index_page))(scope, receive, send)
+                return
         # /docs/x is the canonical URL and the build writes docs/x.html beside
         # docs/x/index.html: answer it directly instead of StaticFiles' 307.
         if rel and not path.endswith("/") and "." not in rel.rsplit("/", 1)[-1]:
@@ -272,23 +322,49 @@ def create_site_app(
             if _is_safe_path(page, root) and page.is_file():
                 await (await _html_file(scope, page))(scope, receive, send)
                 return
+        # Agent-friendly HTTP 404 before StaticFiles(html=True) intercepts with 404.html.
+        if rel and not has_file(rel):
+            from starlette.datastructures import Headers
+
+            from praisonaiui.compiler.agent_markdown import prefers_markdown
+
+            if prefers_markdown(Headers(scope=scope).get("accept", "")):
+                md_404 = root / "404.md"
+                if _is_safe_path(md_404, root) and md_404.is_file():
+                    body = md_404.read_text(encoding="utf-8")
+                else:
+                    body = (
+                        "# 404 — Page Not Found\n\n"
+                        f"The requested path `{path}` was not found.\n\n"
+                        f"- [Home]({base}/)\n"
+                        f"- [LLM index]({base}/llms.txt)\n"
+                        f"- [Sitemap]({base}/sitemap.xml)\n"
+                    )
+                response = PlainTextResponse(
+                    body,
+                    status_code=404,
+                    media_type="text/markdown; charset=utf-8",
+                    headers={"Vary": "Accept", "Cache-Control": "no-cache"},
+                )
+                await response(scope, receive, send)
+                return
+            html_404 = root / "404.html"
+            if "." not in rel.rsplit("/", 1)[-1] and _is_safe_path(html_404, root) and html_404.is_file():
+                await (await _html_file(scope, html_404, status_code=404))(scope, receive, send)
+                return
         try:
             await site(scope, receive, send)
             return
         except HTTPException as exc:
             if exc.status_code != 404:
                 raise
-        path = scope.get("path", "/")
         last = path.rstrip("/").rsplit("/", 1)[-1]
         response = PlainTextResponse("Not Found", status_code=404)
+        # Bare SPA directories without 404.html keep extensionless fallback to index.html.
         if "." not in last:
-            rel = path.strip("/")
-            candidates = [root / f"{rel}.html"] if rel else []
-            candidates.append(root / "index.html")
-            for candidate in candidates:
-                if _is_safe_path(candidate, root) and candidate.is_file():
-                    response = await _html_file(scope, candidate)
-                    break
+            index_page = root / "index.html"
+            if _is_safe_path(index_page, root) and index_page.is_file():
+                response = await _html_file(scope, index_page)
         await response(scope, receive, send)
 
     routes = []

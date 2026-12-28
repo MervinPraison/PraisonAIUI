@@ -161,7 +161,12 @@ class DocsScanner:
             text = re.sub(r"`([^`]+)`", r"\1", text)
             text = re.sub(r"\s+", " ", text).strip()
             if len(text) >= 20:
-                return text[:160].rstrip()
+                if len(text) <= 160:
+                    return text
+                cut = text[:160]
+                if " " in cut:
+                    cut = cut.rsplit(" ", 1)[0]
+                return cut.rstrip(" ,;:-")
         return ""
 
     def _path_to_slug(self, file_path: Path) -> str:

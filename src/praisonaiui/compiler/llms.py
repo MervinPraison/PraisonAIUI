@@ -60,11 +60,17 @@ def _index(c: Compiler, items: list[dict], full: bool, translations: tuple[str, 
     if c._spec_files:  # OpenAPI specs, as published (openapi/<slug>.json)
         lines += ["", "## OpenAPI specs", ""]
         lines += [f"- [{title}]({c._absolute_url('/' + file)})" for title, file in c._spec_files]
+        lines.append(f"- [API Catalog (RFC 9727)]({c._absolute_url('/.well-known/api-catalog')})")
     if translations:  # the other languages' indexes
         lines += ["", "## Languages", ""] + [f"- [{n}]({c._absolute_url('/' + n)})" for n in translations]
+    optional: list[str] = []
     if full:
-        url = c._absolute_url("/llms-full.txt")
-        lines += ["", "## Optional", "", f"- [Complete documentation]({url}): All pages in one file"]
+        optional.append(f"- [Complete documentation]({c._absolute_url('/llms-full.txt')}): All pages in one file")
+    optional.append(f"- [Agent Skills Discovery]({c._absolute_url('/.well-known/agent-skills/index.json')}): Machine-readable skill manifest")
+    if c._site_url():
+        optional.append(f"- [XML Sitemap]({c._absolute_url('/sitemap.xml')}): Indexable URLs")
+    if optional:
+        lines += ["", "## Optional", "", *optional]
     return "\n".join(lines) + "\n"
 
 

@@ -50,9 +50,9 @@ templates:
             title: "Resources"
             links:
               - label: "API Reference"
-                href: "/docs/api"
+                href: "/docs/api/index"
               - label: "Examples"
-                href: "/docs/examples"
+                href: "/docs/examples/basic"
       
       footer:
         - type: "Newsletter"
