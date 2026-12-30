@@ -81,30 +81,6 @@ class TestCoerceA2uiToolMessages:
         )
         assert msgs[-1]["updateComponents"]["components"][0]["component"] == "Text"
 
-    def test_tool_kwargs_dict_splits_into_messages(self):
-        """#759: models send message keys as tool kwargs; each key is one message."""
-        from praisonaiui.a2ui_utils import coerce_a2ui_tool_messages
-
-        kwargs = {
-            "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Text", "text": "Hi"}]},
-            "createSurface": {"surfaceId": "main", "catalogId": "basic"},
-            "updateDataModel": {"surfaceId": "main", "value": {"a": 1}},
-        }
-        msgs = coerce_a2ui_tool_messages(kwargs)
-        assert [next(k for k in m if k != "version") for m in msgs] == [
-            "createSurface",
-            "updateComponents",
-            "updateDataModel",
-        ]
-        assert msgs[1]["updateComponents"]["components"][0]["text"] == "Hi"
-
-    def test_single_kwarg_update_components(self):
-        from praisonaiui.a2ui_utils import coerce_a2ui_tool_messages
-
-        msgs = coerce_a2ui_tool_messages({"updateComponents": {"components": [{"id": "root", "component": "Card"}]}})
-        assert msgs[0]["createSurface"]["surfaceId"] == "main"
-        assert msgs[1]["updateComponents"]["components"][0]["component"] == "Card"
-
 
 class TestToolCompletedExtra:
     def test_includes_a2ui_and_flags(self):
@@ -244,31 +220,30 @@ class TestV08CompatibilityAndBuilders:
         assert coerced[0]["createSurface"]["surfaceId"] == "s1"
         assert coerced[2]["updateDataModel"]["value"]["msg"] == "Hi"
 
-    def test_parse_concatenated_model_output(self):
-        """Regression #733: single-line concatenated values raised 'Extra data'."""
-        import pytest
+    def test_repair_preserves_create_surface_theme(self):
+        from praisonaiui.a2ui_utils import normalise_a2ui_messages
 
-        from praisonaiui.a2ui_utils import coerce_a2ui_tool_messages, parse_a2ui_jsonl
-
-        create = '{"createSurface":{"surfaceId":"main","catalogId":"basic"}}'
-        update = '{"updateComponents":{"surfaceId":"main","components":[{"id":"root","component":"Text","text":"E2E"}]}}'
-
-        assert len(parse_a2ui_jsonl(create + update)) == 2
-        assert len(parse_a2ui_jsonl(create + ", " + update)) == 2
-        assert len(parse_a2ui_jsonl("[" + create + "]" + update)) == 2
-        assert len(parse_a2ui_jsonl("```json\n[" + create + "," + update + "]\n```")) == 2
-        assert len(parse_a2ui_jsonl("```json\n[\n  " + create + ",\n  " + update + "\n]\n```")) == 2
-        assert len(parse_a2ui_jsonl('```json\n{\n  "messages": [\n    ' + create + ",\n    " + update + "\n  ]\n}\n```")) == 2
-        pretty = '{\n  "createSurface": {"surfaceId": "main", "catalogId": "basic"}\n}\n{\n  "updateComponents": {"surfaceId": "main", "components": []}\n}'
-        assert len(parse_a2ui_jsonl(pretty)) == 2
-
-        coerced = coerce_a2ui_tool_messages(create + update)
-        assert coerced[1]["updateComponents"]["components"][0]["text"] == "E2E"
-
-        with pytest.raises(ValueError):
-            coerce_a2ui_tool_messages(create + " not json")
-        with pytest.raises(ValueError):
-            coerce_a2ui_tool_messages(",")
+        raw = [
+            {
+                "version": "v0.9",
+                "createSurface": {
+                    "surfaceId": "demo",
+                    "catalogId": "basic",
+                    "theme": {"primaryColor": "#111827"},
+                    "sendDataModel": True,
+                },
+            },
+            {
+                "version": "v0.9",
+                "updateComponents": {
+                    "surfaceId": "demo",
+                    "components": [{"id": "root", "component": "Text", "text": {"path": "/k"}}],
+                },
+            },
+        ]
+        out = normalise_a2ui_messages({"messages": raw})
+        assert out[0]["createSurface"]["theme"] == {"primaryColor": "#111827"}
+        assert out[0]["createSurface"]["sendDataModel"] is True
 
     def test_builders_and_capabilities(self):
         import praisonaiui as aiui

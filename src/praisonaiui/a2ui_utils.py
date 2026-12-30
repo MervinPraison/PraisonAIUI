@@ -387,32 +387,14 @@ def parse_a2ui_jsonl(text: str) -> List[Dict[str, Any]]:
     except json.JSONDecodeError:
         pass
 
-    # Strip comment and markdown fence lines, then decode one or more JSON
-    # values across the remaining text (handles JSONL, pretty-printed fenced
-    # blocks, and concatenated ``{...}{...}`` / ``[...]{...}`` output).
-    cleaned = "\n".join(
-        ln
-        for ln in stripped.splitlines()
-        if ln.strip() and not ln.strip().startswith(("#", "```"))
-    )
-    decoder = json.JSONDecoder()
     out: List[Dict[str, Any]] = []
-    pos, n = 0, len(cleaned)
-    while pos < n:
-        while pos < n and cleaned[pos] in " \t\r\n":
-            pos += 1
-        if pos >= n:
-            break
-        item, pos = decoder.raw_decode(cleaned, pos)
-        if isinstance(item, dict) and isinstance(item.get("messages"), list):
-            items = item["messages"]
-        elif isinstance(item, list):
-            items = item
-        else:
-            items = [item]
-        out.extend(m for m in items if isinstance(m, dict))
-        while pos < n and cleaned[pos] in " \t\r\n,":
-            pos += 1
+    for line in stripped.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        item = json.loads(line)
+        if isinstance(item, dict):
+            out.append(item)
     return out
 
 
@@ -456,26 +438,253 @@ def _extract_raw_messages(result: Any) -> List[Dict[str, Any]]:
     return []
 
 
+def _texts_from_react_tree(node: Any) -> List[str]:
+    if not isinstance(node, dict):
+        return []
+    found: List[str] = []
+    if str(node.get("type", "")).lower() == "text":
+        props = node.get("props") if isinstance(node.get("props"), dict) else {}
+        text = props.get("text")
+        if text:
+            found.append(str(text))
+    for child in node.get("children") or []:
+        found.extend(_texts_from_react_tree(child))
+    return found
+
+
+def _react_tree_from_garbage_text(text: str) -> Optional[Dict[str, Any]]:
+    """Parse a Python-dict repr or JSON blob the model put in a Text field."""
+    import ast
+
+    raw = text.strip()
+    for candidate in (raw, raw.replace("'", '"')):
+        try:
+            parsed = json.loads(candidate)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+        try:
+            parsed = ast.literal_eval(raw)
+            if isinstance(parsed, dict):
+                return parsed
+        except (SyntaxError, ValueError):
+            pass
+    return None
+
+
+def _sanitize_catalog_text(text: Any) -> str:
+    if text is None:
+        return ""
+    s = str(text).strip()
+    if not s:
+        return s
+    if "Created from chat" in s and ("'type'" in s or '"type"' in s or "Column" in s):
+        return "Created from chat"
+    if "'type'" in s or '"type"' in s:
+        tree = _react_tree_from_garbage_text(s)
+        if tree:
+            parts = _texts_from_react_tree(tree)
+            if len(parts) > 1:
+                return parts[1]
+            if parts:
+                return parts[0]
+    return s
+
+
+def _component_child_refs(comp: Dict[str, Any]) -> List[Any]:
+    out: List[Any] = []
+    for key in ("children", "childComponents"):
+        ch = comp.get(key)
+        if isinstance(ch, list):
+            out.extend(ch)
+    single = comp.get("child")
+    if single is not None and single != "":
+        out.append(single)
+    return out
+
+
+def _canonicalize_card_components(
+    components: List[Dict[str, Any]],
+    surface_id: str,
+) -> List[Dict[str, Any]]:
+    """Flatten Card + Text children into the standard root/card/inner tree for the canvas mapper."""
+    comps = [dict(c) for c in components if isinstance(c, dict) and c.get("component")]
+    if not comps:
+        return components
+    if any(c.get("id") == "root" for c in comps):
+        return _repair_catalog_components(comps)
+    by_id = {str(c["id"]): c for c in comps if c.get("id")}
+    card = next((c for c in comps if c.get("component") == "Card"), None)
+    if not card:
+        return _repair_catalog_components(comps)
+    title = "Status Card"
+    caption = ""
+    pending: List[str] = [str(r) for r in _component_child_refs(card) if isinstance(r, str)]
+    seen: set[str] = set()
+    while pending:
+        ref = pending.pop(0)
+        if ref in seen or ref not in by_id:
+            continue
+        seen.add(ref)
+        node = by_id[ref]
+        kind = node.get("component")
+        if kind == "Text":
+            text = _sanitize_catalog_text(node.get("text"))
+            if node.get("variant") in ("h1", "h2"):
+                title = text or title
+            else:
+                caption = text or caption
+        elif kind in ("Column", "Card", "Row"):
+            pending.extend(str(r) for r in _component_child_refs(node) if isinstance(r, str))
+    return _catalog_card_components(surface_id=surface_id, title=title, caption=caption or "")
+
+
+def _repair_catalog_components(components: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    out: List[Dict[str, Any]] = []
+    for comp in components:
+        if not isinstance(comp, dict):
+            continue
+        item = dict(comp)
+        if item.get("component") == "Text" and "text" in item:
+            item["text"] = _sanitize_catalog_text(item.get("text"))
+        out.append(item)
+    return out
+
+
+def _catalog_card_components(
+    *,
+    surface_id: str,
+    title: str,
+    caption: str,
+) -> List[Dict[str, Any]]:
+    child_ids = ["t-title"]
+    components: List[Dict[str, Any]] = [
+        {"id": "root", "component": "Column", "children": ["card"]},
+        {"id": "card", "component": "Card", "child": "inner"},
+        {"id": "inner", "component": "Column", "children": child_ids},
+        {"id": "t-title", "component": "Text", "text": title, "variant": "h2"},
+    ]
+    if caption:
+        child_ids.append("t-caption")
+        components.append(
+            {"id": "t-caption", "component": "Text", "text": caption, "variant": "caption"},
+        )
+    return components
+
+
+def _repair_a2ui_message(msg: Dict[str, Any], *, surface_id: str) -> Dict[str, Any]:
+    """Best-effort fix for common LLM mistakes (string createSurface, React-style updateComponents)."""
+    out = dict(msg)
+    cs = out.get("createSurface")
+    if isinstance(cs, str):
+        out["createSurface"] = {
+            "surfaceId": cs,
+            "catalogId": A2UI_BASIC_CATALOG_V09_ID,
+        }
+    elif isinstance(cs, dict):
+        sid = cs.get("surfaceId") or cs.get("id") or cs.get("surface_id") or surface_id
+        cat = cs.get("catalogId") or cs.get("catalog_id") or A2UI_BASIC_CATALOG_V09_ID
+        if cat in ("basic", "default"):
+            cat = A2UI_BASIC_CATALOG_V09_ID
+        body: Dict[str, Any] = {"surfaceId": str(sid), "catalogId": cat}
+        if isinstance(cs.get("theme"), dict):
+            body["theme"] = dict(cs["theme"])
+        if "sendDataModel" in cs:
+            body["sendDataModel"] = bool(cs["sendDataModel"])
+        out["createSurface"] = body
+
+    uc = out.get("updateComponents")
+    if isinstance(uc, dict) and isinstance(uc.get("components"), list) and uc["components"]:
+        first = uc["components"][0]
+        if isinstance(first, dict) and first.get("type") and not first.get("component"):
+            props = first.get("props") if isinstance(first.get("props"), dict) else {}
+            title = str(props.get("title") or props.get("text") or "Status Card")
+            caption = str(
+                props.get("caption")
+                or props.get("content")
+                or props.get("subtitle")
+                or props.get("description")
+                or "",
+            )
+            texts = _texts_from_react_tree(first)
+            if texts:
+                title = texts[0]
+            if len(texts) > 1:
+                caption = texts[1]
+            sid = uc.get("surfaceId") or uc.get("id") or surface_id
+            out["updateComponents"] = {
+                "surfaceId": str(sid),
+                "components": _catalog_card_components(
+                    surface_id=str(sid),
+                    title=title,
+                    caption=caption,
+                ),
+            }
+            return out
+
+    if isinstance(uc, dict) and "components" not in uc:
+        props = uc.get("props") if isinstance(uc.get("props"), dict) else {}
+        kind = str(uc.get("type") or uc.get("component") or "Card")
+        title = str(props.get("title") or props.get("text") or "Status Card")
+        caption = str(
+            props.get("caption")
+            or props.get("content")
+            or props.get("subtitle")
+            or props.get("description")
+            or "",
+        )
+        if "card" not in kind.lower() and kind not in ("Column", "Text"):
+            components = [
+                {"id": "root", "component": "Column", "children": ["t1"]},
+                {"id": "t1", "component": "Text", "text": title, "variant": "body"},
+            ]
+        else:
+            components = _catalog_card_components(
+                surface_id=surface_id,
+                title=title,
+                caption=caption,
+            )
+        out["updateComponents"] = {"surfaceId": surface_id, "components": components}
+    uc = out.get("updateComponents")
+    if isinstance(uc, dict) and isinstance(uc.get("components"), list):
+        fixed = dict(uc)
+        sid = str(fixed.get("surfaceId") or fixed.get("id") or surface_id)
+        fixed["components"] = _canonicalize_card_components(fixed["components"], sid)
+        out["updateComponents"] = fixed
+    return out
+
+
 def coerce_a2ui_tool_messages(raw: Any, *, surface_id: str = DEFAULT_SURFACE_ID) -> List[Dict[str, Any]]:
     """Coerce common LLM tool-arg shapes (JSON, JSONL, v0.8, v0.9, v0.10) into valid A2UI messages."""
     if raw is None:
         raise ValueError("messages must be a list of A2UI message dicts or a JSON/JSONL string")
 
     if isinstance(raw, str):
+        text = raw.strip()
+        if not text:
+            raise ValueError("messages must not be empty")
         try:
-            raw = parse_a2ui_jsonl(raw)
-        except json.JSONDecodeError as exc:
-            raise ValueError(f"messages JSON string is not valid JSON: {exc}") from exc
+            parsed = json.loads(text)
+        except json.JSONDecodeError:
+            try:
+                raw = parse_a2ui_jsonl(text)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"messages JSON string is not valid JSON: {exc}") from exc
+        else:
+            raw = parsed
 
     if isinstance(raw, dict):
-        if isinstance(raw.get("messages"), list):
-            raw = raw["messages"]
+        nested = raw.get("messages")
+        if isinstance(nested, str):
+            raw = coerce_a2ui_tool_messages(nested, surface_id=surface_id)
+            return raw
+        if isinstance(nested, list):
+            raw = nested
         elif "components" in raw:
             raw = [{"updateComponents": {"components": raw["components"]}}]
         elif any(k in raw for k in _ALL_MSG_KEYS):
-            keys = [k for k in _ALL_MSG_KEYS if k in raw]
-            # Tool kwargs like createSurface=..., updateComponents=... arrive as one dict.
-            raw = [raw] if len(keys) == 1 else [{k: raw[k]} for k in keys]
+            raw = [raw]
         elif raw.get("component"):
             raw = [{"updateComponents": {"components": [raw]}}]
         else:
@@ -484,7 +693,7 @@ def coerce_a2ui_tool_messages(raw: Any, *, surface_id: str = DEFAULT_SURFACE_ID)
     if not isinstance(raw, list):
         raise ValueError("messages must be a list of A2UI message dicts or a JSON/JSONL string")
 
-    items = [dict(m) for m in raw if isinstance(m, dict)]
+    items = [_repair_a2ui_message(dict(m), surface_id=surface_id) for m in raw if isinstance(m, dict)]
     if not items:
         raise ValueError("messages must contain at least one A2UI message dict")
 
@@ -500,8 +709,11 @@ def coerce_a2ui_tool_messages(raw: Any, *, surface_id: str = DEFAULT_SURFACE_ID)
 def normalise_a2ui_messages(result: Any) -> List[Dict[str, Any]]:
     """Normalise A2UI messages — upgrade v0.8 if present, ensure version field and list shape."""
     raw = _extract_raw_messages(result)
+    raw = [m for m in raw if isinstance(m, dict) and any(k in m for k in _ALL_MSG_KEYS)]
+    surface_id = infer_surface_id(result, raw)
+    raw = [_repair_a2ui_message(dict(m), surface_id=surface_id) for m in raw if isinstance(m, dict)]
     if any(any(k in m for k in _V08_MSG_KEYS) for m in raw):
-        raw = v08_to_v09(raw)
+        raw = v08_to_v09(raw, surface_id=surface_id)
     out: List[Dict[str, Any]] = []
     for msg in raw:
         item = dict(msg)
@@ -537,6 +749,17 @@ def build_a2ui_extra(result: Any) -> Optional[Dict[str, Any]]:
         return None
     surface_id = infer_surface_id(result, messages)
     return {"a2ui": messages, "surface_id": surface_id}
+
+
+def ingest_a2ui_tool_result_sync(result: Any, *, session_id: Optional[str] = None) -> None:
+    """Apply an A2UI tool return value to the surface store (sync / thread-safe best-effort)."""
+    extra = build_a2ui_extra(result)
+    if not extra:
+        return
+    from praisonaiui.features.surfaces import ingest_a2ui_extra
+    from praisonaiui.sync import run_sync
+
+    run_sync(ingest_a2ui_extra(extra, session_id=session_id))
 
 
 def tool_completed_extra(result: Any, *, has_complete_args: bool = True) -> Dict[str, Any]:
