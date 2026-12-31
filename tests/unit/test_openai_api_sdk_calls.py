@@ -65,6 +65,7 @@ class _File:
 class _Caps:
     def __init__(self):
         self.seen: Dict[str, Any] = {}
+        self.files: Dict[str, _File] = {"file-1": _File("file-1", "a.txt")}
 
     async def aspeech(self, text, model=None, voice="alloy", response_format="mp3", speed=1.0):
         self.seen = {"text": text, "model": model, "response_format": response_format}
@@ -88,11 +89,17 @@ class _Caps:
         return _Response([{"type": "message", "content": [_OutputText()]}])
 
     async def afile_list(self):
-        return [_File("file-1", "a.txt")]
+        return list(self.files.values())
 
     async def afile_create(self, file, purpose="assistants"):
         self.seen = {"file": file, "purpose": purpose}
-        return _File("file-2", file[0])
+        created = _File("file-2", file[0])
+        self.files[created.id] = created
+        return created
+
+    async def afile_delete(self, file_id):
+        self.seen = {"file_id": file_id}
+        return self.files.pop(file_id, None) is not None
 
 
 @pytest.fixture
@@ -172,3 +179,69 @@ def test_files_list_and_upload(client, caps):
     res = client.post("/v1/files", files={"file": ("b.txt", b"hi", "text/plain")})
     assert res.json() == {"id": "file-2", "filename": "b.txt"}
     assert caps.seen["file"] == ("b.txt", b"hi", "text/plain")
+
+
+def test_delete_missing_file_returns_404(client, caps):
+    res = client.delete("/v1/files/file-does-not-exist")
+    assert res.status_code == 404, res.text
+    assert res.json()["error"]["type"] == "not_found"
+    assert caps.seen == {"file_id": "file-does-not-exist"}
+
+
+def test_delete_existing_file_then_second_delete_returns_404(client, caps):
+    first = client.delete("/v1/files/file-1")
+    assert first.status_code == 200, first.text
+    assert first.json() == {"id": "file-1", "object": "file", "deleted": True}
+    assert "file-1" not in caps.files
+
+    second = client.delete("/v1/files/file-1")
+    assert second.status_code == 404, second.text
+    assert second.json()["error"]["type"] == "not_found"
+
+
+@dataclass
+class _FileDeleted:
+    id: str
+    deleted: bool
+
+
+@pytest.mark.parametrize(
+    "result",
+    [False, None, {"id": "file-x", "deleted": False}, _FileDeleted("file-x", False)],
+)
+def test_delete_file_falsy_result_returns_404(client, caps, monkeypatch, result):
+    async def delete_none(file_id):
+        return result
+
+    monkeypatch.setattr(caps, "afile_delete", delete_none)
+    res = client.delete("/v1/files/file-x")
+    assert res.status_code == 404, res.text
+    assert res.json()["error"]["type"] == "not_found"
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [
+        FileNotFoundError("file-missing"),
+        type("NotFoundError", (Exception,), {"status_code": 404})("No such File object"),
+        Exception("No such File object: file-missing"),
+    ],
+)
+def test_delete_file_not_found_exception_returns_404(client, caps, monkeypatch, exc):
+    async def raise_missing(file_id):
+        raise exc
+
+    monkeypatch.setattr(caps, "afile_delete", raise_missing)
+    res = client.delete("/v1/files/file-missing")
+    assert res.status_code == 404, res.text
+    assert res.json()["error"]["type"] == "not_found"
+
+
+def test_delete_file_unexpected_error_returns_500(client, caps, monkeypatch):
+    async def raise_boom(file_id):
+        raise RuntimeError("upstream unavailable")
+
+    monkeypatch.setattr(caps, "afile_delete", raise_boom)
+    res = client.delete("/v1/files/file-1")
+    assert res.status_code == 500, res.text
+    assert res.json()["error"]["type"] == "api_error"
