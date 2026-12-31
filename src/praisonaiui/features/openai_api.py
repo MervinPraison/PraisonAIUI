@@ -114,11 +114,9 @@ def _get_capabilities():
 
 
 def _result_to_dict(result) -> Dict[str, Any]:
-    """Convert a dataclass or SDK model result to dict."""
+    """Convert a dataclass result to dict."""
     if hasattr(result, "__dataclass_fields__"):
         return asdict(result)
-    if hasattr(result, "model_dump"):
-        return result.model_dump()
     return result if isinstance(result, dict) else {"result": str(result)}
 
 
@@ -728,42 +726,16 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
         if not caps:
             return JSONResponse({"object": "list", "data": []})
 
-        kwargs: Dict[str, Any] = {}
-        raw_limit = request.query_params.get("limit")
-        if raw_limit is not None:
-            try:
-                limit = int(raw_limit)
-                if limit < 1:
-                    raise ValueError
-            except ValueError:
-                return JSONResponse(
-                    {
-                        "error": {
-                            "message": "'limit' must be a positive integer",
-                            "type": "invalid_request_error",
-                        }
-                    },
-                    status_code=400,
-                )
-            kwargs["limit"] = limit
-
-        for param in ("order", "after", "before"):
-            value = request.query_params.get(param)
-            if value:
-                kwargs[param] = value
-
         try:
-            result = await caps.aassistant_list(**kwargs)
-            if isinstance(result, dict):
-                items = result.get("assistants")
-                if items is None:
-                    items = result.get("data", [])
-            elif isinstance(result, (list, tuple)):
-                items = result
-            else:
-                items = getattr(result, "data", None) or []
+            result = await caps.aassistant_list()
+            # One page only: LiteLLM drops the cursors, so without has_more=False
+            # OpenAI clients would fetch this same page forever.
             return JSONResponse(
-                {"object": "list", "data": [_jsonable(_result_to_dict(item)) for item in items]}
+                {
+                    "object": "list",
+                    "data": [_jsonable(_result_to_dict(item)) for item in result],
+                    "has_more": False,
+                }
             )
         except Exception:
             return JSONResponse({"object": "list", "data": []})

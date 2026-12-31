@@ -174,23 +174,7 @@ class _Caps:
         self.seen = {"file_id": file_id}
         return self.files.pop(file_id, None) is not None
 
-    async def aassistant_list(
-        self,
-        custom_llm_provider="openai",
-        limit=20,
-        order="desc",
-        after=None,
-        before=None,
-        api_key=None,
-        api_base=None,
-        **kwargs,
-    ):
-        self.seen = {
-            "limit": limit,
-            "order": order,
-            "after": after,
-            "before": before,
-        }
+    async def aassistant_list(self):
         return list(self.assistants)
 
     async def aassistant_create(self, name=None, model="gpt-6-luna", instructions=None, tools=None):
@@ -199,7 +183,7 @@ class _Caps:
             name=name,
             model=model,
             instructions=instructions,
-            tools=tools or [],
+            tools=[_ToolModel() for _ in tools or []],
         )
         self.assistants.append(created)
         return created
@@ -532,6 +516,7 @@ def test_assistants_list_returns_existing_and_created_assistants(client, caps):
     assert res.status_code == 200
     body = res.json()
     assert body["object"] == "list"
+    assert body["has_more"] is False  # stops OpenAI clients requesting a next page
     assert len(body["data"]) == 1
     assert body["data"][0]["id"] == "asst-1"
     assert body["data"][0]["name"] == "Tutor"
@@ -540,66 +525,14 @@ def test_assistants_list_returns_existing_and_created_assistants(client, caps):
 
     created = client.post(
         "/v1/assistants",
-        json={"name": "Coder", "instructions": "Write tests"},
+        json={"name": "Coder", "tools": [{"type": "code_interpreter"}]},
     )
     assert created.status_code == 200
     assert created.json()["id"] == "asst-2"
+    assert created.json()["tools"] == [{"type": "code_interpreter"}]
 
     after = client.get("/v1/assistants").json()
     assert [a["id"] for a in after["data"]] == ["asst-1", "asst-2"]
-
-
-def test_assistants_list_forwards_pagination_params(client, caps):
-    res = client.get("/v1/assistants?limit=5&order=asc&after=asst-1&before=asst-9")
-    assert res.status_code == 200
-    assert caps.seen == {
-        "limit": 5,
-        "order": "asc",
-        "after": "asst-1",
-        "before": "asst-9",
-    }
-
-
-@pytest.mark.parametrize("bad_limit", ["abc", "0", "-3"])
-def test_assistants_list_rejects_invalid_limit(client, bad_limit):
-    res = client.get(f"/v1/assistants?limit={bad_limit}")
-    assert res.status_code == 400
-    assert res.json()["error"]["type"] == "invalid_request_error"
-
-
-def test_assistants_list_handles_zero_arg_stub_and_dict_results(client, caps, monkeypatch):
-    async def zero_arg_list():
-        return [{"id": "asst-plain", "object": "assistant", "name": "Plain"}]
-
-    monkeypatch.setattr(caps, "aassistant_list", zero_arg_list)
-    res = client.get("/v1/assistants")
-    assert res.status_code == 200
-    assert res.json() == {
-        "object": "list",
-        "data": [{"id": "asst-plain", "object": "assistant", "name": "Plain"}],
-    }
-
-    async def dict_list():
-        return {"assistants": [{"id": "asst-dict", "object": "assistant", "name": "Legacy"}]}
-
-    monkeypatch.setattr(caps, "aassistant_list", dict_list)
-    res = client.get("/v1/assistants")
-    assert res.status_code == 200
-    assert res.json() == {
-        "object": "list",
-        "data": [{"id": "asst-dict", "object": "assistant", "name": "Legacy"}],
-    }
-
-    async def data_dict_list():
-        return {"data": [{"id": "asst-data", "object": "assistant", "name": "DataKey"}]}
-
-    monkeypatch.setattr(caps, "aassistant_list", data_dict_list)
-    res = client.get("/v1/assistants")
-    assert res.status_code == 200
-    assert res.json() == {
-        "object": "list",
-        "data": [{"id": "asst-data", "object": "assistant", "name": "DataKey"}],
-    }
 
 
 def test_assistants_list_returns_empty_when_capabilities_unavailable(monkeypatch):

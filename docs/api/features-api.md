@@ -762,7 +762,10 @@ File management.
 File operations.
 
 ### GET/POST /v1/assistants
-Assistants API.
+Assistants API. OpenAI shut its own down on 2026-08-26, so these routes need an
+endpoint that still serves it (`OPENAI_BASE_URL`). `GET` returns one page of up
+to 20 assistants, newest first, with `has_more: false`; `limit`, `order`,
+`after` and `before` are not applied.
 
 ---
 
