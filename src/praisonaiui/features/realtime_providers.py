@@ -854,7 +854,7 @@ class DeepgramRealtimeManager(_WSBridgeRealtimeManager):
         voice: Optional[str] = None,
         instructions: Optional[str] = None,
         think_provider: str = "open_ai",
-        think_model: str = "gpt-4o-mini",
+        think_model: str = "gpt-6-luna",
     ) -> None:
         super().__init__(api_key=api_key, model=model, voice=voice, instructions=instructions)
         self.think_provider = think_provider

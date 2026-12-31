@@ -96,7 +96,7 @@ def test_ask_streams_sources_then_a_cited_answer(tmp_path: Path, monkeypatch) ->
     assert first["n"] == 1 and first["url"] == "/docs/guide/install#using-pip" and "text" not in first
     assert "".join(e[1]["text"] for e in events if e[0] == "text") == "Run `pip install acme` [1]."
     model, msgs = llm.calls[0]
-    assert model == "gpt-4o-mini"
+    assert model == "gpt-6-luna"
     assert "[1] Install > Using pip (/docs/guide/install#using-pip)" in msgs[0]["content"]
     assert "Say Acme in capitals." in msgs[0]["content"] and "Acme Docs" in msgs[0]["content"]
     assert [m["role"] for m in msgs] == ["system", "user", "user"]  # the bad history turn is dropped
@@ -185,11 +185,11 @@ def test_sse_deltas_reads_an_openai_stream() -> None:
 
 
 def test_model_and_readiness_come_from_the_environment() -> None:
-    assert da.model_name(None, {}) == "gpt-4o-mini"
+    assert da.model_name(None, {}) == "gpt-6-luna"
     assert da.model_name(None, {"OPENAI_MODEL_NAME": "m1", "AIUI_ASSISTANT_MODEL": "m2"}) == "m2"
     assert da.model_name("cfg", {"AIUI_ASSISTANT_MODEL": "m2"}) == "cfg"
-    assert not da.llm_ready("gpt-4o-mini", {})
-    assert da.llm_ready("gpt-4o-mini", {"OPENAI_API_KEY": "k"})
+    assert not da.llm_ready("gpt-6-luna", {})
+    assert da.llm_ready("gpt-6-luna", {"OPENAI_API_KEY": "k"})
     assert da.llm_ready("llama3", {"OPENAI_BASE_URL": "http://localhost:11434/v1"})
 
 

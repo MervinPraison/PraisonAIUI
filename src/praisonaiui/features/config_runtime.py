@@ -95,8 +95,7 @@ CONFIG_SCHEMA = {
                     "title": "Model Name",
                     "enum": [
                         "gpt-6-luna",
-                        "gpt-4o",
-                        "gpt-4o-mini",
+                        "gpt-6.2-sol",
                         "gpt-4-turbo",
                         "gpt-3.5-turbo",
                         "claude-sonnet-5-5",
@@ -104,7 +103,7 @@ CONFIG_SCHEMA = {
                         "gemini-3.8-flash",
                         "gemini-3.5-flash-lite",
                     ],
-                    "default": "gpt-4o-mini",
+                    "default": "gpt-6-luna",
                 },
                 "temperature": {
                     "type": "number",

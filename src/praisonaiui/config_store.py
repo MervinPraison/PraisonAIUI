@@ -46,7 +46,7 @@ _DEFAULT_CONFIG: Dict[str, Any] = {
     },
     "provider": {
         "name": "openai",
-        "model": "gpt-4o-mini",
+        "model": "gpt-6-luna",
     },
     "gateway": {
         "host": "127.0.0.1",

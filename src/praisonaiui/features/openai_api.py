@@ -18,6 +18,10 @@ from starlette.routing import Route
 
 from ._base import BaseFeatureProtocol
 
+DEFAULT_CHAT_MODEL = "gpt-6-luna"
+DEFAULT_TTS_MODEL = "gpt-audio-1.5"
+DEFAULT_STT_MODEL = "gpt-transcribe"
+
 
 def _default_embedding_model() -> str:
     """Resolve the default embedding model from environment."""
@@ -135,7 +139,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
             "POST /v1/chat/completions": body(
                 {"model": model, "messages": messages, "temperature": {"type": "number"},
                  "max_tokens": {"type": "integer"}, "stream": {"type": "boolean"}},
-                ["messages"], {"model": "gpt-4o-mini", "messages": hello},
+                ["messages"], {"model": DEFAULT_CHAT_MODEL, "messages": hello},
             ),
             "POST /v1/completions": body({"model": model, "prompt": text}, ["prompt"], {"prompt": "Say hello"}),
             "POST /v1/embeddings": body({"model": model, "input": text}, ["input"], {"input": "Hello"}),
@@ -180,7 +184,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
 
         body = await request.json()
         messages = body.get("messages", [])
-        model = body.get("model", "gpt-4o-mini")
+        model = body.get("model", DEFAULT_CHAT_MODEL)
         temperature = body.get("temperature", 1.0)
         max_tokens = body.get("max_tokens")
         tools = body.get("tools")
@@ -238,7 +242,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
             try:
                 result = await caps.achat_completion(
                     messages=body.get("messages", []),
-                    model=body.get("model", "gpt-4o-mini"),
+                    model=body.get("model", DEFAULT_CHAT_MODEL),
                     temperature=body.get("temperature", 1.0),
                     max_tokens=body.get("max_tokens"),
                     stream=False,  # We simulate streaming
@@ -435,7 +439,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
         # Handle multipart form data
         form = await request.form()
         file = form.get("file")
-        model = form.get("model", "whisper-1")
+        model = form.get("model", DEFAULT_STT_MODEL)
 
         try:
             result = await caps.atranscribe(
@@ -464,7 +468,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
         try:
             result = await caps.aspeech(
                 input=body.get("input", ""),
-                model=body.get("model", "tts-1"),
+                model=body.get("model", DEFAULT_TTS_MODEL),
                 voice=body.get("voice", "alloy"),
             )
 
@@ -519,7 +523,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
         try:
             result = await caps.aresponses_create(
                 input=body.get("input", ""),
-                model=body.get("model", "gpt-4o-mini"),
+                model=body.get("model", DEFAULT_CHAT_MODEL),
                 instructions=body.get("instructions"),
             )
 
@@ -535,8 +539,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
         """GET /v1/models — List available models."""
         models = [
             {"id": "gpt-6-luna", "object": "model", "owned_by": "openai"},
-            {"id": "gpt-4o", "object": "model", "owned_by": "openai"},
-            {"id": "gpt-4o-mini", "object": "model", "owned_by": "openai"},
+            {"id": "gpt-6.2-sol", "object": "model", "owned_by": "openai"},
             {"id": "gpt-4-turbo", "object": "model", "owned_by": "openai"},
             {"id": "gpt-3.5-turbo", "object": "model", "owned_by": "openai"},
             {"id": "claude-sonnet-5-5", "object": "model", "owned_by": "anthropic"},
@@ -546,8 +549,8 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
             {"id": "text-embedding-3-small", "object": "model", "owned_by": "openai"},
             {"id": "text-embedding-3-large", "object": "model", "owned_by": "openai"},
             {"id": "gpt-image-2.5-flare", "object": "model", "owned_by": "openai"},
-            {"id": "whisper-1", "object": "model", "owned_by": "openai"},
-            {"id": "tts-1", "object": "model", "owned_by": "openai"},
+            {"id": "gpt-transcribe", "object": "model", "owned_by": "openai"},
+            {"id": "gpt-audio-1.5", "object": "model", "owned_by": "openai"},
         ]
         return JSONResponse({"object": "list", "data": models})
 
@@ -667,7 +670,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
         try:
             result = await caps.aassistant_create(
                 name=body.get("name", "Assistant"),
-                model=body.get("model", "gpt-4o-mini"),
+                model=body.get("model", DEFAULT_CHAT_MODEL),
                 instructions=body.get("instructions"),
                 tools=body.get("tools", []),
             )

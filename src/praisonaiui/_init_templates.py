@@ -39,7 +39,7 @@ client = AsyncOpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 @aiui.reply
 async def on_message(message: str):
     stream = await client.chat.completions.create(
-        model=os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
+        model=os.environ.get("OPENAI_MODEL", "gpt-6-luna"),
         messages=[{"role": "user", "content": message}],
         stream=True,
     )
@@ -75,7 +75,7 @@ from langchain_core.messages import HumanMessage
 from langgraph.prebuilt import create_react_agent
 import praisonaiui as aiui
 
-graph = create_react_agent("openai:gpt-4o-mini", tools=[])
+graph = create_react_agent("openai:gpt-6-luna", tools=[])
 
 
 @aiui.reply
@@ -114,7 +114,7 @@ PYDANTIC_AI_TEMPLATE = '''"""PydanticAI agent UI — pip install pydantic-ai"""
 from pydantic_ai import Agent
 import praisonaiui as aiui
 
-agent = Agent("openai:gpt-4o-mini", instructions="Be concise and helpful.")
+agent = Agent("openai:gpt-6-luna", instructions="Be concise and helpful.")
 
 
 @aiui.reply
@@ -132,7 +132,7 @@ import praisonaiui as aiui
 agent = Agent(
     name="Assistant",
     instructions="You are a helpful AI assistant.",
-    llm="gpt-4o-mini",
+    llm="gpt-6-luna",
 )
 
 

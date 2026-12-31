@@ -1843,7 +1843,7 @@ def _register_yaml_chat(chat_yaml: dict) -> None:
 
         name: My Assistant
         instructions: You are a helpful assistant.
-        model: gpt-4o-mini
+        model: gpt-6-luna
         welcome: "Hi! How can I help?"
         goodbye: "See you later!"
         starters:

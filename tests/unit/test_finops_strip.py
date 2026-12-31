@@ -149,7 +149,7 @@ class TestFinOpsValidation:
         assert any("daily_token_budget" in e for e in errors)
 
     def test_no_finops_section_ok(self):
-        assert validate_config({"model": {"name": "gpt-4o-mini"}}) == []
+        assert validate_config({"model": {"name": "gpt-6-luna"}}) == []
 
 
 class TestHelpersJs:

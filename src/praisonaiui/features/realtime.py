@@ -153,7 +153,7 @@ class OpenAIRealtimeManager(RealtimeProtocol):
     output_sample_rate = 24000
 
     #: Speech-to-text model for :meth:`transcribe` (voice input).
-    DEFAULT_TRANSCRIBE_MODEL = "gpt-4o-mini-transcribe"
+    DEFAULT_TRANSCRIBE_MODEL = "gpt-transcribe"
 
     def __init__(
         self,

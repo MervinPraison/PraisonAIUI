@@ -400,7 +400,7 @@ def set_settings(entries: list[dict[str, Any]]) -> None:
     Example::
 
         import praisonaiui as aiui
-        aiui.set_settings([{"id": "model", "label": "Model", "value": "gpt-4o-mini"}])
+        aiui.set_settings([{"id": "model", "label": "Model", "value": "gpt-6-luna"}])
     """
     global _agent_settings
     _agent_settings = list(entries)
@@ -2547,7 +2547,7 @@ async def api_overview(request: Request) -> JSONResponse:
             "agents": list(_agents.keys()),
             "config": {
                 "model": os.environ.get(
-                    "PRAISONAI_MODEL", os.environ.get("DEFAULT_AI_MODEL", "gpt-4o-mini")
+                    "PRAISONAI_MODEL", os.environ.get("DEFAULT_AI_MODEL", "gpt-6-luna")
                 ),
                 "data_dir": str(_get_data_dir()),
             },

@@ -61,8 +61,7 @@ class ModelFallbackManager(ModelFallbackProtocol):
             # Fallback: list common models
             self._models = [
                 {"id": "gpt-6-luna", "provider": "openai"},
-                {"id": "gpt-4o", "provider": "openai"},
-                {"id": "gpt-4o-mini", "provider": "openai"},
+                {"id": "gpt-6.2-sol", "provider": "openai"},
                 {"id": "claude-sonnet-5-5", "provider": "anthropic"},
                 {"id": "gemini-3.8-flash", "provider": "google"},
             ]

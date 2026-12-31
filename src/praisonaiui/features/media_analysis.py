@@ -95,7 +95,7 @@ class VisionAnalysisManager(MediaAnalysisProtocol):
                 agent = Agent(
                     name="VisionAnalyst",
                     role="Image Analyst",
-                    llm="gpt-4o-mini",
+                    llm="gpt-6-luna",
                     reflection=False,
                 )
             # If URL provided, format message with image
@@ -150,7 +150,7 @@ class VisionAnalysisManager(MediaAnalysisProtocol):
                 from praisonaiagents import Agent
 
                 agent = Agent(
-                    name="OCRAgent", role="OCR Specialist", llm="gpt-4o-mini", reflection=False
+                    name="OCRAgent", role="OCR Specialist", llm="gpt-6-luna", reflection=False
                 )
             source = url or "[base64 data]"
             result = agent.chat(f"Extract all text from this image: {source}")
