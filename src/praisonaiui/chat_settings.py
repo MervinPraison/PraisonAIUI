@@ -131,8 +131,8 @@ class ChatSettings:
             Select(
                 name="model",
                 label="Model",
-                options=["gpt-4", "gpt-3.5-turbo", "claude-3"],
-                default="gpt-4"
+                options=["gpt-6-luna", "gpt-6.2-sol", "claude-sonnet-5-5"],
+                default="gpt-6-luna"
             ),
             Slider(
                 name="temperature",
@@ -248,12 +248,12 @@ def create_model_settings() -> ChatSettings:
                 name="model",
                 label="Model",
                 options=[
-                    {"value": "gpt-4", "label": "GPT-4"},
-                    {"value": "gpt-3.5-turbo", "label": "GPT-3.5 Turbo"},
-                    {"value": "claude-3", "label": "Claude 3"},
-                    {"value": "claude-3-haiku", "label": "Claude 3 Haiku"},
+                    {"value": "gpt-6-luna", "label": "GPT-6 Luna"},
+                    {"value": "gpt-6.2-sol", "label": "GPT-6.2 Sol"},
+                    {"value": "claude-sonnet-5-5", "label": "Claude Sonnet 5.5"},
+                    {"value": "claude-haiku-5-5", "label": "Claude Haiku 5.5"},
                 ],
-                default="gpt-4",
+                default="gpt-6-luna",
             ),
             Slider(
                 name="temperature", label="Temperature", min=0.0, max=2.0, step=0.1, default=0.7

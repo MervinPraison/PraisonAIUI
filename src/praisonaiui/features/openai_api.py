@@ -6,6 +6,7 @@ Wraps praisonai.capabilities functions as HTTP endpoints.
 
 from __future__ import annotations
 
+import json
 import os
 import time
 import uuid
@@ -13,7 +14,7 @@ from dataclasses import asdict
 from typing import Any, Dict, List
 
 from starlette.requests import Request
-from starlette.responses import JSONResponse, StreamingResponse
+from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
 from ._base import BaseFeatureProtocol
@@ -21,6 +22,43 @@ from ._base import BaseFeatureProtocol
 DEFAULT_CHAT_MODEL = "gpt-6-luna"
 DEFAULT_TTS_MODEL = "gpt-audio-1.5"
 DEFAULT_STT_MODEL = "gpt-transcribe"
+DEFAULT_MODERATION_MODEL = "omni-moderation-latest"
+
+_AUDIO_TYPES = {
+    "mp3": "audio/mpeg",
+    "opus": "audio/ogg",
+    "aac": "audio/aac",
+    "flac": "audio/flac",
+    "wav": "audio/wav",
+    "pcm": "audio/pcm",
+}
+
+
+async def _upload_tuple(file) -> tuple:
+    """A multipart upload in the ``(name, bytes, type)`` form the SDK accepts."""
+    return (file.filename, await file.read(), file.content_type)
+
+
+def _jsonable(value: Any) -> Any:
+    """``value`` with any SDK model objects inside it turned into plain dicts."""
+    return json.loads(
+        json.dumps(value, default=lambda o: o.model_dump() if hasattr(o, "model_dump") else str(o))
+    )
+
+
+def _flags(values: Any, kind: type) -> Dict[str, Any]:
+    """The ``kind`` entries of a moderation mapping.
+
+    Some SDK versions fill these mappings with ``dict`` methods instead.
+    """
+    return {k: v for k, v in dict(values or {}).items() if isinstance(v, kind)}
+
+
+def _missing_file() -> JSONResponse:
+    return JSONResponse(
+        {"error": {"message": "'file' is required", "type": "invalid_request_error"}},
+        status_code=400,
+    )
 
 
 def _default_embedding_model() -> str:
@@ -236,7 +274,6 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
 
     async def _stream_chat_completion(self, caps, body) -> StreamingResponse:
         """Stream chat completion response."""
-        import json
 
         async def generate():
             try:
@@ -299,7 +336,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
 
         body = await request.json()
         prompt = body.get("prompt", "")
-        model = body.get("model", "gpt-3.5-turbo-instruct")
+        model = body.get("model", DEFAULT_CHAT_MODEL)
 
         try:
             result = await caps.atext_completion(
@@ -361,14 +398,11 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
                     {
                         "object": "list",
                         "data": [
-                            {
-                                "object": "embedding",
-                                "index": 0,
-                                "embedding": data.get("embedding", []),
-                            }
+                            {"object": "embedding", "index": i, "embedding": vector}
+                            for i, vector in enumerate(data.get("embeddings") or [])
                         ],
                         "model": candidate,
-                        "usage": data.get("usage", {"prompt_tokens": 0, "total_tokens": 0}),
+                        "usage": data.get("usage") or {"prompt_tokens": 0, "total_tokens": 0},
                     }
                 )
             except Exception as e:
@@ -415,13 +449,15 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
                 size=body.get("size", "1024x1024"),
             )
 
-            data = _result_to_dict(result)
-            return JSONResponse(
+            images = [
                 {
-                    "created": int(time.time()),
-                    "data": data.get("images", [{"url": data.get("url", "")}]),
+                    key: getattr(image, key)
+                    for key in ("url", "b64_json", "revised_prompt")
+                    if getattr(image, key, None)
                 }
-            )
+                for image in result
+            ]
+            return JSONResponse({"created": int(time.time()), "data": images})
         except Exception as e:
             return JSONResponse(
                 {"error": {"message": str(e), "type": "api_error"}}, status_code=500
@@ -439,12 +475,16 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
         # Handle multipart form data
         form = await request.form()
         file = form.get("file")
+        if not hasattr(file, "read"):
+            return _missing_file()
         model = form.get("model", DEFAULT_STT_MODEL)
 
         try:
             result = await caps.atranscribe(
-                file=file,
+                audio=await _upload_tuple(file),
                 model=model,
+                language=form.get("language"),
+                prompt=form.get("prompt"),
             )
 
             data = _result_to_dict(result)
@@ -465,15 +505,22 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
 
         body = await request.json()
 
+        response_format = body.get("response_format", "mp3")
+
         try:
             result = await caps.aspeech(
-                input=body.get("input", ""),
+                text=body.get("input", ""),
                 model=body.get("model", DEFAULT_TTS_MODEL),
                 voice=body.get("voice", "alloy"),
+                response_format=response_format,
+                speed=body.get("speed", 1.0),
             )
 
-            data = _result_to_dict(result)
-            return JSONResponse(data)
+            # Like OpenAI, the reply is the audio itself, not JSON.
+            return Response(
+                result.audio,
+                media_type=_AUDIO_TYPES.get(response_format, "application/octet-stream"),
+            )
         except Exception as e:
             return JSONResponse(
                 {"error": {"message": str(e), "type": "api_error"}}, status_code=500
@@ -490,18 +537,23 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
 
         body = await request.json()
 
-        try:
-            result = await caps.amoderate(
-                input=body.get("input", ""),
-                model=body.get("model", "text-moderation-latest"),
-            )
+        model = body.get("model", DEFAULT_MODERATION_MODEL)
 
-            data = _result_to_dict(result)
+        try:
+            result = await caps.amoderate(input=body.get("input", ""), model=model)
+
             return JSONResponse(
                 {
                     "id": f"modr-{uuid.uuid4().hex[:8]}",
-                    "model": body.get("model", "text-moderation-latest"),
-                    "results": data.get("results", []),
+                    "model": model,
+                    "results": [
+                        {
+                            "flagged": item.flagged,
+                            "categories": _flags(item.categories, bool),
+                            "category_scores": _flags(item.category_scores, float),
+                        }
+                        for item in result
+                    ],
                 }
             )
         except Exception as e:
@@ -527,7 +579,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
                 instructions=body.get("instructions"),
             )
 
-            return JSONResponse(_result_to_dict(result))
+            return JSONResponse(_jsonable(_result_to_dict(result)))
         except Exception as e:
             return JSONResponse(
                 {"error": {"message": str(e), "type": "api_error"}}, status_code=500
@@ -540,10 +592,9 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
         models = [
             {"id": "gpt-6-luna", "object": "model", "owned_by": "openai"},
             {"id": "gpt-6.2-sol", "object": "model", "owned_by": "openai"},
-            {"id": "gpt-4-turbo", "object": "model", "owned_by": "openai"},
-            {"id": "gpt-3.5-turbo", "object": "model", "owned_by": "openai"},
+            {"id": "gpt-6.1-terra", "object": "model", "owned_by": "openai"},
             {"id": "claude-sonnet-5-5", "object": "model", "owned_by": "anthropic"},
-            {"id": "claude-3-5-haiku-20241022", "object": "model", "owned_by": "anthropic"},
+            {"id": "claude-haiku-5-5", "object": "model", "owned_by": "anthropic"},
             {"id": "gemini-3.8-flash", "object": "model", "owned_by": "google"},
             {"id": "gemini-3.5-flash-lite", "object": "model", "owned_by": "google"},
             {"id": "text-embedding-3-small", "object": "model", "owned_by": "openai"},
@@ -577,7 +628,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
         try:
             result = await caps.afile_list()
             return JSONResponse(
-                {"object": "list", "data": _result_to_dict(result).get("files", [])}
+                {"object": "list", "data": [_result_to_dict(item) for item in result]}
             )
         except Exception:
             return JSONResponse({"object": "list", "data": []})
@@ -593,10 +644,12 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
 
         form = await request.form()
         file = form.get("file")
+        if not hasattr(file, "read"):
+            return _missing_file()
         purpose = form.get("purpose", "assistants")
 
         try:
-            result = await caps.afile_create(file=file, purpose=purpose)
+            result = await caps.afile_create(file=await _upload_tuple(file), purpose=purpose)
             return JSONResponse(_result_to_dict(result))
         except Exception as e:
             return JSONResponse(
