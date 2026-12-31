@@ -126,7 +126,7 @@ class TestOpenAIAPIDefaults:
 
             async def aspeech(self, **kwargs):
                 seen["speech"] = kwargs
-                return {"audio": "ok", "model": kwargs["model"]}
+                return types.SimpleNamespace(audio=b"ok", model=kwargs["model"])
 
             async def aresponses_create(self, **kwargs):
                 seen["responses"] = kwargs

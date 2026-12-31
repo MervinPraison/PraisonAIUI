@@ -96,10 +96,9 @@ CONFIG_SCHEMA = {
                     "enum": [
                         "gpt-6-luna",
                         "gpt-6.2-sol",
-                        "gpt-4-turbo",
-                        "gpt-3.5-turbo",
+                        "gpt-6.1-terra",
                         "claude-sonnet-5-5",
-                        "claude-3-5-haiku-20241022",
+                        "claude-haiku-5-5",
                         "gemini-3.8-flash",
                         "gemini-3.5-flash-lite",
                     ],
