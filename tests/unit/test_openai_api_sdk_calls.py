@@ -456,3 +456,14 @@ def test_stream_chat_plain_text_still_streams_with_stop_finish_reason(client, ca
     text = "".join(c["choices"][0]["delta"].get("content") or "" for c in chunks)
     assert text == "Hello world"
     assert chunks[-1]["choices"][0]["finish_reason"] == "stop"
+
+
+def test_stream_chat_sends_role_for_an_empty_completion(client, caps):
+    caps.chat_result = _Completion(id="chatcmpl-empty", content=None, finish_reason="length")
+
+    res = client.post("/v1/chat/completions", json={"messages": [], "stream": True})
+
+    chunks, done = _parse_sse_chunks(res.text)
+    assert done is True
+    assert [c["choices"][0]["delta"] for c in chunks] == [{"role": "assistant"}, {}]
+    assert chunks[-1]["choices"][0]["finish_reason"] == "length"

@@ -135,44 +135,6 @@ def _chat_completion_kwargs(body: Dict[str, Any]) -> Dict[str, Any]:
     return kwargs
 
 
-def _stream_tool_calls(tool_calls: List[Any]) -> List[Dict[str, Any]]:
-    """Format tool calls as OpenAI streaming ``delta.tool_calls`` items."""
-    formatted: List[Dict[str, Any]] = []
-    for idx, raw in enumerate(tool_calls):
-        if isinstance(raw, dict):
-            tc = raw
-        elif hasattr(raw, "model_dump"):
-            tc = raw.model_dump()
-        elif hasattr(raw, "__dataclass_fields__"):
-            tc = asdict(raw)
-        else:
-            fn_obj = getattr(raw, "function", None)
-            tc = {
-                "id": getattr(raw, "id", None),
-                "type": getattr(raw, "type", "function"),
-                "function": (
-                    {
-                        "name": getattr(fn_obj, "name", ""),
-                        "arguments": getattr(fn_obj, "arguments", ""),
-                    }
-                    if fn_obj is not None
-                    else None
-                ),
-            }
-        entry: Dict[str, Any] = {"index": tc.get("index", idx)}
-        if tc.get("id") is not None:
-            entry["id"] = tc["id"]
-        entry["type"] = tc.get("type") or "function"
-        fn = tc.get("function")
-        if isinstance(fn, dict):
-            args = fn.get("arguments", "")
-            if not isinstance(args, str):
-                args = json.dumps(args)
-            entry["function"] = {"name": fn.get("name", ""), "arguments": args}
-        formatted.append(entry)
-    return formatted
-
-
 class OpenAIAPIFeature(BaseFeatureProtocol):
     """OpenAI-compatible API endpoints at /v1/*."""
 
@@ -337,7 +299,6 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
                 model = getattr(result, "model", None) or call_kwargs["model"]
                 role = getattr(result, "role", None) or "assistant"
                 created = int(time.time())
-                sent_role = False
 
                 def _chunk(delta: Dict[str, Any], finish_reason: str | None = None) -> str:
                     payload = {
@@ -355,23 +316,18 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
                     }
                     return f"data: {json.dumps(payload)}\n\n"
 
+                # Role first, so it is present even for an empty completion
+                yield _chunk({"role": role})
+
                 # Send content in chunks
                 content = result.content or ""
                 for i in range(0, len(content), 20):
-                    delta: Dict[str, Any] = {"content": content[i : i + 20]}
-                    if not sent_role:
-                        delta["role"] = role
-                        sent_role = True
-                    yield _chunk(delta)
+                    yield _chunk({"content": content[i : i + 20]})
 
                 # Send tool calls if present
                 tool_calls = getattr(result, "tool_calls", None) or []
-                for tc_delta in _stream_tool_calls(tool_calls):
-                    delta = {"tool_calls": [tc_delta]}
-                    if not sent_role:
-                        delta["role"] = role
-                        sent_role = True
-                    yield _chunk(delta)
+                for i, tool_call in enumerate(tool_calls):
+                    yield _chunk({"tool_calls": [{"index": i, **tool_call}]})
 
                 # Send final chunk
                 finish_reason = getattr(result, "finish_reason", None) or (
