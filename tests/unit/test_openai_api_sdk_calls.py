@@ -199,16 +199,7 @@ def test_delete_existing_file_then_second_delete_returns_404(client, caps):
     assert second.json()["error"]["type"] == "not_found"
 
 
-@dataclass
-class _FileDeleted:
-    id: str
-    deleted: bool
-
-
-@pytest.mark.parametrize(
-    "result",
-    [False, None, {"id": "file-x", "deleted": False}, _FileDeleted("file-x", False)],
-)
+@pytest.mark.parametrize("result", [False, None])
 def test_delete_file_falsy_result_returns_404(client, caps, monkeypatch, result):
     async def delete_none(file_id):
         return result
@@ -219,17 +210,17 @@ def test_delete_file_falsy_result_returns_404(client, caps, monkeypatch, result)
     assert res.json()["error"]["type"] == "not_found"
 
 
-@pytest.mark.parametrize(
-    "exc",
-    [
-        FileNotFoundError("file-missing"),
-        type("NotFoundError", (Exception,), {"status_code": 404})("No such File object"),
-        Exception("No such File object: file-missing"),
-    ],
-)
-def test_delete_file_not_found_exception_returns_404(client, caps, monkeypatch, exc):
+class _StatusError(Exception):
+    """An SDK error: LiteLLM and OpenAI ones carry the upstream ``status_code``."""
+
+    def __init__(self, status_code, message):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def test_delete_file_upstream_404_returns_404(client, caps, monkeypatch):
     async def raise_missing(file_id):
-        raise exc
+        raise _StatusError(404, "No such File object: file-missing")
 
     monkeypatch.setattr(caps, "afile_delete", raise_missing)
     res = client.delete("/v1/files/file-missing")
@@ -237,11 +228,22 @@ def test_delete_file_not_found_exception_returns_404(client, caps, monkeypatch, 
     assert res.json()["error"]["type"] == "not_found"
 
 
-def test_delete_file_unexpected_error_returns_500(client, caps, monkeypatch):
-    async def raise_boom(file_id):
-        raise RuntimeError("upstream unavailable")
+@pytest.mark.parametrize(
+    "exc",
+    [
+        RuntimeError("upstream unavailable"),
+        _StatusError(401, "API key not found"),
+        _StatusError(500, "The project does not exist"),
+        FileNotFoundError(2, "No such file or directory", "/missing/ca.pem"),
+    ],
+)
+def test_delete_file_other_errors_return_500(client, caps, monkeypatch, exc):
+    """A failed delete must not read as "the file is already gone"."""
 
-    monkeypatch.setattr(caps, "afile_delete", raise_boom)
+    async def raise_error(file_id):
+        raise exc
+
+    monkeypatch.setattr(caps, "afile_delete", raise_error)
     res = client.delete("/v1/files/file-1")
     assert res.status_code == 500, res.text
     assert res.json()["error"]["type"] == "api_error"

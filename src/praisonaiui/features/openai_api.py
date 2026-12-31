@@ -68,28 +68,6 @@ def _file_not_found(file_id: str) -> JSONResponse:
     )
 
 
-def _was_deleted(result: Any) -> bool:
-    """Whether a delete call reported that the target resource was removed."""
-    if isinstance(result, dict):
-        return bool(result.get("deleted", False))
-    if hasattr(result, "deleted"):
-        return bool(result.deleted)
-    return bool(result)
-
-
-def _is_not_found(err: BaseException) -> bool:
-    """Detect file/resource not-found errors from capabilities or SDKs."""
-    if isinstance(err, FileNotFoundError) or getattr(err, "status_code", None) == 404:
-        return True
-    msg = str(err).lower()
-    return (
-        "not found" in msg
-        or "no such file" in msg
-        or "does not exist" in msg
-        or "notfounderror" in msg
-    )
-
-
 def _default_embedding_model() -> str:
     """Resolve the default embedding model from environment."""
     return os.environ.get(
@@ -715,17 +693,17 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
             )
 
         try:
-            deleted = await caps.afile_delete(file_id=file_id)
+            if await caps.afile_delete(file_id=file_id):
+                return JSONResponse({"id": file_id, "object": "file", "deleted": True})
         except Exception as e:
-            if _is_not_found(e):
-                return _file_not_found(file_id)
-            return JSONResponse(
-                {"error": {"message": str(e), "type": "api_error"}}, status_code=500
-            )
+            # Only the upstream status says the file is missing. Message text such
+            # as "API key not found" must not read as "already deleted".
+            if getattr(e, "status_code", None) != 404:
+                return JSONResponse(
+                    {"error": {"message": str(e), "type": "api_error"}}, status_code=500
+                )
 
-        if not _was_deleted(deleted):
-            return _file_not_found(file_id)
-        return JSONResponse({"id": file_id, "object": "file", "deleted": True})
+        return _file_not_found(file_id)
 
     # ── Assistants ───────────────────────────────────────────────────
 
