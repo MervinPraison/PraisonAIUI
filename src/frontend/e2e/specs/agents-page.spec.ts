@@ -39,14 +39,14 @@ test('create → detail → edit → delete', async ({ page }) => {
   await form.getByLabel('Name').fill('Researcher')
   await form.getByLabel('Description').fill('Finds and summarises sources')
   await form.getByLabel('Model').click()
-  await page.getByRole('option', { name: 'gpt-4o', exact: true }).click()
+  await page.getByRole('option', { name: 'gpt-6.2-sol', exact: true }).click()
   await form.getByLabel('Instructions').fill('Cite every claim.')
   await form.getByRole('button', { name: 'Create agent' }).click()
 
   // The new agent is selected: its row and its detail panel.
   const detail = panel(page, 'Researcher')
   await expect(detail).toBeVisible()
-  await expect(detail).toContainText('gpt-4o')
+  await expect(detail).toContainText('gpt-6.2-sol')
   await expect(detail).toContainText('Cite every claim.')
   const row = page.getByRole('table', { name: 'Agents' }).getByRole('row').filter({ hasText: 'Researcher' })
   await expect(row).toHaveAttribute('aria-selected', 'true')
