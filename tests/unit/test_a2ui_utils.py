@@ -483,3 +483,4 @@ class TestSurfacesEndpointsComplete:
         updated = client.get("/api/surfaces/themed").json()
         assert updated["metadata"]["theme"] == {"primaryColor": "#111827"}
         assert updated["metadata"]["send_data_model"] is True
+        assert updated["messages"][-1]["updateComponents"]["components"][0]["text"] == {"path": "/k2"}
