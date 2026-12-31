@@ -95,7 +95,7 @@ DEFAULT_COST_TABLE = {
     "gpt-4": {"input": 0.03, "output": 0.06},
     "gpt-3.5-turbo": {"input": 0.0005, "output": 0.0015},
     "o1": {"input": 0.015, "output": 0.06},
-    "o1-mini": {"input": 0.003, "output": 0.012},
+    "o1-mini": {"input": 0.0011, "output": 0.0044},
     "o1-preview": {"input": 0.015, "output": 0.06},
     "o1-pro": {"input": 0.15, "output": 0.6},
     "o3": {"input": 0.002, "output": 0.008},

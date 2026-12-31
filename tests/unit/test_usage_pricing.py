@@ -88,6 +88,7 @@ def test_legacy_model_prices_preserved(legacy_model):
         ("gpt-4.1", 0.002, 0.008),
         ("gpt-4.1-mini", 0.0004, 0.0016),
         ("gpt-4.1-nano", 0.0001, 0.0004),
+        ("o1-mini", 0.0011, 0.0044),
         ("o1-pro", 0.15, 0.6),
         ("o3", 0.002, 0.008),
         ("o3-pro", 0.02, 0.08),
