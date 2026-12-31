@@ -6,6 +6,7 @@ a list read as a dict fails here instead of in a user's app.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
@@ -62,10 +63,54 @@ class _File:
     filename: str
 
 
+@dataclass
+class _Completion:
+    id: str
+    content: Optional[str] = None
+    role: str = "assistant"
+    model: Optional[str] = None
+    finish_reason: Optional[str] = None
+    usage: Optional[Dict[str, int]] = None
+    tool_calls: Optional[List[Dict[str, Any]]] = None
+
+
 class _Caps:
     def __init__(self):
         self.seen: Dict[str, Any] = {}
         self.files: Dict[str, _File] = {"file-1": _File("file-1", "a.txt")}
+        self.chat_result: Optional[_Completion] = None
+
+    async def achat_completion(
+        self,
+        messages,
+        model="gpt-6-luna",
+        temperature=1.0,
+        max_tokens=None,
+        tools=None,
+        tool_choice=None,
+        stream=False,
+        **kwargs,
+    ):
+        self.seen = {
+            "messages": messages,
+            "model": model,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "tools": tools,
+            "tool_choice": tool_choice,
+            "stream": stream,
+            **kwargs,
+        }
+        if self.chat_result is not None:
+            return self.chat_result
+        return _Completion(
+            id="chatcmpl-test",
+            content="Hello world",
+            role="assistant",
+            model=model,
+            finish_reason="stop",
+            usage={"prompt_tokens": 1, "completion_tokens": 2, "total_tokens": 3},
+        )
 
     async def aspeech(self, text, model=None, voice="alloy", response_format="mp3", speed=1.0):
         self.seen = {"text": text, "model": model, "response_format": response_format}
@@ -247,3 +292,167 @@ def test_delete_file_other_errors_return_500(client, caps, monkeypatch, exc):
     res = client.delete("/v1/files/file-1")
     assert res.status_code == 500, res.text
     assert res.json()["error"]["type"] == "api_error"
+
+
+def _parse_sse_chunks(body: str) -> tuple[list[dict[str, Any]], bool]:
+    chunks: list[dict[str, Any]] = []
+    done = False
+    for line in body.splitlines():
+        if not line.startswith("data: "):
+            continue
+        payload = line[len("data: ") :]
+        if payload == "[DONE]":
+            done = True
+            break
+        chunks.append(json.loads(payload))
+    return chunks, done
+
+
+def test_stream_chat_forwards_tools_and_streams_tool_calls(client, caps):
+    tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": "get_weather",
+                "description": "Get weather for a city",
+                "parameters": {
+                    "type": "object",
+                    "properties": {"city": {"type": "string"}},
+                    "required": ["city"],
+                },
+            },
+        }
+    ]
+    tool_choice = {"type": "function", "function": {"name": "get_weather"}}
+    tool_calls = [
+        {
+            "id": "call_weather_1",
+            "type": "function",
+            "function": {"name": "get_weather", "arguments": '{"city": "London"}'},
+        },
+        {
+            "id": "call_weather_2",
+            "type": "function",
+            "function": {"name": "get_weather", "arguments": '{"city": "Paris"}'},
+        },
+    ]
+    caps.chat_result = _Completion(
+        id="chatcmpl-tools-1",
+        content=None,
+        role="assistant",
+        model="gpt-6-luna",
+        finish_reason="tool_calls",
+        tool_calls=tool_calls,
+    )
+
+    payload = {
+        "model": "gpt-6-luna",
+        "messages": [{"role": "user", "content": "Weather in London and Paris?"}],
+        "tools": tools,
+        "tool_choice": tool_choice,
+        "parallel_tool_calls": False,
+    }
+
+    # Non-streaming baseline
+    non_stream_res = client.post("/v1/chat/completions", json={**payload, "stream": False})
+    assert non_stream_res.status_code == 200
+    non_stream_seen = dict(caps.seen)
+
+    # Streaming must forward the exact same tool arguments
+    stream_res = client.post("/v1/chat/completions", json={**payload, "stream": True})
+    assert stream_res.status_code == 200
+    assert stream_res.headers["content-type"].startswith("text/event-stream")
+    assert caps.seen["tools"] == tools == non_stream_seen["tools"]
+    assert caps.seen["tool_choice"] == tool_choice == non_stream_seen["tool_choice"]
+    assert caps.seen["parallel_tool_calls"] is False
+    assert non_stream_seen["parallel_tool_calls"] is False
+
+    chunks, done = _parse_sse_chunks(stream_res.text)
+    assert done is True
+    assert chunks, "expected at least one SSE chunk"
+    assert all(c["id"] == "chatcmpl-tools-1" for c in chunks)
+    assert all(c["model"] == "gpt-6-luna" for c in chunks)
+
+    # Reconstruct tool calls from streamed deltas
+    streamed_tool_calls = [
+        tc
+        for chunk in chunks
+        for tc in (chunk["choices"][0]["delta"].get("tool_calls") or [])
+    ]
+    assert streamed_tool_calls == [
+        {
+            "index": 0,
+            "id": "call_weather_1",
+            "type": "function",
+            "function": {"name": "get_weather", "arguments": '{"city": "London"}'},
+        },
+        {
+            "index": 1,
+            "id": "call_weather_2",
+            "type": "function",
+            "function": {"name": "get_weather", "arguments": '{"city": "Paris"}'},
+        },
+    ]
+    assert chunks[0]["choices"][0]["delta"].get("role") == "assistant"
+    assert chunks[-1]["choices"][0]["finish_reason"] == "tool_calls"
+
+
+def test_stream_chat_preserves_content_and_tool_calls_and_infers_finish_reason(client, caps):
+    caps.chat_result = _Completion(
+        id="chatcmpl-both",
+        content="Checking the weather now.",
+        role="assistant",
+        model=None,
+        finish_reason=None,
+        tool_calls=[
+            {
+                "id": "call_1",
+                "type": "function",
+                "function": {"name": "get_weather", "arguments": '{"city": "Tokyo"}'},
+            }
+        ],
+    )
+
+    res = client.post(
+        "/v1/chat/completions",
+        json={
+            "model": "gpt-6-luna",
+            "messages": [{"role": "user", "content": "Weather in Tokyo?"}],
+            "tools": [{"type": "function", "function": {"name": "get_weather"}}],
+            "stream": True,
+        },
+    )
+    assert res.status_code == 200
+    assert "parallel_tool_calls" not in caps.seen
+
+    chunks, done = _parse_sse_chunks(res.text)
+    assert done is True
+    content = "".join(c["choices"][0]["delta"].get("content") or "" for c in chunks)
+    assert content == "Checking the weather now."
+    streamed_tool_calls = [
+        tc
+        for chunk in chunks
+        for tc in (chunk["choices"][0]["delta"].get("tool_calls") or [])
+    ]
+    assert len(streamed_tool_calls) == 1
+    assert streamed_tool_calls[0]["index"] == 0
+    assert streamed_tool_calls[0]["function"]["name"] == "get_weather"
+    assert all(c["model"] == "gpt-6-luna" for c in chunks)
+    assert chunks[-1]["choices"][0]["finish_reason"] == "tool_calls"
+
+
+def test_stream_chat_plain_text_still_streams_with_stop_finish_reason(client, caps):
+    res = client.post(
+        "/v1/chat/completions",
+        json={
+            "model": "gpt-6-luna",
+            "messages": [{"role": "user", "content": "Say hi"}],
+            "stream": True,
+        },
+    )
+    assert res.status_code == 200
+    chunks, done = _parse_sse_chunks(res.text)
+    assert done is True
+    text = "".join(c["choices"][0]["delta"].get("content") or "" for c in chunks)
+    assert text == "Hello world"
+    assert chunks[-1]["choices"][0]["finish_reason"] == "stop"
