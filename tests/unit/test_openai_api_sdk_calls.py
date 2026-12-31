@@ -74,11 +74,39 @@ class _Completion:
     tool_calls: Optional[List[Dict[str, Any]]] = None
 
 
+class _ToolModel:
+    def model_dump(self):
+        return {"type": "code_interpreter"}
+
+
+@dataclass
+class _Assistant:
+    id: str
+    object: str = "assistant"
+    name: Optional[str] = None
+    description: Optional[str] = None
+    model: Optional[str] = None
+    instructions: Optional[str] = None
+    tools: Optional[List[Any]] = None
+    created_at: Optional[int] = None
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+
 class _Caps:
     def __init__(self):
         self.seen: Dict[str, Any] = {}
         self.files: Dict[str, _File] = {"file-1": _File("file-1", "a.txt")}
         self.chat_result: Optional[_Completion] = None
+        self.assistants: List[_Assistant] = [
+            _Assistant(
+                id="asst-1",
+                name="Tutor",
+                model="gpt-6-luna",
+                instructions="Help with math",
+                tools=[_ToolModel()],
+                created_at=1700000000,
+            )
+        ]
 
     async def achat_completion(
         self,
@@ -145,6 +173,36 @@ class _Caps:
     async def afile_delete(self, file_id):
         self.seen = {"file_id": file_id}
         return self.files.pop(file_id, None) is not None
+
+    async def aassistant_list(
+        self,
+        custom_llm_provider="openai",
+        limit=20,
+        order="desc",
+        after=None,
+        before=None,
+        api_key=None,
+        api_base=None,
+        **kwargs,
+    ):
+        self.seen = {
+            "limit": limit,
+            "order": order,
+            "after": after,
+            "before": before,
+        }
+        return list(self.assistants)
+
+    async def aassistant_create(self, name=None, model="gpt-6-luna", instructions=None, tools=None):
+        created = _Assistant(
+            id=f"asst-{len(self.assistants) + 1}",
+            name=name,
+            model=model,
+            instructions=instructions,
+            tools=tools or [],
+        )
+        self.assistants.append(created)
+        return created
 
 
 @pytest.fixture
@@ -467,3 +525,86 @@ def test_stream_chat_sends_role_for_an_empty_completion(client, caps):
     assert done is True
     assert [c["choices"][0]["delta"] for c in chunks] == [{"role": "assistant"}, {}]
     assert chunks[-1]["choices"][0]["finish_reason"] == "length"
+
+
+def test_assistants_list_returns_existing_and_created_assistants(client, caps):
+    res = client.get("/v1/assistants")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["object"] == "list"
+    assert len(body["data"]) == 1
+    assert body["data"][0]["id"] == "asst-1"
+    assert body["data"][0]["name"] == "Tutor"
+    assert body["data"][0]["model"] == "gpt-6-luna"
+    assert body["data"][0]["tools"] == [{"type": "code_interpreter"}]
+
+    created = client.post(
+        "/v1/assistants",
+        json={"name": "Coder", "instructions": "Write tests"},
+    )
+    assert created.status_code == 200
+    assert created.json()["id"] == "asst-2"
+
+    after = client.get("/v1/assistants").json()
+    assert [a["id"] for a in after["data"]] == ["asst-1", "asst-2"]
+
+
+def test_assistants_list_forwards_pagination_params(client, caps):
+    res = client.get("/v1/assistants?limit=5&order=asc&after=asst-1&before=asst-9")
+    assert res.status_code == 200
+    assert caps.seen == {
+        "limit": 5,
+        "order": "asc",
+        "after": "asst-1",
+        "before": "asst-9",
+    }
+
+
+@pytest.mark.parametrize("bad_limit", ["abc", "0", "-3"])
+def test_assistants_list_rejects_invalid_limit(client, bad_limit):
+    res = client.get(f"/v1/assistants?limit={bad_limit}")
+    assert res.status_code == 400
+    assert res.json()["error"]["type"] == "invalid_request_error"
+
+
+def test_assistants_list_handles_zero_arg_stub_and_dict_results(client, caps, monkeypatch):
+    async def zero_arg_list():
+        return [{"id": "asst-plain", "object": "assistant", "name": "Plain"}]
+
+    monkeypatch.setattr(caps, "aassistant_list", zero_arg_list)
+    res = client.get("/v1/assistants")
+    assert res.status_code == 200
+    assert res.json() == {
+        "object": "list",
+        "data": [{"id": "asst-plain", "object": "assistant", "name": "Plain"}],
+    }
+
+    async def dict_list():
+        return {"assistants": [{"id": "asst-dict", "object": "assistant", "name": "Legacy"}]}
+
+    monkeypatch.setattr(caps, "aassistant_list", dict_list)
+    res = client.get("/v1/assistants")
+    assert res.status_code == 200
+    assert res.json() == {
+        "object": "list",
+        "data": [{"id": "asst-dict", "object": "assistant", "name": "Legacy"}],
+    }
+
+    async def data_dict_list():
+        return {"data": [{"id": "asst-data", "object": "assistant", "name": "DataKey"}]}
+
+    monkeypatch.setattr(caps, "aassistant_list", data_dict_list)
+    res = client.get("/v1/assistants")
+    assert res.status_code == 200
+    assert res.json() == {
+        "object": "list",
+        "data": [{"id": "asst-data", "object": "assistant", "name": "DataKey"}],
+    }
+
+
+def test_assistants_list_returns_empty_when_capabilities_unavailable(monkeypatch):
+    monkeypatch.setattr(openai_api, "_get_capabilities", lambda: None)
+    client = TestClient(Starlette(routes=openai_api.OpenAIAPIFeature().routes()))
+    res = client.get("/v1/assistants")
+    assert res.status_code == 200
+    assert res.json() == {"object": "list", "data": []}
