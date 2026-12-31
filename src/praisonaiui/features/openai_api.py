@@ -61,6 +61,13 @@ def _missing_file() -> JSONResponse:
     )
 
 
+def _file_not_found(file_id: str) -> JSONResponse:
+    return JSONResponse(
+        {"error": {"message": f"File not found: {file_id}", "type": "not_found"}},
+        status_code=404,
+    )
+
+
 def _default_embedding_model() -> str:
     """Resolve the default embedding model from environment."""
     return os.environ.get(
@@ -686,12 +693,17 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
             )
 
         try:
-            await caps.afile_delete(file_id=file_id)
-            return JSONResponse({"id": file_id, "object": "file", "deleted": True})
+            if await caps.afile_delete(file_id=file_id):
+                return JSONResponse({"id": file_id, "object": "file", "deleted": True})
         except Exception as e:
-            return JSONResponse(
-                {"error": {"message": str(e), "type": "api_error"}}, status_code=500
-            )
+            # Only the upstream status says the file is missing. Message text such
+            # as "API key not found" must not read as "already deleted".
+            if getattr(e, "status_code", None) != 404:
+                return JSONResponse(
+                    {"error": {"message": str(e), "type": "api_error"}}, status_code=500
+                )
+
+        return _file_not_found(file_id)
 
     # ── Assistants ───────────────────────────────────────────────────
 
