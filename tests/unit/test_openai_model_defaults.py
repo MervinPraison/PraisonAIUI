@@ -146,6 +146,8 @@ class TestOpenAIAPIDefaults:
         ids = {m["id"] for m in r.json()["data"]}
         assert {"gpt-6-luna", "gpt-6.2-sol", "gpt-transcribe", "gpt-audio-1.5"} <= ids
         assert ids.isdisjoint({"gpt-4o", "gpt-4o-mini", "whisper-1", "tts-1"})
+        claude = {i for i in ids if i.startswith("claude-")}
+        assert claude and claude <= set(agents_mod.AVAILABLE_MODELS)
 
     def test_v1_endpoints_use_current_defaults_and_preserve_overrides(self, monkeypatch):
         client, seen = self._client_with_fake_caps(monkeypatch)

@@ -594,7 +594,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
             {"id": "gpt-6.2-sol", "object": "model", "owned_by": "openai"},
             {"id": "gpt-6.1-terra", "object": "model", "owned_by": "openai"},
             {"id": "claude-sonnet-5-5", "object": "model", "owned_by": "anthropic"},
-            {"id": "claude-3-5-haiku-20241022", "object": "model", "owned_by": "anthropic"},
+            {"id": "claude-haiku-5-5", "object": "model", "owned_by": "anthropic"},
             {"id": "gemini-3.8-flash", "object": "model", "owned_by": "google"},
             {"id": "gemini-3.5-flash-lite", "object": "model", "owned_by": "google"},
             {"id": "text-embedding-3-small", "object": "model", "owned_by": "openai"},
