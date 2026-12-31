@@ -326,7 +326,7 @@ class GuardrailsFeature(BaseFeatureProtocol):
         description: str,
         type: str = "llm",
         agent_name: str = "",
-        llm_model: str = "gpt-4o-mini",
+        llm_model: str = "gpt-6-luna",
     ) -> str:
         mgr = get_guardrail_manager()
         gid = f"gr_{int(time.time())}"
@@ -438,7 +438,7 @@ class GuardrailsFeature(BaseFeatureProtocol):
 
                 from praisonaiagents.guardrails.llm_guardrail import LLMGuardrail
 
-                llm_model = body.get("llm", os.getenv("PRAISONAI_MODEL", "gpt-4o-mini"))
+                llm_model = body.get("llm", os.getenv("PRAISONAI_MODEL", "gpt-6-luna"))
                 guardrail_fn = LLMGuardrail(description=description, llm=llm_model)
                 info["llm_model"] = llm_model
 
@@ -521,7 +521,7 @@ async def check_guardrails(
 
             from praisonaiagents.guardrails.llm_guardrail import LLMGuardrail
 
-            llm_model = gr_info.get("llm_model", os.getenv("PRAISONAI_MODEL", "gpt-4o-mini"))
+            llm_model = gr_info.get("llm_model", os.getenv("PRAISONAI_MODEL", "gpt-6-luna"))
             guardrail_fn = LLMGuardrail(description=description, llm=llm_model)
 
             result = guardrail_fn(text)

@@ -27,11 +27,12 @@ from ._base import BaseFeatureProtocol, sdk_installed
 
 logger = logging.getLogger(__name__)
 
-# Default models available
+# Default model and models available
+DEFAULT_MODEL = "gpt-6-luna"
+
 AVAILABLE_MODELS = [
     "gpt-6-luna",
-    "gpt-4o",
-    "gpt-4o-mini",
+    "gpt-6.2-sol",
     "gpt-4-turbo",
     "gpt-3.5-turbo",
     "claude-sonnet-5-5",
@@ -130,7 +131,7 @@ class SimpleAgentRegistry(AgentRegistryProtocol):
             "description": agent_def.get("description", ""),
             "instructions": agent_def.get("instructions", ""),
             "system_prompt": agent_def.get("system_prompt", ""),
-            "model": agent_def.get("model", "gpt-4o-mini"),
+            "model": agent_def.get("model", DEFAULT_MODEL),
             "temperature": agent_def.get("temperature", 0.7),
             "tools": agent_def.get("tools", []),
             "icon": agent_def.get("icon", "🤖"),
@@ -165,7 +166,7 @@ class SimpleAgentRegistry(AgentRegistryProtocol):
                         "name": getattr(gw_agent, "name", agent_id),
                         "description": getattr(gw_agent, "backstory", ""),
                         "instructions": getattr(gw_agent, "instructions", ""),
-                        "model": getattr(gw_agent, "llm", "gpt-4o-mini"),
+                        "model": getattr(gw_agent, "llm", DEFAULT_MODEL),
                         "source": "gateway",
                         "status": "active",
                     }
@@ -259,7 +260,7 @@ class SDKAgentRegistry(AgentRegistryProtocol):
                     or agent.get("system_prompt")
                     or "You are a helpful assistant."
                 ),
-                llm=agent.get("model", "gpt-4o-mini"),
+                llm=agent.get("model", DEFAULT_MODEL),
             )
             _sync_to_gateway(agent)
         except Exception as e:
@@ -315,7 +316,7 @@ def _code_agent_def(name: str) -> Optional[Dict[str, Any]]:
         return None
     obj = info.get("agent")
     raw_llm = getattr(obj, "llm", None) if obj is not None else None
-    model = getattr(raw_llm, "model", None) or raw_llm or "gpt-4o-mini"
+    model = getattr(raw_llm, "model", None) or raw_llm or DEFAULT_MODEL
     desc = (
         info.get("description")
         or (getattr(obj, "description", None) if obj is not None else None)
@@ -366,7 +367,7 @@ def _sync_to_gateway(agent_def: Dict[str, Any]) -> None:
                 or agent_def.get("system_prompt")
                 or "You are a helpful assistant."
             ),
-            "llm": agent_def.get("model", "gpt-4o-mini"),
+            "llm": agent_def.get("model", DEFAULT_MODEL),
             "memory": True,
             "reflection": agent_def.get("reflection", False),
         }
@@ -426,7 +427,7 @@ def create_agent(
     description: str = "",
     instructions: str = "",
     system_prompt: str = "",
-    model: str = "gpt-4o-mini",
+    model: str = DEFAULT_MODEL,
     temperature: float = 0.7,
     tools: Optional[List[str]] = None,
     icon: str = "🤖",
@@ -563,9 +564,9 @@ class AgentsCrudFeature(BaseFeatureProtocol):
                                     getattr(gw_agent, "instructions", "") if gw_agent else ""
                                 ),
                                 "model": str(
-                                    getattr(gw_agent, "llm", "gpt-4o-mini")
+                                    getattr(gw_agent, "llm", DEFAULT_MODEL)
                                     if gw_agent
-                                    else "gpt-4o-mini"
+                                    else DEFAULT_MODEL
                                 ),
                                 "source": "gateway",
                                 "status": "active",
@@ -628,7 +629,7 @@ class AgentsCrudFeature(BaseFeatureProtocol):
             description=body.get("description", ""),
             instructions=body.get("instructions", ""),
             system_prompt=body.get("system_prompt", ""),
-            model=body.get("model", "gpt-4o-mini"),
+            model=body.get("model", DEFAULT_MODEL),
             temperature=body.get("temperature", 0.7),
             tools=body.get("tools", []),
             icon=body.get("icon", "🤖"),
@@ -672,7 +673,7 @@ class AgentsCrudFeature(BaseFeatureProtocol):
         return JSONResponse(
             {
                 "models": AVAILABLE_MODELS,
-                "default": "gpt-4o-mini",
+                "default": DEFAULT_MODEL,
             }
         )
 
@@ -755,7 +756,7 @@ class AgentsCrudFeature(BaseFeatureProtocol):
                     name=agent_def.get("name", "assistant"),
                     instructions=agent_def.get("instructions", "")
                     or agent_def.get("system_prompt", ""),
-                    llm=agent_def.get("model", "gpt-4o-mini"),
+                    llm=agent_def.get("model", DEFAULT_MODEL),
                     tools=agent_tools if agent_tools else None,
                     reflection=agent_def.get("reflection", False),
                 )
@@ -769,7 +770,7 @@ class AgentsCrudFeature(BaseFeatureProtocol):
                     "agent_id": agent_id,
                     "prompt": prompt,
                     "result": result,
-                    "model": agent_def.get("model", "gpt-4o-mini"),
+                    "model": agent_def.get("model", DEFAULT_MODEL),
                     "timestamp": time.time(),
                 }
             )

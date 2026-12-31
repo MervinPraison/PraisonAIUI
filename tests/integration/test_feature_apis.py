@@ -153,7 +153,7 @@ class TestConfigRuntimeAPI:
 
     def test_validate_valid(self, client):
         r = client.post("/api/config/validate", json={
-            "config": {"model": {"name": "gpt-4o", "temperature": 0.7}}
+            "config": {"model": {"name": "gpt-6-luna", "temperature": 0.7}}
         })
         assert r.status_code == 200
         assert r.json()["valid"] is True
@@ -168,7 +168,7 @@ class TestConfigRuntimeAPI:
 
     def test_apply(self, client):
         r = client.post("/api/config/apply", json={
-            "config": {"model": {"name": "gpt-4o-mini", "temperature": 0.5}}
+            "config": {"model": {"name": "gpt-6-luna", "temperature": 0.5}}
         })
         assert r.status_code == 200
         assert r.json()["applied"] is True

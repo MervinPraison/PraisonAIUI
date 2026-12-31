@@ -12,7 +12,7 @@
 * ``GET /api/docs/search?q=&limit=`` returns the same ranking as JSON.
 
 The model is the reader-facing site owner's own: ``content.docs.assistant.model``,
-else ``AIUI_ASSISTANT_MODEL``, ``OPENAI_MODEL_NAME``, ``gpt-4o-mini``. A plain
+else ``AIUI_ASSISTANT_MODEL``, ``OPENAI_MODEL_NAME``, ``gpt-6-luna``. A plain
 name goes to an OpenAI-compatible Chat Completions API (``OPENAI_API_KEY``,
 ``OPENAI_BASE_URL`` for any compatible server such as a local one) with the
 standard library; a ``provider/model`` name goes through LiteLLM when it is
@@ -46,7 +46,7 @@ MAX_BODY_BYTES = 32 * 1024
 MAX_QUESTION, MAX_CONTEXT, MAX_TURNS, MAX_TURN_CHARS = 2000, 4000, 8, 4000
 RATE_LIMIT, RATE_WINDOW_S = 10, 60.0  # questions per client per minute
 TOP_K, SECTION_CHARS = 6, 1800
-DEFAULT_MODEL = "gpt-4o-mini"
+DEFAULT_MODEL = "gpt-6-luna"
 OPENAI_URL = "https://api.openai.com/v1"
 UNAVAILABLE = "AI answers are not set up on this site. These sections match your question."
 

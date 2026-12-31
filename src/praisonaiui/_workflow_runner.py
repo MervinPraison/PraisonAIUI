@@ -76,7 +76,7 @@ def run_workflow(
                     Agent(
                         name=f"step_{index + 1}",
                         instructions=instruction,
-                        llm=workflow.get("model", "gpt-4o-mini"),
+                        llm=workflow.get("model", "gpt-6-luna"),
                     )
                 )
             else:

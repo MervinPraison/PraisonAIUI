@@ -372,7 +372,7 @@ class ChannelsFeature(BaseFeatureProtocol):
             agent = Agent(
                 name="assistant",
                 instructions="You are a helpful assistant with tool capabilities.",
-                llm=os.environ.get("PRAISONAI_MODEL", "gpt-4o-mini"),
+                llm=os.environ.get("PRAISONAI_MODEL", "gpt-6-luna"),
                 tools=agent_tools if agent_tools else None,
                 reflection=False,
             )

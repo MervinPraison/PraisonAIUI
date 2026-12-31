@@ -31,7 +31,7 @@ async function fetchModels() {
     return modelsData;
   } catch (e) {
     console.warn('[AIUI:agents] Models fetch error:', e);
-    return { models: [], default: 'gpt-4o-mini' };
+    return { models: [], default: 'gpt-6-luna' };
   }
 }
 
@@ -183,7 +183,7 @@ function renderAgentCard(agent) {
         ${inAppShell() ? monogram(agent.name, 40) : `<div class="aiui-agent-icon">${agent.icon || '🤖'}</div>`}
         <div class="aiui-agent-info">
           <h4 class="aiui-agent-name">${agent.name}</h4>
-          <span class="aiui-agent-model">${agent.model || 'gpt-4o-mini'}</span>
+          <span class="aiui-agent-model">${agent.model || 'gpt-6-luna'}</span>
         </div>
         <div class="aiui-agent-actions">
           <button class="aiui-btn aiui-btn-sm" onclick="window.aiuiEditAgent('${agent.id}')" title="Edit">
@@ -211,7 +211,7 @@ function renderAgentCard(agent) {
 
 function renderEditor() {
   const agent = editingAgent || {};
-  const models = modelsData?.models || ['gpt-4o-mini'];
+  const models = modelsData?.models || ['gpt-6-luna'];
   const isNew = !agent.id;
   
   const modelOptions = models.map(m => 

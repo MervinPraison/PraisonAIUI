@@ -600,7 +600,7 @@ class JobsFeature(BaseFeatureProtocol):
                         from praisonaiagents import Agent
 
                         instructions = job.get("config", {}).get("instructions", "")
-                        model = job.get("config", {}).get("model", "gpt-4o-mini")
+                        model = job.get("config", {}).get("model", "gpt-6-luna")
 
                         # Resolve tools from job config
                         tool_names = job.get("config", {}).get("tools", [])

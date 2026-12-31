@@ -373,7 +373,7 @@ class AssistantConfig(BaseModel):
     starters: list[str] = Field(default_factory=list, max_length=6,
                                 description="Questions offered before the reader asks anything")
     model: Optional[str] = Field(default=None, description="The model (default: AIUI_ASSISTANT_MODEL, "
-                                 "OPENAI_MODEL_NAME, else gpt-4o-mini); provider/model names use LiteLLM")
+                                 "OPENAI_MODEL_NAME, else gpt-6-luna); provider/model names use LiteLLM")
     instructions: Optional[str] = Field(default=None, max_length=4000,
                                         description="Extra rules for every answer (tone, product names, scope)")
     endpoint: Optional[str] = Field(default=None, description="On a static host: the ask URL of an aiui "
