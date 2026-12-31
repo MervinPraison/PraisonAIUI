@@ -13,6 +13,7 @@ Architecture:
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 from abc import ABC, abstractmethod
@@ -54,28 +55,94 @@ class UsageProtocol(ABC):
 
 
 # Default cost table (USD per 1K tokens)
+# Synced with PraisonAI's canonical pricing tables (praisonaiagents/utils/cost_utils.py
+# and praisonai-ts/src/cli/features/model-prices.ts).
 DEFAULT_COST_TABLE = {
     # OpenAI
     "gpt-6-luna": {"input": 0.0001, "output": 0.0005},
+    "gpt-6.1-terra": {"input": 0.001, "output": 0.005},
+    "gpt-6-sol": {"input": 0.002, "output": 0.01},
+    "gpt-6.1-sol": {"input": 0.002, "output": 0.01},
+    "gpt-6.2-sol": {"input": 0.002, "output": 0.01},
+    "gpt-6-astra": {"input": 0.01, "output": 0.05},
+    "gpt-6.2-astra": {"input": 0.008, "output": 0.04},
+    "gpt-6.3-astra": {"input": 0.008, "output": 0.04},
+    "gpt-5.6": {"input": 0.004, "output": 0.02},
+    "gpt-5.6-luna": {"input": 0.0002, "output": 0.0012},
+    "gpt-5.6-terra": {"input": 0.002, "output": 0.012},
+    "gpt-5.6-sol": {"input": 0.005, "output": 0.03},
+    "gpt-5.5": {"input": 0.005, "output": 0.03},
+    "gpt-5.5-pro": {"input": 0.03, "output": 0.18},
+    "gpt-5.4": {"input": 0.0025, "output": 0.015},
+    "gpt-5.4-mini": {"input": 0.00075, "output": 0.0045},
+    "gpt-5.4-nano": {"input": 0.0002, "output": 0.00125},
+    "gpt-5.4-pro": {"input": 0.03, "output": 0.18},
+    "gpt-5.3": {"input": 0.00175, "output": 0.014},
+    "gpt-5.2": {"input": 0.00175, "output": 0.014},
+    "gpt-5.2-pro": {"input": 0.021, "output": 0.168},
+    "gpt-5.1": {"input": 0.00125, "output": 0.01},
+    "gpt-5.1-codex-mini": {"input": 0.00025, "output": 0.002},
+    "gpt-5": {"input": 0.00125, "output": 0.01},
+    "gpt-5-mini": {"input": 0.00025, "output": 0.002},
+    "gpt-5-nano": {"input": 0.00005, "output": 0.0004},
+    "gpt-5-pro": {"input": 0.015, "output": 0.12},
+    "gpt-4.1": {"input": 0.002, "output": 0.008},
+    "gpt-4.1-mini": {"input": 0.0004, "output": 0.0016},
+    "gpt-4.1-nano": {"input": 0.0001, "output": 0.0004},
     "gpt-4o": {"input": 0.0025, "output": 0.01},
     "gpt-4o-mini": {"input": 0.00015, "output": 0.0006},
     "gpt-4-turbo": {"input": 0.01, "output": 0.03},
     "gpt-4": {"input": 0.03, "output": 0.06},
     "gpt-3.5-turbo": {"input": 0.0005, "output": 0.0015},
     "o1": {"input": 0.015, "output": 0.06},
-    "o1-mini": {"input": 0.003, "output": 0.012},
+    "o1-mini": {"input": 0.0011, "output": 0.0044},
     "o1-preview": {"input": 0.015, "output": 0.06},
+    "o1-pro": {"input": 0.15, "output": 0.6},
+    "o3": {"input": 0.002, "output": 0.008},
+    "o3-pro": {"input": 0.02, "output": 0.08},
     "o3-mini": {"input": 0.0011, "output": 0.0044},
+    "o4-mini": {"input": 0.0011, "output": 0.0044},
     # Anthropic
+    "claude-opus-5-6": {"input": 0.004, "output": 0.02},
+    "claude-opus-5-5": {"input": 0.004, "output": 0.02},
+    "claude-opus-5": {"input": 0.005, "output": 0.025},
+    "claude-sonnet-5-5": {"input": 0.002, "output": 0.01},
+    "claude-sonnet-5": {"input": 0.002, "output": 0.01},
+    "claude-haiku-5-5": {"input": 0.0001, "output": 0.0005},
+    "claude-fable-5": {"input": 0.01, "output": 0.05},
+    "claude-fable-5-2": {"input": 0.008, "output": 0.04},
+    "claude-opus-4-6": {"input": 0.005, "output": 0.025},
+    "claude-opus-4": {"input": 0.005, "output": 0.025},
+    "claude-opus-4-0": {"input": 0.015, "output": 0.075},
+    "claude-opus-4-1": {"input": 0.015, "output": 0.075},
+    "claude-opus-4-20250514": {"input": 0.015, "output": 0.075},
+    "claude-sonnet-4-6": {"input": 0.003, "output": 0.015},
+    "claude-sonnet-4": {"input": 0.003, "output": 0.015},
+    "claude-haiku-4-5": {"input": 0.001, "output": 0.005},
+    "claude-haiku-4": {"input": 0.001, "output": 0.005},
+    "claude-3-7-sonnet": {"input": 0.003, "output": 0.015},
     "claude-3-5-sonnet": {"input": 0.003, "output": 0.015},
     "claude-3-5-haiku": {"input": 0.0008, "output": 0.004},
     "claude-3-opus": {"input": 0.015, "output": 0.075},
     "claude-3-sonnet": {"input": 0.003, "output": 0.015},
     "claude-3-haiku": {"input": 0.00025, "output": 0.00125},
     # Google
+    "gemini-4-carbon": {"input": 0.004, "output": 0.02},
+    "gemini-4-neon": {"input": 0.003, "output": 0.015},
+    "gemini-4-hydrogen": {"input": 0.0015, "output": 0.0075},
+    "gemini-3.8-flash": {"input": 0.0015, "output": 0.0075},
+    "gemini-3.5-flash-lite": {"input": 0.0003, "output": 0.0025},
+    "gemini-3.1-pro": {"input": 0.002, "output": 0.012},
+    "gemini-2.5-pro": {"input": 0.00125, "output": 0.01},
+    "gemini-2.5-flash": {"input": 0.0003, "output": 0.0025},
+    "gemini-2.5-flash-lite": {"input": 0.0001, "output": 0.0004},
     "gemini-2.0-flash": {"input": 0.0001, "output": 0.0004},
     "gemini-1.5-pro": {"input": 0.00125, "output": 0.005},
     "gemini-1.5-flash": {"input": 0.000075, "output": 0.0003},
+    # DeepSeek
+    "deepseek-chat": {"input": 0.00014, "output": 0.00028},
+    "deepseek-reasoner": {"input": 0.00055, "output": 0.00219},
+    "deepseek-flash": {"input": 0.0003, "output": 0.0012},
     # Groq
     "llama-3.3-70b": {"input": 0.00059, "output": 0.00079},
     "llama-3.1-8b": {"input": 0.00005, "output": 0.00008},
@@ -83,6 +150,12 @@ DEFAULT_COST_TABLE = {
     # Default fallback
     "default": {"input": 0.001, "output": 0.002},
 }
+
+_LOCAL_MODEL_PREFIXES = ("ollama/", "lm-studio/", "lmstudio/")
+_FREE_MODEL_COST: Dict[str, float] = {"input": 0.0, "output": 0.0}
+_LEFT_BOUNDARY = frozenset("/.:-")
+_RIGHT_BOUNDARY = frozenset("-@:")
+_CLAUDE_DOT_VERSION_RE = re.compile(r"(?<=\d)\.(?=\d)")
 
 # In-memory storage
 _usage_records: deque = deque(maxlen=10000)  # Ring buffer for time-series
@@ -100,18 +173,71 @@ _cost_table: Dict[str, Dict[str, float]] = DEFAULT_COST_TABLE.copy()
 _data_file: Path | None = None
 
 
-def _get_model_cost(model: str) -> Dict[str, float]:
-    """Get cost rates for a model, with fuzzy matching."""
-    model_lower = model.lower()
+def _is_model_part(model: str, name: str) -> bool:
+    """Return True if ``name`` occurs as a bounded segment in ``model``.
 
-    # Exact match
-    if model_lower in _cost_table:
+    Handles provider prefixes (``openai/gpt-5.4``, ``us.anthropic.claude-opus-5-v1:0``)
+    and dated/variant suffixes (``gpt-5-2025-08-07``, ``gpt-5@2025-08-07``) without
+    letting shorter prefixes cross minor-version dots (e.g. ``gpt-4`` never matches
+    ``gpt-4.1`` or ``gpt-4o``).
+    """
+    start = 0
+    name_len = len(name)
+    model_len = len(model)
+    while True:
+        idx = model.find(name, start)
+        if idx < 0:
+            return False
+        left_ok = idx == 0 or model[idx - 1] in _LEFT_BOUNDARY
+        end = idx + name_len
+        right_ok = end == model_len or model[end] in _RIGHT_BOUNDARY
+        if left_ok and right_ok:
+            return True
+        start = idx + 1
+
+
+def _match_cost_table(candidate: str) -> Optional[Dict[str, float]]:
+    """Find the exact or longest bounded match for ``candidate`` in ``_cost_table``."""
+    if candidate != "default" and candidate in _cost_table:
+        return _cost_table[candidate]
+
+    best_len = 0
+    best_cost: Optional[Dict[str, float]] = None
+    for known_model, costs in _cost_table.items():
+        if known_model == "default":
+            continue
+        known_lower = known_model.lower()
+        if len(known_lower) > best_len and _is_model_part(candidate, known_lower):
+            best_len = len(known_lower)
+            best_cost = costs
+    return best_cost
+
+
+def _get_model_cost(model: str) -> Dict[str, float]:
+    """Get cost rates for a model, with provider-prefix and longest-segment matching."""
+    model_lower = (model or "").strip().lower()
+    if not model_lower:
+        return _cost_table.get("default", {"input": 0.001, "output": 0.002})
+
+    # Exact override in _cost_table wins even for local model prefixes
+    if model_lower != "default" and model_lower in _cost_table:
         return _cost_table[model_lower]
 
-    # Fuzzy match (check if model contains known model name)
-    for known_model, costs in _cost_table.items():
-        if known_model in model_lower or model_lower in known_model:
-            return costs
+    # Local runtimes incur no API cost
+    if model_lower.startswith(_LOCAL_MODEL_PREFIXES):
+        return _FREE_MODEL_COST
+
+    matched = _match_cost_table(model_lower)
+    if matched is not None:
+        return matched
+
+    # Normalize dot-versioned Claude IDs (e.g. "anthropic/claude-sonnet-4.6")
+    if "claude-" in model_lower:
+        normalized = _CLAUDE_DOT_VERSION_RE.sub("-", model_lower)
+        if normalized != model_lower:
+            matched = _match_cost_table(normalized)
+            if matched is not None:
+                return matched
 
     return _cost_table.get("default", {"input": 0.001, "output": 0.002})
 

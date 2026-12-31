@@ -321,7 +321,7 @@ Usage analytics with per-model cost tracking, time-series data, and breakdowns.
 | `/api/usage/sessions` | GET | Per-session breakdown |
 | `/api/usage/agents` | GET | Per-agent breakdown |
 | `/api/usage/timeseries` | GET | Time-series data for charts |
-| `/api/usage/costs` | GET | Cost table (21 models) |
+| `/api/usage/costs` | GET | Model cost table (USD per 1K tokens) |
 | `/api/usage/track` | POST | Track usage event |
 
 **CLI:** `aiui usage summary`, `aiui usage models`, `aiui usage cost`

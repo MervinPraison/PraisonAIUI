@@ -327,7 +327,7 @@ Time-series data for charts. Query: `?hours=24`, `?bucket_minutes=60`
 ```
 
 ### GET /api/usage/costs
-Get the model cost table (per-1K token rates for 21 models).
+Get the model cost table (USD per 1K tokens).
 
 ---
 
