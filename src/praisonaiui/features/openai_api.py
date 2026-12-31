@@ -120,6 +120,21 @@ def _result_to_dict(result) -> Dict[str, Any]:
     return result if isinstance(result, dict) else {"result": str(result)}
 
 
+def _chat_completion_kwargs(body: Dict[str, Any]) -> Dict[str, Any]:
+    """Build ``achat_completion`` kwargs shared by streaming and non-streaming chat."""
+    kwargs: Dict[str, Any] = {
+        "messages": body.get("messages", []),
+        "model": body.get("model", DEFAULT_CHAT_MODEL),
+        "temperature": body.get("temperature", 1.0),
+        "max_tokens": body.get("max_tokens"),
+        "tools": body.get("tools"),
+        "tool_choice": body.get("tool_choice"),
+    }
+    if body.get("parallel_tool_calls") is not None:
+        kwargs["parallel_tool_calls"] = body["parallel_tool_calls"]
+    return kwargs
+
+
 class OpenAIAPIFeature(BaseFeatureProtocol):
     """OpenAI-compatible API endpoints at /v1/*."""
 
@@ -218,7 +233,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
 
     # ── Core endpoints ───────────────────────────────────────────────
 
-    async def _chat_completions(self, request: Request) -> JSONResponse:
+    async def _chat_completions(self, request: Request) -> JSONResponse | StreamingResponse:
         """POST /v1/chat/completions — OpenAI-compatible chat completions."""
         caps = _get_capabilities()
         if not caps:
@@ -228,33 +243,22 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
             )
 
         body = await request.json()
-        messages = body.get("messages", [])
-        model = body.get("model", DEFAULT_CHAT_MODEL)
-        temperature = body.get("temperature", 1.0)
-        max_tokens = body.get("max_tokens")
-        tools = body.get("tools")
-        tool_choice = body.get("tool_choice")
         stream = body.get("stream", False)
 
         try:
             if stream:
                 return await self._stream_chat_completion(caps, body)
 
-            result = await caps.achat_completion(
-                messages=messages,
-                model=model,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                tools=tools,
-                tool_choice=tool_choice,
-            )
+            call_kwargs = _chat_completion_kwargs(body)
+            result = await caps.achat_completion(**call_kwargs)
+            tool_calls = getattr(result, "tool_calls", None)
 
             # Format as OpenAI response
             response = {
                 "id": result.id or f"chatcmpl-{uuid.uuid4().hex[:8]}",
                 "object": "chat.completion",
                 "created": int(time.time()),
-                "model": result.model or model,
+                "model": result.model or call_kwargs["model"],
                 "choices": [
                     {
                         "index": 0,
@@ -262,15 +266,16 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
                             "role": result.role,
                             "content": result.content,
                         },
-                        "finish_reason": result.finish_reason or "stop",
+                        "finish_reason": result.finish_reason
+                        or ("tool_calls" if tool_calls else "stop"),
                     }
                 ],
                 "usage": result.usage
                 or {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
             }
 
-            if result.tool_calls:
-                response["choices"][0]["message"]["tool_calls"] = result.tool_calls
+            if tool_calls:
+                response["choices"][0]["message"]["tool_calls"] = tool_calls
 
             return JSONResponse(response)
 
@@ -281,50 +286,58 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
 
     async def _stream_chat_completion(self, caps, body) -> StreamingResponse:
         """Stream chat completion response."""
+        call_kwargs = _chat_completion_kwargs(body)
 
         async def generate():
             try:
                 result = await caps.achat_completion(
-                    messages=body.get("messages", []),
-                    model=body.get("model", DEFAULT_CHAT_MODEL),
-                    temperature=body.get("temperature", 1.0),
-                    max_tokens=body.get("max_tokens"),
+                    **call_kwargs,
                     stream=False,  # We simulate streaming
                 )
 
-                chunk_id = f"chatcmpl-{uuid.uuid4().hex[:8]}"
+                chunk_id = getattr(result, "id", None) or f"chatcmpl-{uuid.uuid4().hex[:8]}"
+                model = getattr(result, "model", None) or call_kwargs["model"]
+                role = getattr(result, "role", None) or "assistant"
+                created = int(time.time())
+
+                def _chunk(delta: Dict[str, Any], finish_reason: str | None = None) -> str:
+                    payload = {
+                        "id": chunk_id,
+                        "object": "chat.completion.chunk",
+                        "created": created,
+                        "model": model,
+                        "choices": [
+                            {
+                                "index": 0,
+                                "delta": delta,
+                                "finish_reason": finish_reason,
+                            }
+                        ],
+                    }
+                    return f"data: {json.dumps(payload)}\n\n"
+
+                # Role first, so it is present even for an empty completion
+                yield _chunk({"role": role})
 
                 # Send content in chunks
                 content = result.content or ""
                 for i in range(0, len(content), 20):
-                    chunk = {
-                        "id": chunk_id,
-                        "object": "chat.completion.chunk",
-                        "created": int(time.time()),
-                        "model": result.model,
-                        "choices": [
-                            {
-                                "index": 0,
-                                "delta": {"content": content[i : i + 20]},
-                                "finish_reason": None,
-                            }
-                        ],
-                    }
-                    yield f"data: {json.dumps(chunk)}\n\n"
+                    yield _chunk({"content": content[i : i + 20]})
+
+                # Send tool calls if present
+                tool_calls = getattr(result, "tool_calls", None) or []
+                for i, tool_call in enumerate(tool_calls):
+                    yield _chunk({"tool_calls": [{"index": i, **tool_call}]})
 
                 # Send final chunk
-                final = {
-                    "id": chunk_id,
-                    "object": "chat.completion.chunk",
-                    "created": int(time.time()),
-                    "model": result.model,
-                    "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
-                }
-                yield f"data: {json.dumps(final)}\n\n"
+                finish_reason = getattr(result, "finish_reason", None) or (
+                    "tool_calls" if tool_calls else "stop"
+                )
+                yield _chunk({}, finish_reason=finish_reason)
                 yield "data: [DONE]\n\n"
 
             except Exception as e:
-                yield f'data: {{"error": "{str(e)}"}}\n\n'
+                yield f"data: {json.dumps({'error': str(e)})}\n\n"
 
         return StreamingResponse(
             generate(),
