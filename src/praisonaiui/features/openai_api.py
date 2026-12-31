@@ -728,8 +728,14 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
 
         try:
             result = await caps.aassistant_list()
+            # One page only: LiteLLM drops the cursors, so without has_more=False
+            # OpenAI clients would fetch this same page forever.
             return JSONResponse(
-                {"object": "list", "data": _result_to_dict(result).get("assistants", [])}
+                {
+                    "object": "list",
+                    "data": [_jsonable(_result_to_dict(item)) for item in result],
+                    "has_more": False,
+                }
             )
         except Exception:
             return JSONResponse({"object": "list", "data": []})
@@ -752,7 +758,7 @@ class OpenAIAPIFeature(BaseFeatureProtocol):
                 instructions=body.get("instructions"),
                 tools=body.get("tools", []),
             )
-            return JSONResponse(_result_to_dict(result))
+            return JSONResponse(_jsonable(_result_to_dict(result)))
         except Exception as e:
             return JSONResponse(
                 {"error": {"message": str(e), "type": "api_error"}}, status_code=500
