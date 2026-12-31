@@ -40,6 +40,33 @@ class TestNormaliseA2uiMessages:
         msgs = normalise_a2ui_messages({"messages": [{"version": "v0.10", "createSurface": {}}]})
         assert msgs[0]["version"] == "v0.10"
 
+    def test_preserves_create_surface_theme_send_data_model_and_bindings(self):
+        """Regression guard (#773): theme, sendDataModel, and path bindings survive normalisation."""
+        raw = [
+            {
+                "version": "v0.9",
+                "createSurface": {
+                    "surfaceId": "demo",
+                    "catalogId": "basic",
+                    "theme": {"primaryColor": "#111827"},
+                    "sendDataModel": True,
+                },
+            },
+            {
+                "version": "v0.9",
+                "updateComponents": {
+                    "surfaceId": "demo",
+                    "components": [
+                        {"id": "root", "component": "Text", "text": {"path": "/k"}},
+                    ],
+                },
+            },
+        ]
+        out = normalise_a2ui_messages({"messages": raw})
+        assert out[0]["createSurface"]["theme"] == {"primaryColor": "#111827"}
+        assert out[0]["createSurface"]["sendDataModel"] is True
+        assert out[1]["updateComponents"]["components"][0]["text"] == {"path": "/k"}
+
 
 class TestInferSurfaceId:
     def test_from_create_surface(self):
@@ -104,6 +131,42 @@ class TestCoerceA2uiToolMessages:
         msgs = coerce_a2ui_tool_messages({"updateComponents": {"components": [{"id": "root", "component": "Card"}]}})
         assert msgs[0]["createSurface"]["surfaceId"] == "main"
         assert msgs[1]["updateComponents"]["components"][0]["component"] == "Card"
+
+    def test_preserves_create_surface_theme_and_bindings_across_shapes(self):
+        """#773 + #733 + #759: theme, sendDataModel, and path bindings survive coercion shapes."""
+        import json
+
+        from praisonaiui.a2ui_utils import coerce_a2ui_tool_messages
+
+        create = {
+            "surfaceId": "demo",
+            "catalogId": "basic",
+            "theme": {"primaryColor": "#111827"},
+            "sendDataModel": True,
+        }
+        update = {
+            "surfaceId": "demo",
+            "components": [{"id": "root", "component": "Text", "text": {"path": "/k"}}],
+        }
+
+        # 1. Concatenated JSON (#733)
+        concat = json.dumps({"createSurface": create}) + json.dumps({"updateComponents": update})
+        # 2. Fenced JSONL (#733)
+        fenced = (
+            "```json\n"
+            + json.dumps({"createSurface": create})
+            + "\n"
+            + json.dumps({"updateComponents": update})
+            + "\n```"
+        )
+        # 3. Multi-key tool kwargs dict (#759)
+        kwargs_dict = {"updateComponents": update, "createSurface": create}
+
+        for payload in (concat, fenced, kwargs_dict):
+            msgs = coerce_a2ui_tool_messages(payload)
+            assert msgs[0]["createSurface"]["theme"] == {"primaryColor": "#111827"}
+            assert msgs[0]["createSurface"]["sendDataModel"] is True
+            assert msgs[1]["updateComponents"]["components"][0]["text"] == {"path": "/k"}
 
 
 class TestToolCompletedExtra:
@@ -360,3 +423,63 @@ class TestSurfacesEndpointsComplete:
         )
         assert r3.status_code == 200
         assert client.get("/api/surfaces/demo").json()["messages"] == []
+
+    def test_surface_store_preserves_theme_send_data_model_and_bindings(self):
+        from starlette.testclient import TestClient
+
+        from praisonaiui.server import create_app, reset_state
+
+        reset_state()
+        client = TestClient(create_app())
+
+        raw = [
+            {
+                "version": "v0.9",
+                "createSurface": {
+                    "surfaceId": "themed",
+                    "catalogId": "basic",
+                    "theme": {"primaryColor": "#111827"},
+                    "sendDataModel": True,
+                },
+            },
+            {
+                "version": "v0.9",
+                "updateComponents": {
+                    "surfaceId": "themed",
+                    "components": [
+                        {"id": "root", "component": "Text", "text": {"path": "/k"}},
+                    ],
+                },
+            },
+        ]
+        post = client.post("/api/surfaces/themed/messages", json={"messages": raw})
+        assert post.status_code == 200
+
+        state = client.get("/api/surfaces/themed").json()
+        assert state["metadata"]["theme"] == {"primaryColor": "#111827"}
+        assert state["metadata"]["send_data_model"] is True
+        assert state["messages"][0]["createSurface"]["theme"] == {"primaryColor": "#111827"}
+        assert state["messages"][0]["createSurface"]["sendDataModel"] is True
+        assert state["messages"][1]["updateComponents"]["components"][0]["text"] == {"path": "/k"}
+
+        # Incremental updateComponents must keep theme and send_data_model metadata intact
+        patch = client.post(
+            "/api/surfaces/themed/messages",
+            json={
+                "messages": [
+                    {
+                        "version": "v0.9",
+                        "updateComponents": {
+                            "surfaceId": "themed",
+                            "components": [
+                                {"id": "root", "component": "Text", "text": {"path": "/k2"}},
+                            ],
+                        },
+                    }
+                ]
+            },
+        )
+        assert patch.status_code == 200
+        updated = client.get("/api/surfaces/themed").json()
+        assert updated["metadata"]["theme"] == {"primaryColor": "#111827"}
+        assert updated["metadata"]["send_data_model"] is True
