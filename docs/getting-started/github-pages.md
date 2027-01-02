@@ -309,7 +309,7 @@ keeps one such request from freezing the page:
   The loader's tag names the plugins, so `plugins/plugins.json` is not
   requested either: on this site a first docs page went from five JSON requests
   and three plugin scripts to one and two. A file the page does not carry (a
-  navigation over 100 KB, the navigation of a site with
+  navigation over 24 KB, the navigation of a site with
   [sign-in](../features/docs-auth.md), a page served without its content)
   loads with the same time limit and retries as a page. If it cannot load, the
   page says "Couldn't load the docs" with a **Retry** button instead of
