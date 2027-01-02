@@ -83,7 +83,14 @@ const docsSchema: Schema = {
         ...(baseSchema.attributes ?? {}),
         'aiui-admonition': ['type', 'title', 'collapsible'],
         'aiui-tab': ['title'],
-        img: [...(baseSchema.attributes?.img ?? []), 'nozoom', ['className', 'block', 'hidden', 'dark:block', 'dark:hidden']],
+        img: [
+            ...(baseSchema.attributes?.img ?? []),
+            'nozoom',
+            ['loading', 'eager', 'lazy'],
+            ['decoding', 'sync', 'async', 'auto'],
+            ['fetchPriority', 'high', 'low', 'auto'],
+            ['className', 'block', 'hidden', 'dark:block', 'dark:hidden'],
+        ],
         source: [...(baseSchema.attributes?.source ?? []), 'src', 'type'],
     },
 }

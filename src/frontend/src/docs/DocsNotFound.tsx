@@ -16,6 +16,7 @@ import type { DocsNav, NavItem, UIConfig } from '../types'
 import { Markdown } from '../markdown/LazyMarkdown'
 import { withBase } from '../lib/url'
 import { docPages } from './docNav'
+import { canonicalDocPath } from './docSource'
 
 interface DocsNotFoundProps {
     config: UIConfig
@@ -49,7 +50,17 @@ export function DocsNotFound({ config, path, onSearch, nav, onNavigate }: DocsNo
     const [suggestions, setSuggestions] = useState<NavItem[]>([])
 
     useEffect(() => {
-        if (!root) document.title = `${title} | ${site}`
+        if (root) return
+        document.title = `${title} | ${site}`
+        let robots = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]')
+        if (!robots) {
+            robots = document.createElement('meta')
+            robots.name = 'robots'
+            document.head.appendChild(robots)
+        }
+        robots.content = 'noindex'
+        document.head.querySelector('link[rel="canonical"]')?.remove()
+        document.head.querySelector('script#aiui-jsonld')?.remove()
     }, [root, title, site])
 
     useEffect(() => {
@@ -108,7 +119,7 @@ export function DocsNotFound({ config, path, onSearch, nav, onNavigate }: DocsNo
                     <ul>
                         {suggestions.map((page) => (
                             <li key={page.path}>
-                                <a href={withBase(page.path ?? '/')} onClick={open(page)}>
+                                <a href={withBase(canonicalDocPath(page.path ?? '/'))} onClick={open(page)}>
                                     {page.pageTitle || page.title}
                                 </a>
                             </li>

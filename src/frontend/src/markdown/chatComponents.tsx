@@ -22,7 +22,14 @@ const LINK_CLASS = 'text-link underline-offset-2 decoration-current/40 hover:dec
  * rel="noopener noreferrer nofollow"; same-origin and #fragment links stay in
  * the tab. `rewrite` maps internal hrefs (docs SPA routes).
  */
-export function PolicyLink({ href, children, className, rewrite, ...rest }: Props<'a'> & { rewrite?: (href: string) => string }) {
+export function PolicyLink({
+    href,
+    children,
+    className,
+    rewrite,
+    externalRel = EXTERNAL_LINK_REL,
+    ...rest
+}: Props<'a'> & { rewrite?: (href: string) => string; externalRel?: string }) {
     if (!href || isStreamdownPlaceholder(href)) {
         // Streamdown marks a link whose URL is still streaming; nothing to follow yet.
         return (
@@ -39,7 +46,7 @@ export function PolicyLink({ href, children, className, rewrite, ...rest }: Prop
             className={cn(LINK_CLASS, className)}
             href={target}
             target={external ? '_blank' : undefined}
-            rel={external ? EXTERNAL_LINK_REL : undefined}
+            rel={external ? externalRel : undefined}
         >
             {children}
         </DefaultA>

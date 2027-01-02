@@ -51,7 +51,7 @@ export function DocsHome({ home, homePath, onNavigate }: DocsHomeProps) {
         <section className="aiui-docs-home" aria-label={hero.name || 'Home'}>
             <div className="aiui-docs-hero">
                 {hero.name && <h1 className="aiui-docs-hero-name">{hero.name}</h1>}
-                {hero.text && <p className="aiui-docs-hero-text">{hero.text}</p>}
+                {hero.text && (hero.name ? <p className="aiui-docs-hero-text">{hero.text}</p> : <h1 className="aiui-docs-hero-text">{hero.text}</h1>)}
                 {hero.tagline && <p className="aiui-docs-hero-tagline">{hero.tagline}</p>}
                 {!!hero.actions?.length && (
                     <div className="aiui-docs-hero-actions">
