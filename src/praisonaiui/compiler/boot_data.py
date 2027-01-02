@@ -27,8 +27,9 @@ from praisonaiui.utils import json_for_html
 ID = "aiui-boot-data"
 #: Files inlined, by name in the build's root.
 FILES = ("docs-nav.json", "route-manifest.json")
-#: Largest file inlined (its compact JSON); a bigger one is fetched as before.
-MAX_BYTES = 100_000
+#: Largest file inlined (its compact JSON); a bigger one is fetched and cached once instead
+#: of inflating every page's HTML and depressing text-to-HTML / agent token-weight ratios.
+MAX_BYTES = 24_000
 #: Requested as the page loads, not inlined (see above).
 PRELOAD = "/ui-config.json"
 _ROOT = '<div id="root"></div>'
