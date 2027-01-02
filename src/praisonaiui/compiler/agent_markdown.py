@@ -330,6 +330,49 @@ def instructions_block(instructions: str | list[str] | None) -> str:
     return "\n".join(["> ## Agent instructions", ">", *body])
 
 
+_MKDOCS_ADMONITION_RE = re.compile(r'^(?:!!!|\?\?\?\+?)\s+([a-zA-Z0-9_-]+)(?:\s+"([^"]*)")?\s*$')
+_MKDOCS_TAB_RE = re.compile(r'^===\s+"([^"]+)"\s*$')
+
+
+def _convert_mkdocs_blocks(lines: list[str]) -> list[str]:
+    """Convert MkDocs ``!!!``/``???`` admonitions and ``===`` content tabs to plain Markdown."""
+    out: list[str] = []
+    i, n = 0, len(lines)
+    while i < n:
+        line = lines[i]
+        am = _MKDOCS_ADMONITION_RE.match(line)
+        tm = _MKDOCS_TAB_RE.match(line) if not am else None
+        if am or tm:
+            i += 1
+            body: list[str] = []
+            while i < n:
+                nxt = lines[i]
+                if not nxt.strip():
+                    body.append("")
+                    i += 1
+                elif nxt.startswith(("    ", "\t")):
+                    body.append(nxt[1:] if nxt.startswith("\t") else nxt[4:])
+                    i += 1
+                else:
+                    break
+            while body and not body[-1]:
+                body.pop()
+            if am:
+                kind = am.group(1).capitalize()
+                title = (am.group(2) or "").strip()
+                header = f"**{kind}: {title}**" if title else f"**{kind}**"
+                out.extend(["", f"> {header}"])
+                for b in body:
+                    out.append(f"> {b}" if b else ">")
+                out.append("")
+            else:
+                out.extend(["", f"#### {tm.group(1).strip()}", "", *body, ""])
+            continue
+        out.append(line)
+        i += 1
+    return out
+
+
 def body_markdown(
     source: str, *, page_dir: str = "/docs", docs_base: str = "/docs", site: str = "", md: bool = True,
 ) -> str:
@@ -337,12 +380,50 @@ def body_markdown(
     absolute (to pages' ``.md``, or with ``md=False`` to the pages)."""
     code = _Code()
     text = visibility(code.mask(strip_comments(source)), "agents", code)
-    body = "\n".join(_convert(_MEDIA.sub(_media_link, text).split("\n")))
+    body = "\n".join(_convert(_convert_mkdocs_blocks(_MEDIA.sub(_media_link, text).split("\n"))))
 
     def link(m: re.Match[str]) -> str:
         return m.group(1) + rewrite_target(m.group(2), page_dir, docs_base, site, md)
 
     return code.unmask(_REF_DEF.sub(link, _LINK.sub(link, body))).strip("\n")
+
+
+_INLINE_LINK_RE = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
+_INLINE_MARKUP_RE = re.compile(r"[`*_~]+")
+
+
+def _normalize_prose(text: str) -> str:
+    plain = _INLINE_LINK_RE.sub(r"\1", text)
+    plain = _INLINE_MARKUP_RE.sub("", plain)
+    return " ".join(plain.split()).casefold()
+
+
+def _description_duplicates_lead(description: str, body: str) -> bool:
+    """True when prose ``description`` repeats (or truncates) the opening prose paragraph."""
+    desc = _normalize_prose(description).rstrip(".\u2026 ")
+    if len(desc) < 20:
+        return False
+    lead_lines: list[str] = []
+    for raw in body.splitlines():
+        s = raw.strip()
+        if not s:
+            if lead_lines:
+                break
+            continue
+        if not lead_lines and (
+            s.startswith(("#", ">", "```", "~~~", "|", "- ", "* ", "+ ", "`"))
+            or re.match(r"^\d+\.\s", s)
+        ):
+            return False
+        lead_lines.append(s)
+    if not lead_lines:
+        return False
+    lead = _normalize_prose(" ".join(lead_lines))
+    if lead.startswith(desc):
+        return True
+    if len(desc) >= 40 and lead.startswith(desc[:40]):
+        return True
+    return False
 
 
 def to_agent_markdown(
@@ -362,7 +443,7 @@ def to_agent_markdown(
     if first.startswith("# ") and heading_id(first[2:])[0].strip().lower() == title.strip().lower():
         body = rest.lstrip("\n")
     head = [f"# {title}"]
-    if description:
+    if description and not _description_duplicates_lead(description, body):
         head += ["", f"> {description}"]
     block = instructions_block(instructions)
     if block:

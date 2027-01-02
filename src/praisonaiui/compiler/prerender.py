@@ -235,6 +235,11 @@ def markdown_to_semantic_html(
                 code_lines.append(lines[i])
                 i += 1
             i += 1
+            if lang.lower() in ("diagram", "visual", "praisonai-visual"):
+                fig = _render_visual_diagram_html("\n".join(code_lines))
+                if fig:
+                    out.append(fig)
+                    continue
             code_text = html.escape("\n".join(code_lines), quote=False)
             cls = f' class="language-{lang}"' if lang else ""
             out.append(f"<pre><code{cls}>{code_text}</code></pre>")
@@ -255,7 +260,7 @@ def markdown_to_semantic_html(
             i += 1
             continue
 
-        # Heading (enforce single <h1> per document)
+        # Heading (enforce single <h1> per document; support {#custom-id})
         hm = _HEADING_RE.match(stripped)
         if hm:
             flush_para()
@@ -267,7 +272,11 @@ def markdown_to_semantic_html(
                     level = 2
                 else:
                     seen_h1 = True
-            out.append(f"<h{level}>{inline(hm.group(2))}</h{level}>")
+            from praisonaiui.compiler.agent_markdown import heading_id
+
+            htext, hid = heading_id(hm.group(2))
+            id_attr = f' id="{html.escape(hid, quote=True)}"' if hid else ""
+            out.append(f"<h{level}{id_attr}>{inline(htext)}</h{level}>")
             i += 1
             continue
 
@@ -349,7 +358,95 @@ def markdown_to_semantic_html(
     flush_para()
     close_list()
     close_quote()
-    return "\n".join(out)
+    return "\n".join(_dedup_leading_blockquote(out))
+
+
+_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def _plain_html_text(fragment: str) -> str:
+    return " ".join(html.unescape(_TAG_RE.sub("", fragment)).split()).casefold()
+
+
+def _dedup_leading_blockquote(nodes: list[str]) -> list[str]:
+    """Drop an opening ``<blockquote><p>X</p></blockquote>`` duplicated by the next ``<p>``."""
+    idx = 1 if nodes and re.match(r"<h1[\s>]", nodes[0]) else 0
+    if (
+        len(nodes) >= idx + 4
+        and nodes[idx] == "<blockquote>"
+        and nodes[idx + 1].startswith("<p>")
+        and nodes[idx + 2] == "</blockquote>"
+        and nodes[idx + 3].startswith("<p>")
+    ):
+        q = _plain_html_text(nodes[idx + 1]).rstrip(".\u2026 ")
+        p = _plain_html_text(nodes[idx + 3])
+        if q and p.startswith(q):
+            return nodes[:idx] + nodes[idx + 3 :]
+    return nodes
+
+
+def _diagram_items_html(items: object, _depth: int = 0) -> str:
+    if not isinstance(items, list) or _depth > 16:
+        return ""
+    lis: list[str] = []
+    for entry in items:
+        if isinstance(entry, str) and entry.strip():
+            lis.append(f"<li>{html.escape(entry.strip())}</li>")
+        elif isinstance(entry, dict):
+            label = str(entry.get("title") or entry.get("label") or entry.get("name") or "").strip()
+            detail = str(entry.get("description") or entry.get("subtitle") or entry.get("detail") or "").strip()
+            href = str(entry.get("href") or entry.get("url") or "").strip()
+            parts: list[str] = []
+            if label:
+                esc_label = html.escape(label)
+                if href and _safe_href(href):
+                    parts.append(f'<strong><a href="{html.escape(href, quote=True)}">{esc_label}</a></strong>')
+                else:
+                    parts.append(f"<strong>{esc_label}</strong>")
+            if detail:
+                parts.append(html.escape(detail))
+            nested = ""
+            for child_key in ("children", "items", "nodes", "steps"):
+                if entry.get(child_key):
+                    nested += _diagram_items_html(entry[child_key], _depth + 1)
+            if parts or nested:
+                lis.append(f"<li>{' — '.join(parts)}{nested}</li>")
+    return f"<ul>{''.join(lis)}</ul>" if lis else ""
+
+
+def _render_visual_diagram_html(yaml_text: str) -> str | None:
+    """Render a ``diagram`` / ``visual`` YAML fence as semantic HTML for SSR crawlers."""
+    import yaml
+
+    try:
+        data = yaml.safe_load(yaml_text)
+    except yaml.YAMLError:
+        # Tolerate unquoted '?' inside YAML flow mappings (e.g. {title: Who publishes this?})
+        fixed = re.sub(
+            r'([{\s,][A-Za-z0-9_-]+:\s*)([^"\',{}\r\n]*\?[^"\',{}\r\n]*)',
+            lambda m: f'{m.group(1)}"{m.group(2).strip()}"',
+            yaml_text,
+        )
+        try:
+            data = yaml.safe_load(fixed)
+        except yaml.YAMLError:
+            return None
+    if not isinstance(data, dict):
+        return None
+
+    caption = str(data.get("title") or data.get("label") or data.get("eyebrow") or "").strip()
+    body_parts: list[str] = []
+    if isinstance(data.get("root"), dict):
+        body_parts.append(_diagram_items_html([data["root"]]))
+    for key in ("nodes", "steps", "items", "columns", "lanes", "layers", "groups", "cards", "stages", "branches"):
+        if data.get(key):
+            rendered = _diagram_items_html(data[key])
+            if rendered:
+                body_parts.append(rendered)
+    if not caption and not body_parts:
+        return None
+    cap_html = f"<figcaption>{html.escape(caption)}</figcaption>" if caption else ""
+    return f'<figure class="aiui-ssr-diagram">{cap_html}{"".join(body_parts)}</figure>'
 
 
 def _resolve_doc_href(raw: str, docs_base: str, page_url: Callable[[str], str]) -> str | None:
@@ -384,7 +481,7 @@ def render_docs_home_html(
     # Plain docs/index.md without `layout: home`: render body directly without duplicating title/description.
     if not docs_home and body_html.strip():
         cleaned = body_html.strip()
-        if "<h1>" in cleaned:
+        if re.search(r"<h1[\s>]", cleaned):
             return cleaned
         lead = f"<h1>{html.escape(site_title)}</h1>"
         if site_desc:
@@ -442,9 +539,9 @@ def render_docs_home_html(
         cleaned = body_html
         # Strip redundant leading <h1>{site_title}</h1> + <blockquote> description injected by agent_markdown.
         if docs_home:
-            cleaned = re.sub(r"^\s*<h1>.*?</h1>\s*(?:<blockquote>\s*<p>.*?</p>\s*</blockquote>\s*)?", "", cleaned, count=1, flags=re.S)
+            cleaned = re.sub(r"^\s*<h1\b[^>]*>.*?</h1>\s*(?:<blockquote>\s*<p>.*?</p>\s*</blockquote>\s*)?", "", cleaned, count=1, flags=re.S)
         # Demote any remaining <h1> to <h2> so the page has strictly one <h1>.
-        cleaned = re.sub(r"<h1>(.*?)</h1>", r"<h2>\1</h2>", cleaned, flags=re.S)
+        cleaned = re.sub(r"<h1(\b[^>]*)>(.*?)</h1>", r"<h2\1>\2</h2>", cleaned, flags=re.S)
         if cleaned.strip():
             parts.append(cleaned.strip())
 
@@ -523,11 +620,11 @@ def wrap_ssr_root(
     footer_html: str = "",
 ) -> str:
     """Wrap semantic SSR landmarks inside ``<div id="root">`` markers (no inline style)."""
-    inner = ""
+    inner = '<a href="#main-content">Skip to main content</a>' if main_html else ""
     if header_html:
         inner += header_html
     if main_html:
-        inner += f"<main><article>{main_html}</article></main>"
+        inner += f'<main id="main-content"><article>{main_html}</article></main>'
     if nav_html:
         inner += nav_html
     if footer_html:

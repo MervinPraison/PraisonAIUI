@@ -19,7 +19,7 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Literal, Optional
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 SiteMode = Literal["full", "static"]
 
@@ -435,8 +435,9 @@ def create_site_app(
 
         if "." in rel.rsplit("/", 1)[-1] or not prefers_markdown(Headers(scope=scope).get("accept", "")):
             return None
-        page = root / (f"{rel}.html" if rel else "index.html")
-        if not (_is_safe_path(page, root) and page.is_file()):
+        candidates = [root / "index.html"] if not rel else [root / f"{rel}.html", root / rel / "index.html"]
+        page = next((p for p in candidates if _is_safe_path(p, root) and p.is_file()), None)
+        if not page:
             return None
         twin = markdown_twin(page.read_text(encoding="utf-8"), base)
         md = root / twin.lstrip("/") if twin else None
@@ -475,14 +476,41 @@ def create_site_app(
         names = [rel, f"{rel}.html", f"{rel}/index.html"] if rel else ["index.html"]
         return any(_is_safe_path(root / n, root) and (root / n).is_file() for n in names)
 
+    try:
+        docs_base = ((json.loads((root / "ui-config.json").read_text(encoding="utf-8")).get("site") or {}).get("routeBaseDocs") or "/docs").strip().rstrip("/").lower() or "/docs"
+    except (OSError, ValueError, AttributeError):
+        docs_base = "/docs"
+
+    def _wrap_headers(orig_send, headers_to_add: list[tuple[bytes, bytes]]):
+        async def _wrapped(message):
+            if message.get("type") == "http.response.start":
+                hdrs = list(message.get("headers") or [])
+                existing = {k.lower() for k, _ in hdrs}
+                hdrs.extend((k, v) for k, v in headers_to_add if k not in existing)
+                message = {**message, "headers": hdrs}
+            await orig_send(message)
+        return _wrapped
+
     async def site_app(scope, receive, send):
-        if scope["type"] != "http" or (feedback and await feedback.serve(scope, receive, send)):
+        if scope["type"] != "http":
+            return
+        path = scope.get("path", "/")
+        norm_path = re.sub(r"/{2,}", "/", path).rstrip("/") or "/"
+        lower_norm = norm_path.lower()
+        # Never expose Cloudflare / Pages internal edge control files (even via // or trailing /)
+        if lower_norm in ("/_worker.js", "/_redirects", "/_headers"):
+            await PlainTextResponse(
+                "Not Found", status_code=404, headers={"X-Robots-Tag": "noindex, nofollow"}
+            )(scope, receive, send)
+            return
+        if lower_norm == "/ui-config.json":
+            send = _wrap_headers(send, [(b"x-robots-tag", b"noindex, nofollow")])
+        if feedback and await feedback.serve(scope, receive, send):
             return
         if telemetry and await telemetry.serve(scope, receive, send):
             return
         if mcp and await mcp.serve(scope, receive, send):
             return
-        path = scope.get("path", "/")
         method = scope.get("method", "GET")
         rel = path.strip("/")
         # Public read-only Docs API (/api/v1/search, /api/v1/pages, /api/v1/page)
@@ -566,6 +594,11 @@ def create_site_app(
                             "Vary": "Accept",
                             "x-markdown-tokens": str(approx_tokens),
                         }
+                        page_cands = [root / "index.html"] if not rel else [root / f"{rel}.html", root / rel / "index.html"]
+                        page_html = next((p for p in page_cands if _is_safe_path(p, root) and p.is_file()), None)
+                        link = _link_header(scope, page_html) if page_html else ""
+                        if link:
+                            headers["Link"] = link
                         response = FileResponse(
                             str(md), media_type="text/markdown; charset=utf-8", headers=headers
                         )
@@ -607,6 +640,29 @@ def create_site_app(
                 if rel and not has_file(rel) and _is_safe_path(html_404, root) and html_404.is_file():
                     await (await _html_file(scope, html_404, status_code=404))(scope, receive, send)
                     return
+            # Raw *.md / *.source.md files and internal JSON manifests stay out of search indexes
+            # while keeping StaticFiles ETag / If-None-Match 304 handling intact.
+            extra_headers: list[tuple[bytes, bytes]] = []
+            if lower_norm.endswith(".md"):
+                extra_headers.append((b"x-robots-tag", b"noindex, follow"))
+                if lower_norm != "/404.md" and not lower_norm.startswith("/.well-known/"):
+                    index_mds = {"/index.md", f"{docs_base}/index.md", "/index.source.md", f"{docs_base}/index.source.md"}
+                    canon = "/" if lower_norm in index_mds else (
+                        norm_path[: -len(".source.md")] if lower_norm.endswith(".source.md") else norm_path[: -len(".md")]
+                    ) or "/"
+                    extra_headers.append((b"link", f'<{base}{quote(canon, safe="/")}>; rel="canonical"'.encode("ascii")))
+            elif lower_norm in (
+                "/route-manifest.json", "/docs-nav.json", "/ui-config.json",
+                "/search-index.json", "/plugins/plugins.json", "/aiui-manifest.json",
+            ) or (lower_norm.startswith("/search-index/") and lower_norm.endswith(".json")):
+                extra_headers.append((b"x-robots-tag", b"noindex, nofollow"))
+            if extra_headers:
+                try:
+                    await site(scope, receive, _wrap_headers(send, extra_headers))
+                    return
+                except HTTPException as exc:
+                    if exc.status_code != 404:
+                        raise
         try:
             await site(scope, receive, send)
             return

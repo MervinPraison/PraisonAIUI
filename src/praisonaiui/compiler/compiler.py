@@ -179,6 +179,8 @@ class Compiler:
             errors = "; ".join(e.message for e in validation.errors)
             return CompileResult(success=False, files=[], error=f"Validation failed: {errors}")
         self._api, self._api_sources = self._api_reference(validation.api_specs), {}
+        self._lastmod_cache = {}
+        self._has_llms = False
 
         # Install component dependencies if specified
         if self.config.dependencies and self.config.dependencies.shadcn:
@@ -293,13 +295,19 @@ class Compiler:
         # Generate per-route HTML pages (SPA fallback + SEO)
         if self.config.content and self.config.content.docs:
             base, site = self.config.site.route_base_docs, self._site_url() or self.url_base
+            self._has_llms = (
+                bool(self._site_url())
+                and not self._site_noindex()
+                and docs_access.page_rules(self) is None
+                and any(not p.get("noindex") for p in self._collect_nav_pages(nav))
+            )
             files.extend(write_directory_pages(nav, output_dir, base, site))
             files.extend(self._write_feeds(output_dir, nav))
             route_files = self._generate_route_pages(output_dir, nav)
             files.extend(route_files)
             files.extend(self._generate_sitemap(output_dir, nav))
             files.extend(self._generate_robots(output_dir))
-            files.extend(docs_api.write_docs_api_files(self, output_dir, indent))
+            files.extend(docs_api.write_docs_api_files(self, output_dir, indent, nav=nav))
             skill_files = agent_skills.write_agent_skills(self, output_dir, nav)
             self._has_agent_skills = bool(skill_files)
             files.extend(skill_files)
@@ -307,7 +315,7 @@ class Compiler:
             files.extend(self._generate_search_index(output_dir, nav))
             files.extend(docs_access.write(self, output_dir))
             files.extend(self._write_root_agent_files(output_dir))
-            files.extend(cloudflare_worker.write_cloudflare_worker(self, output_dir))
+            files.extend(cloudflare_worker.write_cloudflare_worker(self, output_dir, nav=nav))
             self._patch_homepage_seo(output_dir, nav)
             self._patch_not_found_page(output_dir)
             warnings.extend(self._unlisted_manual_warnings)
@@ -658,6 +666,8 @@ class Compiler:
                 "trailingSlash": self.config.seo.trailing_slash,
                 **({"metatags": head.clean(self.config.seo.metatags)} if self.config.seo.metatags else {}),
             }
+        elif self._site_url():
+            result["seo"] = {"siteUrl": self._site_url()}
 
         # A11y configuration - basic implementation for frontend
         if self.config.a11y:
@@ -1264,6 +1274,12 @@ class Compiler:
                 f"\n{prefix}/.well-known/mcp/server-card.json\n"
                 "  Content-Type: application/mcp-server-card+json; charset=utf-8\n"
             )
+        if self._site_url():
+            for noindex_path in (
+                "/route-manifest.json", "/docs-nav.json", "/ui-config.json",
+                "/search-index.json", "/search-index/*", "/plugins/plugins.json", "/aiui-manifest.json",
+            ):
+                headers_text += f"\n{prefix}{noindex_path}\n  X-Robots-Tag: noindex, nofollow\n"
         (output_dir / csp.HEADERS_FILE).write_text(headers_text, encoding="utf-8")
         return [csp.HEADERS_FILE]
 
@@ -1478,10 +1494,16 @@ class Compiler:
             page_desc = page.get("description") or f"{title} - {site_desc}"
             html = self._with_lang(template_html, page.get("lang"))
 
-            # Replace <title>
+            # Add canonical URL, OG tags, and semantic no-JS SSR HTML before </head>
+            tags = self._page_tags(path, page_title, page_desc, page)
+            has_og_title_override = "og:title" in (page.get("seo") or {}) or "og:title" in head.clean(
+                self.config.seo.metatags if self.config.seo else None
+            )
+            rendered_title = page_title if has_og_title_override else (tags.get("og:title") or page_title)
+            # Replace <title> (honor seo.titleTemplate consistently with og:title)
             html = html.replace(
                 "<title>Documentation</title>",
-                f"<title>{self._escape_html(page_title)}</title>",
+                f"<title>{self._escape_html(rendered_title)}</title>",
             )
 
             # Replace meta description
@@ -1489,9 +1511,6 @@ class Compiler:
                 'content="Documentation built with PraisonAIUI"',
                 f'content="{self._escape_html(page_desc)}"',
             )
-
-            # Add canonical URL, OG tags, and semantic no-JS SSR HTML before </head>
-            tags = self._page_tags(path, page_title, page_desc, page)
             strip_keys = list(tags) + (["og:locale"] if page.get("lang") and "og:locale" not in tags else [])
             html = set_robots_meta(head.strip_meta(html, strip_keys), tags["robots"])
             seo_tags = head.render(tags)
@@ -1686,8 +1705,10 @@ class Compiler:
         home = self._docs_home_path(nav)
         if docs_access.is_public(rules, "/") and not any(p["noindex"] and p["path"].rstrip("/") == home for p in pages):
             home_page = next((p for p in pages if p["path"].rstrip("/") == home), {})
-            root_lastmod = home_page.get("lastUpdated") or self._format_lastmod(
-                self._resolve_md_source(home) or (self.base_path / "docs" / "index.md")
+            docs_dir = self.config.content.docs.dir if self.config.content and self.config.content.docs else "docs"
+            root_lastmod = self._resolve_lastmod(
+                self._resolve_md_source(home) or (self.base_path / docs_dir / "index.md"),
+                home_page,
             )
             alternates = self._alternates(home_page) if home_page else {}
             urls.append(self._sitemap_url_entry(self._absolute_url("/"), root_lastmod, alternates))
@@ -1698,7 +1719,16 @@ class Compiler:
             if self._public_path(path) == "/":
                 continue  # the docs home is the site root, listed above
             loc = self._page_url(path)
-            lastmod = page.get("lastUpdated") or self._format_lastmod(self._resolve_md_source(path))
+            canon_override = (page.get("seo") or {}).get("canonical")
+            if canon_override:
+                resolved_canon = (
+                    self._page_url(canon_override)
+                    if canon_override.startswith("/") and not canon_override.startswith("//")
+                    else canon_override
+                )
+                if resolved_canon != loc:
+                    continue  # non-canonical page pointing elsewhere: keep out of sitemap.xml
+            lastmod = self._resolve_lastmod(self._resolve_md_source(path), page)
             urls.append(self._sitemap_url_entry(loc, lastmod, self._alternates(page)))
         xhtml = ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' if "<xhtml:link" in "".join(urls) else ""
 
@@ -1724,6 +1754,34 @@ class Compiler:
         if lastmod:
             return f"  <url><loc>{safe_loc}</loc><lastmod>{lastmod}</lastmod>{links}</url>"
         return f"  <url><loc>{safe_loc}</loc>{links}</url>"
+
+    def _resolve_lastmod(self, path: Path | None, page: dict | None = None) -> str | None:
+        """Prefer explicit ``lastUpdated`` or git commit date; omit on shallow git clones."""
+        if page and page.get("lastUpdated"):
+            return page["lastUpdated"]
+        if not path or not path.is_file():
+            return None
+        from praisonaiui.compiler import page_meta
+
+        cache = getattr(self, "_lastmod_cache", None)
+        if cache is None:
+            cache = {}
+            self._lastmod_cache = cache
+        key = str(path.resolve())
+        if key in cache:
+            return cache[key]
+        date = page_meta.git_last_updated(path)
+        if date:
+            cache[key] = date
+            return date
+        # Inside a git repo where git_last_updated returned None (shallow clone boundary or
+        # untracked file in a CI checkout), omit <lastmod> instead of emitting checkout mtime.
+        if page_meta.git_root(str(path.parent)):
+            cache[key] = None
+            return None
+        fallback = self._format_lastmod(path)
+        cache[key] = fallback
+        return fallback
 
     @staticmethod
     def _format_lastmod(path: Path | None) -> str | None:
@@ -1978,7 +2036,7 @@ class Compiler:
         rules = docs_access.page_rules(self)
         links: list[str] = []
         for page in self._collect_nav_pages(nav):
-            if page["hidden"] or not docs_access.is_public(rules, page["path"]):
+            if page["hidden"] or page.get("noindex") or not docs_access.is_public(rules, page["path"]):
                 continue
             path = page["path"].rstrip("/") or "/"
             title = self._escape_html(page["title"])
@@ -2038,6 +2096,12 @@ class Compiler:
             tags["twitter:site"] = seo.twitter["handle"]
         overrides = {**head.clean(seo.metatags if seo else None), **page.get("seo", {})}
         tags = head.merge(tags, overrides, self._absolute_url)
+        for key in ("canonical", "og:url"):
+            ov = overrides.get(key)
+            if isinstance(ov, str) and ov.startswith("/") and not ov.startswith("//"):
+                tags[key] = self._page_url(ov)
+        if "canonical" in overrides and "og:url" not in overrides and "canonical" in tags:
+            tags["og:url"] = tags["canonical"]
         for key, value in page.get("seo", {}).items():  # translations: URLs as the canonical writes them
             if key.startswith(lang.HREFLANG) and value.startswith("/"):
                 tags[key] = self._page_url(value)
@@ -2080,9 +2144,13 @@ class Compiler:
         return []
 
     def _markdown_link(self, path: str) -> str:
-        """``<link rel="alternate" type="text/markdown">``: where an agent finds the page as Markdown."""
+        """``<link rel="alternate">`` tags for page Markdown and site ``llms.txt``."""
         href = self._escape_html(self._md_url(path))
-        return f'  <link rel="alternate" type="text/markdown" href="{href}" />'
+        tags = f'  <link rel="alternate" type="text/markdown" href="{href}" />'
+        if getattr(self, "_has_llms", False):
+            llms_href = self._escape_html(self._absolute_url("/llms.txt"))
+            tags += f'\n  <link rel="alternate" type="text/plain" href="{llms_href}" title="LLMs index" />'
+        return tags
 
     def _build_json_ld(
         self, path: str, title: str, description: str, trail: list[dict] | tuple = (),
@@ -2137,7 +2205,8 @@ class Compiler:
             "url": url, "title": title, "description": description,
             "isHome": is_home,
             "crumbs": crumbs,
-            "dateModified": (page or {}).get("lastUpdated"),
+            "dateModified": self._resolve_lastmod(self._resolve_md_source(path), page),
+            "inLanguage": (page or {}).get("lang") or (self.config.i18n.default_locale if self.config.i18n else None),
             "keywords": tags.get("keywords"),
             "image": tags.get("og:image"),
         }, site)
