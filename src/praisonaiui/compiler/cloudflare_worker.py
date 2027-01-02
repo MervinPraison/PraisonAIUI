@@ -473,10 +473,22 @@ function canonicalRedirect(target, code, isLocal) {
   return new Response(null, { status: code, headers });
 }
 
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "geolocation=(), payment=(), usb=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
+
 function withHsts(res, isLocal) {
-  if (isLocal || res.headers.has("strict-transport-security")) return res;
   const headers = new Headers(res.headers);
-  headers.set("Strict-Transport-Security", HSTS_HEADER);
+  if (!isLocal && !headers.has("strict-transport-security")) {
+    headers.set("Strict-Transport-Security", HSTS_HEADER);
+  }
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+    if (!headers.has(k)) headers.set(k, v);
+  }
   const body = res.status === 204 || res.status === 304 ? null : res.body;
   return new Response(body, { status: res.status, statusText: res.statusText, headers });
 }

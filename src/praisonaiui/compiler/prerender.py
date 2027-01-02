@@ -620,11 +620,11 @@ def wrap_ssr_root(
     footer_html: str = "",
 ) -> str:
     """Wrap semantic SSR landmarks inside ``<div id="root">`` markers (no inline style)."""
-    inner = ""
+    inner = '<a href="#main-content">Skip to main content</a>' if main_html else ""
     if header_html:
         inner += header_html
     if main_html:
-        inner += f"<main><article>{main_html}</article></main>"
+        inner += f'<main id="main-content"><article>{main_html}</article></main>'
     if nav_html:
         inner += nav_html
     if footer_html:

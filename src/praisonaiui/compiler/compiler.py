@@ -2127,9 +2127,13 @@ class Compiler:
         return []
 
     def _markdown_link(self, path: str) -> str:
-        """``<link rel="alternate" type="text/markdown">``: where an agent finds the page as Markdown."""
+        """``<link rel="alternate">`` tags for page Markdown and site ``llms.txt``."""
         href = self._escape_html(self._md_url(path))
-        return f'  <link rel="alternate" type="text/markdown" href="{href}" />'
+        tags = f'  <link rel="alternate" type="text/markdown" href="{href}" />'
+        if self._site_url() and not self._site_noindex():
+            llms_href = self._escape_html(self._absolute_url("/llms.txt"))
+            tags += f'\n  <link rel="alternate" type="text/plain" href="{llms_href}" title="LLMs index" />'
+        return tags
 
     def _build_json_ld(
         self, path: str, title: str, description: str, trail: list[dict] | tuple = (),
