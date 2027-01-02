@@ -620,35 +620,40 @@ def create_site_app(
                 if rel and not has_file(rel) and _is_safe_path(html_404, root) and html_404.is_file():
                     await (await _html_file(scope, html_404, status_code=404))(scope, receive, send)
                     return
-            # Raw *.md / *.source.md files and internal JSON manifests stay out of search indexes.
+            # Raw *.md / *.source.md files and internal JSON manifests stay out of search indexes
+            # while keeping StaticFiles ETag / If-None-Match 304 handling intact.
+            extra_headers: list[tuple[bytes, bytes]] = []
             if lower_path.endswith(".md"):
-                md_target = root / rel
-                if _is_safe_path(md_target, root) and md_target.is_file():
-                    hdrs = {"Cache-Control": "no-cache", "X-Robots-Tag": "noindex, follow"}
-                    if lower_path != "/404.md" and not lower_path.startswith("/.well-known/"):
-                        canon = "/" if lower_path in ("/index.md", "/docs/index.md", "/index.source.md", "/docs/index.source.md") else (
-                            path[: -len(".source.md")] if lower_path.endswith(".source.md") else path[: -len(".md")]
-                        ) or "/"
-                        hdrs["Link"] = f'<{base}{canon}>; rel="canonical"'
-                    response = FileResponse(str(md_target), media_type="text/markdown; charset=utf-8", headers=hdrs)
-                    await (await gzip_file_response(response, scope))(scope, receive, send)
-                    return
-            if (
+                extra_headers.append((b"x-robots-tag", b"noindex, follow"))
+                if lower_path != "/404.md" and not lower_path.startswith("/.well-known/"):
+                    canon = "/" if lower_path in ("/index.md", "/docs/index.md", "/index.source.md", "/docs/index.source.md") else (
+                        path[: -len(".source.md")] if lower_path.endswith(".source.md") else path[: -len(".md")]
+                    ) or "/"
+                    extra_headers.append((b"link", f'<{base}{canon}>; rel="canonical"'.encode("latin-1")))
+            elif (
                 lower_path in (
                     "/route-manifest.json", "/docs-nav.json", "/ui-config.json",
                     "/search-index.json", "/plugins/plugins.json", "/aiui-manifest.json",
                 )
                 or (lower_path.startswith("/search-index/") and lower_path.endswith(".json"))
             ):
-                json_target = root / rel
-                if _is_safe_path(json_target, root) and json_target.is_file():
-                    response = FileResponse(
-                        str(json_target),
-                        media_type="application/json; charset=utf-8",
-                        headers={"Cache-Control": "no-cache", "X-Robots-Tag": "noindex, nofollow"},
-                    )
-                    await (await gzip_file_response(response, scope))(scope, receive, send)
+                extra_headers.append((b"x-robots-tag", b"noindex, nofollow"))
+            if extra_headers:
+                async def _send_with_headers(message):
+                    if message.get("type") == "http.response.start":
+                        hdrs = list(message.get("headers") or [])
+                        existing = {k.lower() for k, _ in hdrs}
+                        for k, v in extra_headers:
+                            if k not in existing:
+                                hdrs.append((k, v))
+                        message = {**message, "headers": hdrs}
+                    await send(message)
+                try:
+                    await site(scope, receive, _send_with_headers)
                     return
+                except HTTPException as exc:
+                    if exc.status_code != 404:
+                        raise
         try:
             await site(scope, receive, send)
             return
