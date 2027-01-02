@@ -50,6 +50,11 @@ export function mergeTags(
 // Keys written on an earlier page, removed when the next page does not set them.
 let written = new Set<string>()
 
+/** Seed the tracked head-tag set when preserving matching SSR head tags on initial mount. */
+export function trackHeadTags(keys: Iterable<string>): void {
+    written = new Set(keys)
+}
+
 /** Writes `tags` into `doc.head`: the canonical link, the translations' alternate links and one
  *  `<meta>` per other key (`property=` for Open Graph). Alternates the page does not name go. */
 export function applyHeadTags(doc: Document, tags: Record<string, string>): void {

@@ -1,3 +1,5 @@
+import { stripBase, withBase } from './lib/url'
+
 /** Canonical docs path: no trailing slash except root. */
 export function normalizeDocPath(path: string): string {
     const cleaned = (path || '/').replace(/\/+$/, '')
@@ -8,12 +10,14 @@ export function normalizeDocPath(path: string): string {
 export function normalizeDocHref(href: string): string {
     if (!href || href.startsWith('#')) return href
     try {
-        const url = new URL(href, window.location.origin)
-        if (url.origin !== window.location.origin) return href
-        let pathname = url.pathname.replace(/\.(?:source\.md|mdx?|html)$/i, '')
-        pathname = normalizeDocPath(pathname)
-        if (pathname === '/docs/index' || pathname === '/docs') pathname = '/'
-        return pathname + url.search + url.hash
+        const origin = typeof window === 'undefined' ? 'https://aiui.local' : window.location.origin
+        const url = new URL(href, origin)
+        if (url.origin !== origin) return href
+        let appPath = stripBase(url.pathname).replace(/\.(?:source\.md|mdx?|html)$/i, '')
+        appPath = normalizeDocPath(appPath)
+        if (appPath === '/docs/index' || appPath === '/docs') appPath = '/'
+        else if (appPath.endsWith('/index')) appPath = appPath.slice(0, -'/index'.length) || '/'
+        return withBase(appPath) + url.search + url.hash
     } catch {
         return href
     }
@@ -21,12 +25,12 @@ export function normalizeDocHref(href: string): string {
 
 export function isInternalDocHref(href?: string): boolean {
     if (!href || href.startsWith('#')) return false
-    if (href.startsWith('/docs')) return true
     try {
-        const url = new URL(href, window.location.origin)
-        return url.origin === window.location.origin && url.pathname.startsWith('/docs')
+        const origin = typeof window === 'undefined' ? 'https://aiui.local' : window.location.origin
+        const url = new URL(href, origin)
+        return url.origin === origin && stripBase(url.pathname).startsWith('/docs')
     } catch {
-        return false
+        return stripBase(href).startsWith('/docs')
     }
 }
 

@@ -117,13 +117,15 @@ export function Content({ config, routes, selectedItem, currentPath, nav, onNavi
         const item = itemRef.current
         const isDocsHome = !!(config.docsHome && sourcePath === DOCS_HOME_PATH)
         const head = item && !modeIsBare(item.mode) && !isDocsHome
+        const hasHomeHeroH1 = !!(isDocsHome && (config.docsHome?.hero?.name || config.docsHome?.hero?.text))
         const demoteHomeH1 = (src: string) => {
-            if (!isDocsHome) return src
+            if (!hasHomeHeroH1) return src
             let fence: string | null = null
             return src.split('\n').map((line) => {
                 const m = /^\s*(`{3,}|~{3,})/.exec(line)
                 if (m) {
-                    fence = fence ? (m[1][0] === fence[0] ? null : fence) : m[1]
+                    if (!fence) fence = m[1]
+                    else if (m[1][0] === fence[0] && m[1].length >= fence.length && /^\s*(`{3,}|~{3,})\s*$/.test(line)) fence = null
                     return line
                 }
                 return !fence && /^#\s+\S/.test(line) ? `#${line}` : line

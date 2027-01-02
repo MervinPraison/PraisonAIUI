@@ -3,7 +3,8 @@
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { normalizeDocHref } from '../pathUtils'
+import { isInternalDocHref, normalizeDocHref } from '../pathUtils'
+import { setBasePathForTests } from '../lib/url'
 import { Markdown } from '../markdown/Markdown'
 import { withPageHead } from './pageHead'
 import { DocsHome } from './DocsHome'
@@ -22,7 +23,14 @@ describe('frontend hydration SEO fixes', () => {
             assert.equal(normalizeDocHref('/docs/index'), '/')
             assert.equal(normalizeDocHref('/docs/index.md'), '/')
             assert.equal(normalizeDocHref('/docs/'), '/')
+            assert.equal(normalizeDocHref('/docs/guide/index.html'), '/docs/guide')
+            // --base-path /docs preserves the subpath mount instead of rewriting home to '/'
+            setBasePathForTests('/docs')
+            assert.equal(isInternalDocHref('/docs/'), false)
+            assert.equal(normalizeDocHref('/docs/'), '/docs/')
+            assert.equal(normalizeDocHref('/docs/docs/guide.md'), '/docs/docs/guide')
         } finally {
+            setBasePathForTests(undefined)
             ;(globalThis as unknown as { window: typeof prevWindow }).window = prevWindow
         }
     })
@@ -42,6 +50,9 @@ describe('frontend hydration SEO fixes', () => {
 
         const rawHtml = '<h1>Install Guide</h1>\n\nBody text.'
         assert.equal(withPageHead(rawHtml, { title: 'Install Guide' }), rawHtml)
+
+        const inlineCodeH1 = 'Every page should have one `<h1>` tag.'
+        assert.equal(withPageHead(inlineCodeH1, { title: 'Headings' }), '# Headings\n\nEvery page should have one `<h1>` tag.')
     })
 
     test('renders hero.text as <h1> in DocsHome when hero.name is omitted', () => {
@@ -55,12 +66,16 @@ describe('frontend hydration SEO fixes', () => {
         assert.match(html, /<h1 class="aiui-docs-hero-text">Agent-ready docs<\/h1>/)
     })
 
-    test('preserves explicit loading="eager" on DocsImage without clobbering to lazy', () => {
-        const eager = renderToStaticMarkup(<DocsImage src="/hero.png" alt="Hero" loading="eager" />)
+    test('preserves explicit loading="eager" on DocsImage through Markdown sanitizer', () => {
+        const eager = renderToStaticMarkup(
+            <Markdown variant="docs" components={{ img: DocsImage }}>{'<img src="/hero.png" alt="Hero" loading="eager" />'}</Markdown>,
+        )
         assert.match(eager, /loading="eager"/)
         assert.doesNotMatch(eager, /loading="lazy"/)
 
-        const def = renderToStaticMarkup(<DocsImage src="/diagram.png" alt="Diagram" />)
+        const def = renderToStaticMarkup(
+            <Markdown variant="docs" components={{ img: DocsImage }}>{'![Diagram](/diagram.png)'}</Markdown>,
+        )
         assert.match(def, /loading="lazy"/)
     })
 })

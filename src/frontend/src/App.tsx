@@ -18,7 +18,7 @@ import { versionAt, versionItems, versionLinks, versionNavigation } from './docs
 import { autoRoute, languageAt, languageItems, languageLinks, rememberLanguage, storedLanguage } from './docs/languages'
 import { docSearchGroups } from './docs/docNav'
 import { preloadMarkdown } from './markdown/LazyMarkdown'
-import { applyHeadTags, mergeTags, pageUrl, robotsContent } from './docs/seoMeta'
+import { applyHeadTags, mergeTags, pageUrl, robotsContent, trackHeadTags } from './docs/seoMeta'
 import { canonicalDocPath, docPathAliases } from './docs/docSource'
 import { findNavItemIgnoringCase } from './docs/navMatch'
 import { scrollToHash, useHashScroll } from './docs/hashScroll'
@@ -317,11 +317,6 @@ export default function App() {
     const siteName = cfg.site?.title || 'Documentation'
     const image = cfg.seo?.defaultImage
     const resolvedCanonical = pageUrl('', seoUrl(cfg, canonicalPath), cfg.seo)
-    if (preserveMatchingSsr) {
-      const existingCanonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.getAttribute('href')
-      if (existingCanonical && existingCanonical === resolvedCanonical) return
-    }
-    document.title = formattedTitle
 
     // The same tags, in the same order of precedence, as compiler/seo.py writes into the built page.
     const rawOverrides = { ...cfg.seo?.metatags, ...page?.seo }
@@ -347,6 +342,15 @@ export default function App() {
         tags[k] = pageUrl('', seoUrl(cfg, canonicalDocPath(v)), cfg.seo)
       }
     }
+    if (!('og:url' in rawOverrides)) tags['og:url'] = tags.canonical
+    if (preserveMatchingSsr) {
+      const existingCanonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.getAttribute('href')
+      if (existingCanonical && existingCanonical === tags.canonical) {
+        trackHeadTags(Object.keys(tags))
+        return
+      }
+    }
+    document.title = formattedTitle
     applyHeadTags(document, tags)
 
     // The built page's JSON-LD graph (Organization, breadcrumbs, ...) stays while it is the page shown.
@@ -446,7 +450,13 @@ export default function App() {
     async function loadManifests() {
       // A deep link's page and markdown renderer start loading now, alongside the manifests.
       prefetchInitialDoc()
-      void preloadMarkdown()
+      if (
+        document.getElementById('aiui-initial-doc') ||
+        document.getElementById('aiui-boot-data') ||
+        appPathname().startsWith('/docs')
+      ) {
+        void preloadMarkdown()
+      }
       try {
         // The nav and route manifest `aiui build` inlined in the page, else a request with a
         // time limit per attempt and a fresh request on timeout (docs/docLoader.ts).
@@ -488,9 +498,9 @@ export default function App() {
         const rawInitial = appPathname()
         const initialPath = canonicalDocPath(rawInitial)
         setCurrentPath(initialPath)
-        if (!configData.seo?.trailingSlash && initialPath !== rawInitial) {
+        if ((!configData.seo?.trailingSlash || initialPath === '/') && initialPath !== rawInitial) {
           window.history.replaceState(null, '', withBase(initialPath) + window.location.search + window.location.hash)
-        } else if (configData.seo?.trailingSlash && initialPath !== '/' && !rawInitial.endsWith('/')) {
+        } else if (configData.seo?.trailingSlash && initialPath !== '/' && rawInitial !== `${initialPath}/`) {
           window.history.replaceState(null, '', withBase(`${initialPath}/`) + window.location.search + window.location.hash)
         }
         if (initialPath !== '/') {
