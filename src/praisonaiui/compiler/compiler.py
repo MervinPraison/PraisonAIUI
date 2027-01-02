@@ -1686,8 +1686,9 @@ class Compiler:
         home = self._docs_home_path(nav)
         if docs_access.is_public(rules, "/") and not any(p["noindex"] and p["path"].rstrip("/") == home for p in pages):
             home_page = next((p for p in pages if p["path"].rstrip("/") == home), {})
-            root_lastmod = home_page.get("lastUpdated") or self._format_lastmod(
-                self._resolve_md_source(home) or (self.base_path / "docs" / "index.md")
+            root_lastmod = self._resolve_lastmod(
+                self._resolve_md_source(home) or (self.base_path / "docs" / "index.md"),
+                home_page,
             )
             alternates = self._alternates(home_page) if home_page else {}
             urls.append(self._sitemap_url_entry(self._absolute_url("/"), root_lastmod, alternates))
@@ -1698,7 +1699,7 @@ class Compiler:
             if self._public_path(path) == "/":
                 continue  # the docs home is the site root, listed above
             loc = self._page_url(path)
-            lastmod = page.get("lastUpdated") or self._format_lastmod(self._resolve_md_source(path))
+            lastmod = self._resolve_lastmod(self._resolve_md_source(path), page)
             urls.append(self._sitemap_url_entry(loc, lastmod, self._alternates(page)))
         xhtml = ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' if "<xhtml:link" in "".join(urls) else ""
 
@@ -1724,6 +1725,34 @@ class Compiler:
         if lastmod:
             return f"  <url><loc>{safe_loc}</loc><lastmod>{lastmod}</lastmod>{links}</url>"
         return f"  <url><loc>{safe_loc}</loc>{links}</url>"
+
+    def _resolve_lastmod(self, path: Path | None, page: dict | None = None) -> str | None:
+        """Prefer explicit ``lastUpdated`` or git commit date; omit on shallow git clones."""
+        if page and page.get("lastUpdated"):
+            return page["lastUpdated"]
+        if not path or not path.is_file():
+            return None
+        from praisonaiui.compiler import page_meta
+
+        cache = getattr(self, "_lastmod_cache", None)
+        if cache is None:
+            cache = {}
+            self._lastmod_cache = cache
+        key = str(path.resolve())
+        if key in cache:
+            return cache[key]
+        date = page_meta.git_last_updated(path)
+        if date:
+            cache[key] = date
+            return date
+        # Inside a git repo where git_last_updated returned None (shallow clone boundary or
+        # untracked file in a CI checkout), omit <lastmod> instead of emitting checkout mtime.
+        if page_meta.git_root(str(path.parent)):
+            cache[key] = None
+            return None
+        fallback = self._format_lastmod(path)
+        cache[key] = fallback
+        return fallback
 
     @staticmethod
     def _format_lastmod(path: Path | None) -> str | None:
@@ -2137,7 +2166,7 @@ class Compiler:
             "url": url, "title": title, "description": description,
             "isHome": is_home,
             "crumbs": crumbs,
-            "dateModified": (page or {}).get("lastUpdated"),
+            "dateModified": self._resolve_lastmod(self._resolve_md_source(path), page),
             "keywords": tags.get("keywords"),
             "image": tags.get("og:image"),
         }, site)

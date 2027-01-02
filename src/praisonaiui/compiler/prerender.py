@@ -235,6 +235,11 @@ def markdown_to_semantic_html(
                 code_lines.append(lines[i])
                 i += 1
             i += 1
+            if lang.lower() in ("diagram", "visual", "praisonai-visual"):
+                fig = _render_visual_diagram_html("\n".join(code_lines))
+                if fig:
+                    out.append(fig)
+                    continue
             code_text = html.escape("\n".join(code_lines), quote=False)
             cls = f' class="language-{lang}"' if lang else ""
             out.append(f"<pre><code{cls}>{code_text}</code></pre>")
@@ -349,7 +354,86 @@ def markdown_to_semantic_html(
     flush_para()
     close_list()
     close_quote()
-    return "\n".join(out)
+    return "\n".join(_dedup_leading_blockquote(out))
+
+
+_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def _plain_html_text(fragment: str) -> str:
+    return " ".join(html.unescape(_TAG_RE.sub("", fragment)).split()).casefold()
+
+
+def _dedup_leading_blockquote(nodes: list[str]) -> list[str]:
+    """Drop an opening ``<blockquote><p>X</p></blockquote>`` duplicated by the next ``<p>``."""
+    idx = 1 if nodes and nodes[0].startswith("<h1>") else 0
+    if (
+        len(nodes) >= idx + 4
+        and nodes[idx] == "<blockquote>"
+        and nodes[idx + 1].startswith("<p>")
+        and nodes[idx + 2] == "</blockquote>"
+        and nodes[idx + 3].startswith("<p>")
+    ):
+        q = _plain_html_text(nodes[idx + 1]).rstrip(".\u2026 ")
+        p = _plain_html_text(nodes[idx + 3])
+        if q and p.startswith(q):
+            return nodes[:idx] + nodes[idx + 3 :]
+    return nodes
+
+
+def _diagram_items_html(items: object) -> str:
+    if not isinstance(items, list):
+        return ""
+    lis: list[str] = []
+    for entry in items:
+        if isinstance(entry, str) and entry.strip():
+            lis.append(f"<li>{html.escape(entry.strip())}</li>")
+        elif isinstance(entry, dict):
+            label = str(entry.get("title") or entry.get("label") or entry.get("name") or "").strip()
+            detail = str(entry.get("description") or entry.get("subtitle") or entry.get("detail") or "").strip()
+            href = str(entry.get("href") or entry.get("url") or "").strip()
+            parts: list[str] = []
+            if label:
+                esc_label = html.escape(label)
+                if href and _safe_href(href):
+                    parts.append(f'<strong><a href="{html.escape(href, quote=True)}">{esc_label}</a></strong>')
+                else:
+                    parts.append(f"<strong>{esc_label}</strong>")
+            if detail:
+                parts.append(html.escape(detail))
+            nested = ""
+            for child_key in ("children", "items", "nodes", "steps"):
+                if entry.get(child_key):
+                    nested += _diagram_items_html(entry[child_key])
+            if parts or nested:
+                lis.append(f"<li>{' — '.join(parts)}{nested}</li>")
+    return f"<ul>{''.join(lis)}</ul>" if lis else ""
+
+
+def _render_visual_diagram_html(yaml_text: str) -> str | None:
+    """Render a ``diagram`` / ``visual`` YAML fence as semantic HTML for SSR crawlers."""
+    import yaml
+
+    try:
+        data = yaml.safe_load(yaml_text)
+    except yaml.YAMLError:
+        return None
+    if not isinstance(data, dict):
+        return None
+
+    caption = str(data.get("title") or data.get("label") or data.get("eyebrow") or "").strip()
+    body_parts: list[str] = []
+    if isinstance(data.get("root"), dict):
+        body_parts.append(_diagram_items_html([data["root"]]))
+    for key in ("nodes", "steps", "items", "columns", "lanes", "layers", "groups", "cards", "stages", "branches"):
+        if data.get(key):
+            rendered = _diagram_items_html(data[key])
+            if rendered:
+                body_parts.append(rendered)
+    if not caption and not body_parts:
+        return None
+    cap_html = f"<figcaption>{html.escape(caption)}</figcaption>" if caption else ""
+    return f'<figure class="aiui-ssr-diagram">{cap_html}{"".join(body_parts)}</figure>'
 
 
 def _resolve_doc_href(raw: str, docs_base: str, page_url: Callable[[str], str]) -> str | None:

@@ -345,6 +345,40 @@ def body_markdown(
     return code.unmask(_REF_DEF.sub(link, _LINK.sub(link, body))).strip("\n")
 
 
+_INLINE_LINK_RE = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
+_INLINE_MARKUP_RE = re.compile(r"[`*_~]+")
+
+
+def _normalize_prose(text: str) -> str:
+    plain = _INLINE_LINK_RE.sub(r"\1", text)
+    plain = _INLINE_MARKUP_RE.sub("", plain)
+    return " ".join(plain.split()).casefold()
+
+
+def _description_duplicates_lead(description: str, body: str) -> bool:
+    """True when prose ``description`` repeats (or truncates) the opening prose paragraph."""
+    desc = _normalize_prose(description).rstrip(".\u2026 ")
+    if len(desc) < 20:
+        return False
+    lead_lines: list[str] = []
+    for raw in body.splitlines():
+        s = raw.strip()
+        if not s:
+            if lead_lines:
+                break
+            continue
+        if not lead_lines and (
+            s.startswith(("#", ">", "```", "~~~", "|", "- ", "* ", "+ ", "`"))
+            or re.match(r"^\d+\.\s", s)
+        ):
+            return False
+        lead_lines.append(s)
+    if not lead_lines:
+        return False
+    lead = _normalize_prose(" ".join(lead_lines))
+    return lead.startswith(desc)
+
+
 def to_agent_markdown(
     source: str,
     *,
@@ -362,7 +396,7 @@ def to_agent_markdown(
     if first.startswith("# ") and heading_id(first[2:])[0].strip().lower() == title.strip().lower():
         body = rest.lstrip("\n")
     head = [f"# {title}"]
-    if description:
+    if description and not _description_duplicates_lead(description, body):
         head += ["", f"> {description}"]
     block = instructions_block(instructions)
     if block:

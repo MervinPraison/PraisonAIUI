@@ -460,3 +460,97 @@ def test_plain_index_no_duplicate_h1_lifecycle_headers_and_multihost_worker(
     client = TestClient(create_site_app(out, mode="full"))
     r = client.get("/api/v1/pages")
     assert r.status_code == 200 and 'rel="deprecation"' in r.headers.get("link", "")
+
+
+def test_worker_canonical_headers_diagram_ssr_lede_dedup_and_git_lastmod(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from praisonaiui.compiler import page_meta
+
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "index.md").write_text("# Home\n\nWelcome to the docs.\n", encoding="utf-8")
+    (docs / "guide.md").write_text(
+        "# Install Guide\n\n"
+        "Install the package in under a minute using pip or uv on macOS and Linux.\n\n"
+        "```diagram\n"
+        "title: Install Flow\n"
+        "nodes:\n"
+        "  - title: Install\n"
+        "    description: Run pip install\n"
+        "    href: https://example.com/install\n"
+        "  - title: Bad Link\n"
+        "    href: javascript:alert(1)\n"
+        "```\n",
+        encoding="utf-8",
+    )
+    (docs / "custom.md").write_text(
+        "---\ntitle: Custom\ndescription: Distinct summary for search snippets.\n---\n\n"
+        "# Custom\n\nCompletely different opening paragraph.\n",
+        encoding="utf-8",
+    )
+
+    # Simulate a git repo where guide.md has a real commit date and custom.md hits a shallow boundary.
+    monkeypatch.setattr(page_meta, "git_root", lambda _start: str(tmp_path))
+    monkeypatch.setattr(
+        page_meta,
+        "git_last_updated",
+        lambda p: "2026-04-15" if p.name == "guide.md" else None,
+    )
+
+    cfg = Config.model_validate({
+        "site": {"title": "Subdomain Docs"},
+        "seo": {"siteUrl": "https://sub.praison.ai"},
+        "content": {"docs": {"dir": "docs"}},
+        "templates": {"docs": {"layout": "Default", "slots": {}}},
+        "routes": [{"match": "/docs/**", "template": "docs"}],
+    })
+    out = tmp_path / "site"
+    res = Compiler(cfg, base_path=tmp_path).compile(out)
+    assert res.success, res.error
+
+    # 1. Worker emits HTTPS/HSTS, canonical redirects, noindex+canonical on .md, and noindex on internal JSONs.
+    worker = (out / "_worker.js").read_text(encoding="utf-8")
+    assert "const STRIP_TRAILING_SLASH = true;" in worker
+    assert "Strict-Transport-Security" in worker
+    assert "ROOT_ALIASES" in worker
+    assert "NOINDEX_STATIC_PATHS" in worker
+    assert 'headers.set("X-Robots-Tag", "noindex, follow")' in worker
+    assert 'rel="canonical"' in worker
+
+    # Trailing-slash sites preserve trailing slashes in _worker.js.
+    cfg_ts = Config.model_validate({
+        "site": {"title": "Subdomain Docs"},
+        "seo": {"siteUrl": "https://sub.praison.ai", "trailingSlash": True},
+        "content": {"docs": {"dir": "docs"}},
+        "templates": {"docs": {"layout": "Default", "slots": {}}},
+        "routes": [{"match": "/docs/**", "template": "docs"}],
+    })
+    out_ts = tmp_path / "site_ts"
+    assert Compiler(cfg_ts, base_path=tmp_path).compile(out_ts).success
+    assert "const STRIP_TRAILING_SLASH = false;" in (out_ts / "_worker.js").read_text(encoding="utf-8")
+
+    # 2. Auto-extracted description duplicating opening paragraph is NOT repeated as blockquote;
+    #    distinct frontmatter description IS preserved.
+    guide_md = (out / "docs" / "guide.md").read_text(encoding="utf-8")
+    assert "> Install the package" not in guide_md
+    custom_md = (out / "docs" / "custom.md").read_text(encoding="utf-8")
+    assert "> Distinct summary for search snippets." in custom_md
+
+    guide_html = (out / "docs" / "guide.html").read_text(encoding="utf-8")
+    ssr = guide_html.split("<!--aiui-ssr-start-->", 1)[1].split("<!--aiui-ssr-end-->", 1)[0]
+    assert "<blockquote>" not in ssr
+    # 3. Diagram YAML renders as semantic <figure> in SSR with safe links, while .source.md keeps YAML.
+    assert '<figure class="aiui-ssr-diagram">' in ssr
+    assert "<figcaption>Install Flow</figcaption>" in ssr
+    assert 'href="https://example.com/install"' in ssr
+    assert "javascript:alert" not in ssr
+    assert "language-diagram" not in ssr
+    assert "```diagram" in (out / "docs" / "guide.source.md").read_text(encoding="utf-8")
+
+    # 4. Sitemap uses real git date even with lastUpdated=False, omits shallow-boundary pages, and sets dateModified.
+    sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
+    assert "<loc>https://sub.praison.ai/docs/guide</loc><lastmod>2026-04-15</lastmod>" in sitemap
+    assert "<loc>https://sub.praison.ai/docs/custom</loc></url>" in sitemap
+    guide_graph = _graph(guide_html)
+    assert guide_graph["TechArticle"]["dateModified"] == "2026-04-15"
