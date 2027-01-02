@@ -1,0 +1,1 @@
+["tree_view() renders an interactive collapsible hierarchy—ideal for file explorers, RAG document sources, or nested subagent trees.","Parameter Type Description nodes list[dict] Recursive node dicts (label, optional meta, badge, and children). title str Optional heading above the tree. default_expanded bool Expand parent folders on initial render (default False)."]

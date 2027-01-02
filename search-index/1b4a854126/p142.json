@@ -1,0 +1,1 @@
+["Use alert() for concise system status banners and callout() for rich Markdown-formatted notes, tips, or warnings.","Component Parameter Description alert message, variant, title Plain-text alert banner (info, success, warning, error). callout content, variant, title Highlighted box whose content renders sanitized Markdown."]

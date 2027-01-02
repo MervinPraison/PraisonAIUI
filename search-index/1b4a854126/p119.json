@@ -1,0 +1,1 @@
+["board() renders horizontal Kanban columns of cards—ideal for task queues, multi-agent pipelines, and review workflows.","Parameter Type Description columns list[dict] List of {id, title, limit?, cards: [...]} columns; cards accept card(), plain dicts, or any block node."]

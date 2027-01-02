@@ -1,0 +1,977 @@
+<!doctype html>
+<html data-aiui-look="paper" lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/7Ek57ZLML9deIrcY4HdfCR4y42dj4HUHVIpSP5gzmU=' 'sha256-1Mn/MgKSY4urEzxbH+dvW9IfJsEy6YSLz/ilMUTb1+0=' 'sha256-5VheH5RrdlP86Nlb6L8u3xVeFW6gzEgP3UGXUllMM1A=' 'sha256-8Xyoc8ViircHkTTr9r2muJt5cKZujhYulh4Z9kW/Rgc=' 'sha256-AzdOojKi6rO81LNif4x1aTHBz/axtXRelp7aMbVpiO0=' 'sha256-DKeuG1WwxgOpbA91FyYv5sx9XItuR137MlEMGrfrsRA=' 'sha256-IWHRGpklzvvDkSTo5sxsH6Jp/j7DeQjL4/d29X9mNqU=' 'sha256-IlrxVU7UsCSlCqLaN6LfUbi7+D8gu74OK0zTFq6VW4o=' 'sha256-LdRJ7GP+F5EzsKCPUjZbDszFNZKiwmYi9voL97pYSJU=' 'sha256-PjJDhSastfF/LtK7kC1cCI5Dkl5NvC2sv5SpEdu7q60=' 'sha256-RO1HIYd1oesdhqSGrb6MWpDdWnFPhLYGdTAhMEGaujg=' 'sha256-VsQCU4CB19zYdz5OmH3RKPfMSiuij0yY/oM4fRRH4WA=' 'sha256-WV0klNEXDZzsbECQZlp3vS3k52pfUAjHhTA9QQwn2ps=' 'sha256-frQsTQrslMp9b3uWPrQdujCacJflj18D2BGXsfkaIxU=' 'sha256-gJoMuYDLnmueBeg5JJkRx0SmK7pUcVCtkv5Oy8jUXXE=' 'sha256-gzL5nZCqVXkuwC8oJMYMZXXyF2gPDOAx00PQIhtCAoE=' 'sha256-l6bRNz7XGLnDN8Ukah23/OqV9JY/eLAWZrFiAt0xLLQ=' 'sha256-wtG5e6HNC8tBI8zGNlopcggZ/8Xv0H1sJ2g9Cf8th/M=' 'sha256-z1XNIjzsoiqBqPVHigyt0P1FDnJ3bubcB0AnPXz0fR4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob: https:; frame-src 'self' https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+  <script id="aiui-canonical-url">(function(){var p=location.pathname.replace(/\/+$/, '')||'/';if(p!==location.pathname){history.replaceState(null,'',p+location.search+location.hash);}})();</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Complete API reference for all built-in PraisonAIUI feature protocol endpoints…" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:locale" content="en_US" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <title>Features REST API Reference | PraisonAIUI</title>
+  <script>
+    (function(){document.documentElement.classList.add('aiui-js');try{var t=localStorage.getItem('aiui-theme-preference');var d=matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)||(!t&&d))document.documentElement.classList.add('dark');else if(t==='light')document.documentElement.classList.remove('dark');}catch(e){}})();
+  </script>
+  <link rel="stylesheet" href="/assets/theme.css">
+  <script type="module" crossorigin src="/assets/index-f192a94db2.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/preload-helper-PPVm8Dsz.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-51e2388d34.css">
+  <style>html.aiui-js [data-aiui-ssr]{display:none}</style>
+  <link rel="preload" href="/ui-config.json" as="fetch" crossorigin>
+  <link rel="canonical" href="https://ui.praison.ai/docs/api/features-api" />
+  <meta property="og:title" content="Features REST API Reference | PraisonAIUI" />
+  <meta property="og:description" content="Complete API reference for all built-in PraisonAIUI feature protocol endpoints…" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="PraisonAIUI" />
+  <meta name="twitter:title" content="Features REST API Reference | PraisonAIUI" />
+  <meta name="twitter:description" content="Complete API reference for all built-in PraisonAIUI feature protocol endpoints…" />
+  <meta name="is-agentic-site-type" content="content" />
+  <meta property="og:image" content="https://ui.praison.ai/og/docs/api/features-api.png" />
+  <meta name="twitter:site" content="@MervinPraison" />
+  <meta property="og:url" content="https://ui.praison.ai/docs/api/features-api" />
+  <meta name="twitter:image" content="https://ui.praison.ai/og/docs/api/features-api.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="alternate" type="text/markdown" href="https://ui.praison.ai/docs/api/features-api.md" />
+  <link rel="alternate" type="text/plain" href="https://ui.praison.ai/llms.txt" title="LLMs index" />
+  <script type="application/ld+json" id="aiui-jsonld" data-page="https://ui.praison.ai/docs/api/features-api">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://ui.praison.ai/#organization", "name": "PraisonAI", "url": "https://praison.ai", "description": "Open-source Python AI agent framework and web UI ecosystem for streaming chat, artifacts canvases, dashboards, and documentation sites.", "logo": {"@type": "ImageObject", "url": "https://ui.praison.ai/og/docs/index.png"}, "email": "contact@praison.com", "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "contact@praison.com", "url": "https://github.com/MervinPraison/PraisonAIUI/issues"}, "address": {"@type": "PostalAddress", "addressCountry": "GB"}, "sameAs": ["https://github.com/MervinPraison/PraisonAIUI", "https://pypi.org/project/aiui/", "https://x.com/MervinPraison", "https://youtube.com/@MervinPraison"]}, {"@type": "WebSite", "@id": "https://ui.praison.ai/#website", "name": "PraisonAIUI", "url": "https://ui.praison.ai/", "publisher": {"@id": "https://ui.praison.ai/#organization"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://ui.praison.ai/?q={search_term_string}"}, "query-input": "required name=search_term_string"}}, {"@type": "TechArticle", "@id": "https://ui.praison.ai/docs/api/features-api#article", "headline": "Features REST API Reference", "description": "Complete API reference for all built-in PraisonAIUI feature protocol endpoints…", "url": "https://ui.praison.ai/docs/api/features-api", "isPartOf": {"@id": "https://ui.praison.ai/#website"}, "publisher": {"@id": "https://ui.praison.ai/#organization"}, "mainEntityOfPage": "https://ui.praison.ai/docs/api/features-api", "author": {"@id": "https://ui.praison.ai/#organization"}, "dateModified": "2026-12-31", "image": "https://ui.praison.ai/og/docs/api/features-api.png"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "PraisonAIUI", "item": "https://ui.praison.ai/"}, {"@type": "ListItem", "position": 2, "name": "Features REST API Reference", "item": "https://ui.praison.ai/docs/api/features-api"}]}]}</script>
+</head>
+
+<body>
+  <div id="root"><!--aiui-ssr-start--><div data-aiui-ssr="true"><a href="#main-content">Skip to main content</a><header><nav aria-label="Site"><ul><li><a href="https://ui.praison.ai/">PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/getting-started/quickstart">Quick start</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI">GitHub</a></li></ul></nav></header><main id="main-content"><article><h1>Features REST API Reference</h1>
+<p>Complete API reference for all built-in PraisonAIUI feature protocol endpoints (48 default-enabled feature protocols across the core host, agent operations, and layout data, plus opt-in <code>builtin.video</code>).</p>
+<p>A running server describes every route it answers, plugins included, at <code>GET /api/openapi.json</code>, and the app shell&#x27;s API Reference page lets you try them: see <a href="https://ui.praison.ai/docs/features/api-reference">API Reference page and OpenAPI document</a>.</p>
+<h2>Feature Registry</h2>
+<h3>GET /api/features</h3>
+<p>List all registered features with health status.</p>
+<p><strong>Response:</strong></p>
+<pre><code class="language-json">{
+  "features": [
+    {
+      "name": "approvals",
+      "description": "Tool-execution approval management",
+      "health": {"status": "ok", "feature": "approvals"},
+      "routes": ["/api/approvals", "/api/approvals/{id}", ...]
+    }
+  ],
+  "count": 36
+}</code></pre>
+<hr />
+<h2>Approvals</h2>
+<p>Tool-execution approval management with policies, history, and SSE streaming.</p>
+<h3>GET /api/approvals</h3>
+<p>List all approvals.</p>
+<h3>POST /api/approvals</h3>
+<p>Create an approval request.</p>
+<pre><code class="language-json">// Request
+{"tool_name": "execute_command", "arguments": {"command": "rm -rf /tmp/test"}, "risk_level": "high", "agent_name": "SystemAgent"}
+
+// Response (201)
+{"id": "abc123", "tool_name": "execute_command", "status": "pending", "risk_level": "high", "risk_icon": "🟠", "created_at": 1709000000.0}</code></pre>
+<h3>GET /api/approvals/pending</h3>
+<p>List pending approvals only.</p>
+<h3>GET /api/approvals/history</h3>
+<p>List resolved approvals.</p>
+<h3>GET /api/approvals/policies</h3>
+<p>Get auto-approve/deny policies.</p>
+<pre><code class="language-json">// Response
+{"auto_approve_tools": ["read_file"], "always_deny_tools": [], "auto_approve_agents": [], "risk_threshold": "high"}</code></pre>
+<h3>PUT /api/approvals/policies</h3>
+<p>Update policies.</p>
+<h3>GET /api/approvals/stream</h3>
+<p>SSE stream for real-time approval notifications.</p>
+<h3>GET /api/approvals/{id}</h3>
+<p>Get single approval by ID.</p>
+<h3>POST /api/approvals/{id}/approve</h3>
+<p>Approve a pending request. Body: <code>{&quot;reason&quot;: &quot;...&quot;, &quot;always&quot;: false}</code></p>
+<pre><code class="language-json">// Response
+{"id": "abc123", "status": "approved", "resolved_at": 1709000001.0, "resolved_by": "admin"}</code></pre>
+<h3>POST /api/approvals/{id}/deny</h3>
+<p>Deny a pending request. Body: <code>{&quot;reason&quot;: &quot;...&quot;, &quot;always&quot;: false}</code></p>
+<hr />
+<h2>Channels</h2>
+<h3>GET /api/channels</h3>
+<p>List all configured channels with live gateway status.</p>
+<pre><code class="language-json">// Response
+{
+  "channels": [
+    {"id": "tg1", "name": "Support Bot", "platform": "telegram", "enabled": true, "running": true, "last_activity": 1709000000.0}
+  ],
+  "count": 1
+}</code></pre>
+<h3>POST /api/channels</h3>
+<p>Add a channel.</p>
+<pre><code class="language-json">// Request
+{"name": "Discord Bot", "platform": "discord", "enabled": true, "config": {"token": "..."}}
+
+// Response (201)
+{"id": "abc123", "name": "Discord Bot", "platform": "discord", "enabled": true, "running": false, "created_at": 1709000000.0}</code></pre>
+<h3>GET /api/channels/platforms</h3>
+<p>List supported platforms.</p>
+<pre><code class="language-json">// Response
+{"platforms": ["discord", "slack", "telegram", "whatsapp", "imessage", "signal", "googlechat", "nostr"]}</code></pre>
+<h3>GET /api/channels/{id}</h3>
+<p>Get channel details.</p>
+<h3>PUT /api/channels/{id}</h3>
+<p>Update channel configuration. Body fields: <code>name</code>, <code>platform</code>, <code>enabled</code>, <code>config</code>.</p>
+<h3>DELETE /api/channels/{id}</h3>
+<p>Remove a channel.</p>
+<h3>POST /api/channels/{id}/toggle</h3>
+<p>Toggle channel enabled/disabled.</p>
+<h3>GET /api/channels/{id}/status</h3>
+<p>Get live channel status (enriched via gateway).</p>
+<pre><code class="language-json">// Response
+{"id": "tg1", "name": "Support Bot", "platform": "telegram", "enabled": true, "running": true, "last_activity": 1709000000.0}</code></pre>
+<h3>POST /api/channels/{id}/restart</h3>
+<p>Restart a channel bot via the gateway. Returns status of restart attempt.</p>
+<pre><code class="language-json">// Response (gateway connected)
+{"id": "tg1", "status": "restarted", "running": true, "message": "Channel 'tg1' restarted successfully"}
+
+// Response (no gateway)
+{"id": "tg1", "status": "pending", "running": false, "message": "Channel marked for restart (no gateway connected)"}</code></pre>
+<h3>POST /api/channels/{id}/test</h3>
+<p>Send a connectivity test to a configured channel.</p>
+<hr />
+<h2>Schedules</h2>
+<h3>POST /api/schedules</h3>
+<p>Add a scheduled job.</p>
+<pre><code class="language-json">// Request
+{"name": "hourly-check", "message": "Run health check", "schedule": {"kind": "every", "every_seconds": 3600}}
+
+// Response (201)
+{"id": "job123", "name": "hourly-check", "schedule": {"kind": "every", "every_seconds": 3600}, "enabled": true}</code></pre>
+<h3>GET /api/schedules</h3>
+<p>List all scheduled jobs: <code>schedules</code>, <code>count</code>, and <code>cron_available</code> (false when the server lacks <code>croniter</code>, so cron schedules never run).</p>
+<h3>GET /api/schedules/{id}</h3>
+<p>Get job details.</p>
+<h3>PUT /api/schedules/{id}</h3>
+<p>Update schedule configuration. Body fields: <code>name</code>, <code>message</code>, <code>schedule</code>, <code>agent_name</code>, <code>enabled</code>.</p>
+<h3>DELETE /api/schedules/{id}</h3>
+<p>Remove a job.</p>
+<h3>POST /api/schedules/{id}/toggle</h3>
+<p>Toggle job enabled/disabled.</p>
+<h3>POST /api/schedules/{id}/run</h3>
+<p>Trigger job immediately; the job keeps <code>last_run_at</code>, <code>run_count</code> and <code>last_status</code>, and <code>GET /api/schedules/history</code> lists recent runs (in memory).</p>
+<h3>POST /api/schedules/{id}/stop</h3>
+<p>Stop a running scheduled job: it is disabled (kept on disk) and the reply carries <code>stopped_at</code>. Attempts to cancel via <code>AgentScheduler</code> if available.</p>
+<pre><code class="language-json">// Response
+{"id": "job123", "status": "stopped", "message": "Schedule 'hourly-check' stopped"}</code></pre>
+<h3>GET /api/schedules/{id}/stats</h3>
+<p>Get execution statistics for a schedule.</p>
+<pre><code class="language-json">// Response
+{"id": "job123", "name": "hourly-check", "total_runs": 24, "successful_runs": 23, "failed_runs": 1, "total_cost": 0.045, "last_run": 1709000000.0, "next_run": 1709003600.0}</code></pre>
+<hr />
+<h2>Jobs</h2>
+<h3>POST /api/jobs</h3>
+<p>Submit a new async job. Returns 202 Accepted.</p>
+<pre><code class="language-json">// Request
+{"prompt": "Analyze sales data", "agent": "analyst", "config": {"model": "gpt-4o", "timeout": 300}}
+
+// Response (202)
+{"id": "job_abc123", "status": "queued", "prompt": "Analyze sales data", "created_at": 1709000000.0}</code></pre>
+<h3>GET /api/jobs</h3>
+<p>List jobs with optional filters. Query: <code>?status=running</code>, <code>?limit=50</code>, <code>?offset=0</code></p>
+<pre><code class="language-json">// Response
+{"jobs": [...], "total": 5, "offset": 0, "limit": 50}</code></pre>
+<h3>GET /api/jobs/stats</h3>
+<p>Get executor statistics.</p>
+<pre><code class="language-json">// Response
+{"total_jobs": 100, "queued": 2, "running": 1, "succeeded": 90, "failed": 5, "cancelled": 2}</code></pre>
+<h3>GET /api/jobs/board</h3>
+<p>Return jobs grouped into status columns for the <strong>Jobs Board</strong> view.</p>
+<h3>GET /api/jobs/{id}</h3>
+<p>Get full job details.</p>
+<h3>GET /api/jobs/{id}/status</h3>
+<p>Get job status with progress info.</p>
+<pre><code class="language-json">// Response
+{"id": "job_abc123", "status": "running", "progress": 45, "started_at": 1709000001.0, "elapsed": 30.5}</code></pre>
+<h3>GET /api/jobs/{id}/result</h3>
+<p>Get job result. Returns 409 if not yet complete.</p>
+<pre><code class="language-json">// Response (completed)
+{"id": "job_abc123", "status": "succeeded", "result": "Analysis complete: revenue up 15%..."}
+
+// Response (not complete, 409)
+{"error": "Job not yet complete", "status": "running"}</code></pre>
+<h3>POST /api/jobs/{id}/cancel</h3>
+<p>Cancel a running or queued job. Returns 409 if already complete.</p>
+<h3>DELETE /api/jobs/{id}</h3>
+<p>Delete a completed job. Returns 409 if still running.</p>
+<h3>GET /api/jobs/{id}/stream</h3>
+<p>SSE stream for real-time job updates. Events: <code>status</code>, <code>progress</code>, <code>result</code>, <code>error</code>, <code>done</code>.</p>
+<pre><code>event: status
+data: {"status": "running"}
+
+event: progress
+data: {"progress": 45}
+
+event: result
+data: {"result": "Analysis complete..."}
+
+event: done
+data: {"status": "succeeded"}</code></pre>
+<hr />
+<h2>Usage</h2>
+<h3>GET /api/usage</h3>
+<p>Usage summary with totals and averages (alias: <code>GET /api/usage/summary</code>).</p>
+<pre><code class="language-json">// Response
+{"total_requests": 50, "total_input_tokens": 25000, "total_output_tokens": 12000, "total_cost_usd": 0.45, "avg_cost_per_request": 0.009}</code></pre>
+<h3>POST /api/usage/track</h3>
+<p>Track a usage event.</p>
+<pre><code class="language-json">// Request
+{"model": "gpt-4o", "input_tokens": 500, "output_tokens": 200, "session_id": "s1", "agent_name": "analyst"}
+
+// Response (201)
+{"id": "u_abc123", "model": "gpt-4o", "cost_usd": 0.00325, "timestamp": 1709000000.0}</code></pre>
+<h3>GET /api/usage/details</h3>
+<p>Detailed usage records. Query: <code>?limit=100</code>, <code>?offset=0</code></p>
+<h3>GET /api/usage/models</h3>
+<p>Per-model breakdown (tokens, cost, request count).</p>
+<h3>GET /api/usage/sessions</h3>
+<p>Per-session breakdown.</p>
+<h3>GET /api/usage/agents</h3>
+<p>Per-agent breakdown.</p>
+<h3>GET /api/usage/timeseries</h3>
+<p>Time-series data for charts. Query: <code>?hours=24</code>, <code>?bucket_minutes=60</code></p>
+<pre><code class="language-json">// Response
+{"buckets": [{"timestamp": 1709000000.0, "requests": 5, "tokens": 3000, "cost": 0.02}, ...]}</code></pre>
+<h3>GET /api/usage/costs</h3>
+<p>Get the model cost table (USD per 1K tokens).</p>
+<hr />
+<h2>Memory</h2>
+<h3>POST /api/memory</h3>
+<p>Add a memory entry.</p>
+<pre><code class="language-json">// Request
+{"text": "User prefers dark mode", "memory_type": "long"}
+
+// Response (201)
+{"id": "mem123", "text": "User prefers dark mode", "memory_type": "long", "created_at": 1709000000.0}</code></pre>
+<h3>POST /api/memory/search</h3>
+<p>Search memories.</p>
+<pre><code class="language-json">// Request
+{"query": "dark mode", "limit": 10, "memory_type": "all"}
+
+// Response
+{"results": [...], "count": 1}</code></pre>
+<h3>GET /api/memory</h3>
+<p>List all memories. Query: <code>?type=short|long|entity|all</code></p>
+<h3>GET /api/memory/session/{session_id}</h3>
+<p>List memories scoped to a single session.</p>
+<h3>GET /api/memory/status</h3>
+<p>Get memory backend status and counts.</p>
+<h3>GET /api/memory/{id}</h3>
+<p>Get single memory.</p>
+<h3>DELETE /api/memory/{id}</h3>
+<p>Delete single memory.</p>
+<h3>DELETE /api/memory</h3>
+<p>Clear memories. Query: <code>?type=all</code></p>
+<h3>POST /api/memory/context</h3>
+<p>Get memory context for prompt injection.</p>
+<pre><code class="language-json">// Request
+{"query": "user preferences", "limit": 5}
+
+// Response
+{"context": "Relevant memories:\n- The user prefers dark mode\n- User likes Python"}</code></pre>
+<hr />
+<h2>Extended Sessions</h2>
+<h3>GET /api/sessions</h3>
+<p>Sessions, newest first. Optional paging: <code>?limit=20&amp;offset=40</code>. Without <code>limit</code> every session is returned (as before). <code>count</code> is the number in this response, <code>total</code> the number of sessions. <code>GET /sessions</code> takes the same parameters and also reports <code>total</code>.</p>
+<h3>GET /api/sessions/search</h3>
+<p>Search sessions by title or message content (<code>?q=...</code>).</p>
+<h3>POST /api/sessions/{session_id}/fork</h3>
+<p>Fork an existing session into a new branch session.</p>
+<pre><code class="language-json">{"sessions": [{"id": "...", "title": "...", "message_count": 4, "updated_at": "..."}], "count": 20, "total": 312}</code></pre>
+<p>The file stores (<code>JSONFileDataStore</code>, <code>SDKFileDataStore</code>) keep each session&#x27;s row until its file changes, so a list re-reads only the sessions written since the last one.</p>
+<h3>GET /api/sessions/{session_id}/state</h3>
+<p>Get session state.</p>
+<h3>POST /api/sessions/{session_id}/state</h3>
+<p>Save session state.</p>
+<pre><code class="language-json">// Request
+{"state": {"mood": "happy", "level": 5}}</code></pre>
+<h3>POST /api/sessions/{session_id}/context</h3>
+<p>Build context from session state + memory.</p>
+<pre><code class="language-json">// Request
+{"query": "What's the user mood?"}</code></pre>
+<h3>POST /api/sessions/{session_id}/compact</h3>
+<p>Compact session data. Returns before/after stats.</p>
+<h3>POST /api/sessions/{session_id}/reset</h3>
+<p>Reset session. Body: <code>{&quot;mode&quot;: &quot;clear&quot;}</code></p>
+<h3>GET /api/sessions/{session_id}/preview</h3>
+<p>Formatted session preview without full history.</p>
+<h3>GET/POST /api/sessions/{session_id}/labels</h3>
+<p>Get or set session labels.</p>
+<h3>GET /api/sessions/{session_id}/usage</h3>
+<p>Get session usage statistics.</p>
+<hr />
+<h2>Skills</h2>
+<p>Tool catalog with 18 built-in tools across 7 categories (search, crawl, file, code, shell, skills, schedule).</p>
+<h3>GET /api/skills</h3>
+<p>List all tools. Query: <code>?category=search</code>, <code>?enabled=true</code>, <code>?search=web</code></p>
+<pre><code class="language-json">// Response
+{"skills": [{"id": "internet_search", "name": "internet_search", "category": "search", "enabled": true, "builtin": true, "required_keys": []}], "total": 18}</code></pre>
+<h3>GET /api/skills/categories</h3>
+<p>List tool categories.</p>
+<pre><code class="language-json">// Response
+{"categories": ["search", "crawl", "file", "code", "shell", "skills", "schedule"]}</code></pre>
+<h3>POST /api/skills</h3>
+<p>Register a custom skill.</p>
+<pre><code class="language-json">// Request
+{"name": "my_tool", "description": "Does something", "category": "custom"}
+
+// Response (201)
+{"id": "my_tool", "name": "my_tool", "category": "custom", "enabled": true, "builtin": false}</code></pre>
+<h3>GET /api/skills/{id}</h3>
+<p>Get tool details including required API keys.</p>
+<h3>PUT /api/skills/{id}</h3>
+<p>Update a custom skill.</p>
+<h3>DELETE /api/skills/{id}</h3>
+<p>Remove a custom skill (builtin tools cannot be deleted).</p>
+<h3>POST /api/skills/{id}/toggle</h3>
+<p>Toggle tool enabled/disabled.</p>
+<h3>PUT /api/skills/{id}/config</h3>
+<p>Set tool configuration or API keys.</p>
+<pre><code class="language-json">// Request
+{"TAVILY_API_KEY": "tvly-xxx"}</code></pre>
+<hr />
+<h2>Hooks</h2>
+<h3>POST /api/hooks</h3>
+<p>Register a hook.</p>
+<pre><code class="language-json">// Request
+{"name": "on_tool_call", "event": "tool_call", "type": "pre"}
+
+// Response (201)
+{"id": "hook123", "name": "on_tool_call", "event": "tool_call", "type": "pre"}</code></pre>
+<h3>GET /api/hooks</h3>
+<p>List all hooks.</p>
+<h3>GET /api/hooks/log</h3>
+<p>View hook execution log. Query: <code>?limit=20</code></p>
+<h3>GET /api/hooks/{id}</h3>
+<p>Get hook details.</p>
+<h3>POST /api/hooks/{id}/trigger</h3>
+<p>Trigger a hook manually.</p>
+<pre><code class="language-json">// Request
+{"data": {"tool": "test"}}
+
+// Response
+{"hook_id": "hook123", "result": "triggered"}</code></pre>
+<h3>DELETE /api/hooks/{id}</h3>
+<p>Remove hook.</p>
+<hr />
+<h2>Workflows</h2>
+<h3>POST /api/workflows</h3>
+<p>Create a workflow.</p>
+<pre><code class="language-json">// Request
+{"name": "deploy-pipeline", "description": "Build, test, deploy", "pattern": "pipeline", "steps": ["build", "test", "deploy"]}
+
+// Response (201)
+{"id": "wf123", "name": "deploy-pipeline", "pattern": "pipeline", "steps": ["build", "test", "deploy"]}</code></pre>
+<h3>GET /api/workflows</h3>
+<p>List all workflows.</p>
+<h3>GET /api/workflows/runs</h3>
+<p>List all workflow runs.</p>
+<h3>GET /api/workflows/runs/{run_id}</h3>
+<p>Get run details.</p>
+<h3>GET /api/workflows/{id}</h3>
+<p>Get workflow details.</p>
+<h3>POST /api/workflows/{id}/run</h3>
+<p>Execute a workflow.</p>
+<pre><code class="language-json">// Request
+{"input": {"env": "staging"}}
+
+// Response
+{"id": "run123", "status": "completed", "output": {"message": "Workflow 'deploy-pipeline' executed successfully"}}</code></pre>
+<h3>GET /api/workflows/{id}/status</h3>
+<p>Get workflow status (total runs, last run).</p>
+<h3>DELETE /api/workflows/{id}</h3>
+<p>Delete workflow.</p>
+<hr />
+<h2>Config Runtime</h2>
+<h3>GET /api/config/runtime</h3>
+<p>Get all runtime config.</p>
+<h3>PATCH /api/config/runtime</h3>
+<p>Merge config values.</p>
+<pre><code class="language-json">// Request
+{"model": "gpt-4o", "temperature": "0.7"}
+
+// Response
+{"config": {"model": "gpt-4o", "temperature": "0.7"}, "applied": 2}</code></pre>
+<h3>PUT /api/config/runtime</h3>
+<p>Replace entire config.</p>
+<h3>GET /api/config/runtime/history</h3>
+<p>Config change history. Query: <code>?limit=50</code></p>
+<h3>GET /api/config/runtime/{key}</h3>
+<p>Get single config key.</p>
+<h3>PUT /api/config/runtime/{key}</h3>
+<p>Set single config key.</p>
+<pre><code class="language-json">// Request
+{"value": "0.9"}</code></pre>
+<h3>DELETE /api/config/runtime/{key}</h3>
+<p>Delete config key.</p>
+<h3>GET /api/config/schema</h3>
+<p>JSON Schema for schema-driven form rendering.</p>
+<pre><code class="language-json">// Response
+{"sections": {"provider": {"type": "object", "properties": {"name": {"type": "string", "enum": ["openai", "anthropic", "google"]}}}, ...}}</code></pre>
+<h3>POST /api/config/validate</h3>
+<p>Validate config without applying.</p>
+<pre><code class="language-json">// Request
+{"provider": "openai", "model": "gpt-4o"}
+
+// Response
+{"valid": true, "errors": []}</code></pre>
+<h3>POST /api/config/apply</h3>
+<p>Validate and apply config changes.</p>
+<h3>GET /api/config/defaults</h3>
+<p>Get default values from schema.</p>
+<hr />
+<h2>Agents</h2>
+<p>Agent definition CRUD with model selection, system prompts, and duplication.</p>
+<h3>GET /api/agents/definitions</h3>
+<p>List all agent definitions. Agents registered in code (gateway agents and <code>aiui.register_agent()</code>) are included as read-only rows with <code>&quot;source&quot;: &quot;gateway&quot;</code>; a stored definition with the same id takes precedence.</p>
+<pre><code class="language-json">// Response
+{"agents": [{"id": "agent_abc", "name": "Research Assistant", "model": "gpt-4o", "icon": "🔬", "status": "active"}], "count": 1}</code></pre>
+<h3>POST /api/agents/definitions</h3>
+<p>Create a new agent.</p>
+<pre><code class="language-json">// Request
+{"name": "Research Assistant", "description": "Helps with research", "model": "gpt-4o", "temperature": 0.7, "system_prompt": "You are...", "instructions": "...", "tools": [], "icon": "🔬"}
+
+// Response (201)
+{"id": "agent_abc", "name": "Research Assistant", "model": "gpt-4o", "status": "active", "created_at": 1709000000.0}</code></pre>
+<h3>GET /api/agents/definitions/{id}</h3>
+<p>Get agent details.</p>
+<h3>PUT /api/agents/definitions/{id}</h3>
+<p>Update agent. Body fields: <code>name</code>, <code>description</code>, <code>model</code>, <code>temperature</code>, <code>system_prompt</code>, <code>instructions</code>, <code>tools</code>, <code>icon</code>.</p>
+<h3>DELETE /api/agents/definitions/{id}</h3>
+<p>Delete agent.</p>
+<h3>GET /api/agents/models</h3>
+<p>List available models (13 models across OpenAI, Anthropic, Google).</p>
+<pre><code class="language-json">// Response
+{"models": [{"id": "gpt-4o", "name": "GPT-4o", "provider": "openai"}, ...], "count": 13}</code></pre>
+<h3>POST /api/agents/run/{id}</h3>
+<p>Execute an agent via <code>praisonaiagents.Agent.start()</code>.</p>
+<pre><code class="language-json">// Request
+{"prompt": "Research the latest AI trends"}
+
+// Response
+{"result": "...", "model": "gpt-4o", "agent_id": "agent_abc"}</code></pre>
+<h3>POST /api/agents/duplicate/{id}</h3>
+<p>Duplicate an existing agent.</p>
+<pre><code class="language-json">// Response (201)
+{"id": "agent_xyz", "name": "Research Assistant (copy)", "model": "gpt-4o", "status": "active"}</code></pre>
+<hr />
+<h2>OpenAI-Compatible API</h2>
+<p>Drop-in replacement for OpenAI SDK. Use <code>base_url=&quot;http://localhost:8000/v1&quot;</code>.</p>
+<h3>GET /v1</h3>
+<p>API info with available endpoint list.</p>
+<h3>POST /v1/chat/completions</h3>
+<p>Chat completions (OpenAI-compatible).</p>
+<pre><code class="language-json">// Request
+{"model": "gpt-4o-mini", "messages": [{"role": "user", "content": "Hello!"}]}
+
+// Response
+{"id": "chatcmpl-xxx", "object": "chat.completion", "model": "gpt-4o-mini", "choices": [{"message": {"role": "assistant", "content": "..."}}]}</code></pre>
+<h3>POST /v1/completions</h3>
+<p>Legacy text completions.</p>
+<h3>POST /v1/embeddings</h3>
+<p>Create embeddings.</p>
+<pre><code class="language-json">// Request
+{"model": "text-embedding-3-small", "input": "Hello world"}</code></pre>
+<h3>POST /v1/images/generations</h3>
+<p>Generate images (DALL-E).</p>
+<h3>POST /v1/audio/transcriptions</h3>
+<p>Transcribe audio (Whisper).</p>
+<h3>POST /v1/audio/speech</h3>
+<p>Text to speech.</p>
+<h3>POST /v1/moderations</h3>
+<p>Content moderation.</p>
+<h3>GET /v1/models</h3>
+<p>List available models (13 models).</p>
+<h3>GET /v1/models/{id}</h3>
+<p>Get model info.</p>
+<h3>POST /v1/responses</h3>
+<p>OpenAI Responses API.</p>
+<h3>GET/POST /v1/files</h3>
+<p>File management.</p>
+<h3>GET/DELETE /v1/files/{id}</h3>
+<p>File operations.</p>
+<h3>GET/POST /v1/assistants</h3>
+<p>Assistants API. OpenAI shut its own down on 2026-08-26, so these routes need an endpoint that still serves it (<code>OPENAI_BASE_URL</code>). <code>GET</code> returns one page of up to 20 assistants, newest first, with <code>has_more: false</code>; <code>limit</code>, <code>order</code>, <code>after</code> and <code>before</code> are not applied.</p>
+<hr />
+<h2>Logs</h2>
+<p>Real-time log streaming via WebSocket. Every logs route reads one in-memory buffer (500 entries), so a clear empties what <code>GET /api/logs</code> returns too.</p>
+<h3>GET /api/logs</h3>
+<p>Recent entries, newest last. Query: <code>?level=ERROR</code>, <code>?limit=100</code>.</p>
+<pre><code class="language-json">{"logs": [{"timestamp": "...", "level": "ERROR", "logger": "...", "message": "..."}], "total": 42}</code></pre>
+<h3>WS /api/logs/stream</h3>
+<p>WebSocket for real-time log streaming. Query: <code>?level=INFO</code>, <code>?search=agent</code></p>
+<pre><code class="language-json">// Messages received
+{"type": "initial", "data": [...], "total": 100}
+{"type": "log", "data": {"timestamp": "...", "level": "INFO", "logger": "...", "message": "..."}}
+
+// Send filter update
+{"type": "filter", "level": "ERROR", "search": "error"}</code></pre>
+<h3>GET /api/logs/levels</h3>
+<p>Available log levels with colors.</p>
+<pre><code class="language-json">// Response
+{"levels": [{"name": "DEBUG", "color": "#6b7280", "priority": 10}, {"name": "INFO", "color": "#3b82f6", "priority": 20}, ...]}</code></pre>
+<h3>GET /api/logs/stats</h3>
+<p>Log buffer statistics.</p>
+<h3>POST /api/logs/clear</h3>
+<p>Clear the log buffer.</p>
+<hr />
+<h2>Auth</h2>
+<p>Multi-mode authentication (none, api_key, session, password).</p>
+<h3>GET /api/auth/status</h3>
+<p>Check current auth status.</p>
+<pre><code class="language-json">// Response
+{"authenticated": true, "mode": "api_key", "user": "admin"}</code></pre>
+<h3>GET /api/auth/config</h3>
+<p>Get auth configuration.</p>
+<pre><code class="language-json">// Response
+{"mode": "api_key", "session_timeout_hours": 24, "max_api_keys": 10}</code></pre>
+<h3>PUT /api/auth/config</h3>
+<p>Set auth configuration. Body: <code>{&quot;mode&quot;: &quot;session&quot;, &quot;session_timeout_hours&quot;: 48}</code></p>
+<h3>GET /api/auth/keys</h3>
+<p>List API keys.</p>
+<h3>POST /api/auth/keys</h3>
+<p>Create API key.</p>
+<pre><code class="language-json">// Request
+{"name": "CI/CD Key", "expires_days": 90}
+
+// Response (201)
+{"id": "key_abc", "name": "CI/CD Key", "key": "sk-xxx", "created_at": 1709000000.0}</code></pre>
+<h3>DELETE /api/auth/keys/{id}</h3>
+<p>Revoke API key.</p>
+<h3>POST /api/auth/login</h3>
+<p>Login with password.</p>
+<pre><code class="language-json">// Request
+{"password": "..."}
+
+// Response
+{"token": "sess_xxx", "expires_at": 1709086400.0}</code></pre>
+<h3>POST /api/auth/logout</h3>
+<p>Logout current session.</p>
+<h3>GET /api/auth/sessions</h3>
+<p>List active sessions.</p>
+<h3>POST /api/auth/password</h3>
+<p>Set or change password.</p>
+<hr />
+<h2>TTS (Text-to-Speech)</h2>
+<h3>GET /api/tts/voices</h3>
+<p>List available voices.</p>
+<pre><code class="language-json">// Response
+{"voices": [
+    {"id": "default", "name": "Default", "lang": "en-US"},
+    {"id": "google-us", "name": "Google US English", "lang": "en-US"},
+    {"id": "google-uk", "name": "Google UK English", "lang": "en-GB"}
+], "count": 3}</code></pre>
+<h3>POST /api/tts/synthesize</h3>
+<p>Synthesize speech from text.</p>
+<pre><code class="language-json">// Request
+{"text": "Hello from PraisonAI", "voice": "default"}
+
+// Response (browser)
+{"type": "browser_speech", "text": "Hello from PraisonAI", "voice": "default",
+ "instruction": "Use window.speechSynthesis.speak(new SpeechSynthesisUtterance(text))"}</code></pre>
+<hr />
+<h2>Marketplace</h2>
+<p>Plugin discovery, search, install, and management.</p>
+<h3>GET /api/marketplace/plugins</h3>
+<p>List all available plugins.</p>
+<pre><code class="language-json">// Response
+{"plugins": [
+    {"id": "web_search", "name": "Web Search", "category": "tools", "version": "1.0.0", "installed": false},
+    {"id": "code_executor", "name": "Code Executor", "category": "tools", "version": "1.0.0", "installed": false},
+    {"id": "file_manager", "name": "File Manager", "category": "tools", "version": "1.0.0", "installed": false},
+    {"id": "memory_plugin", "name": "Memory Plugin", "category": "memory", "version": "1.0.0", "installed": false}
+], "count": 4}</code></pre>
+<h3>POST /api/marketplace/search</h3>
+<p>Search plugins by query.</p>
+<pre><code class="language-json">// Request
+{"query": "search", "limit": 20}
+
+// Response
+{"results": [{"id": "web_search", "name": "Web Search", ...}], "count": 1}</code></pre>
+<h3>POST /api/marketplace/install</h3>
+<p>Install a plugin.</p>
+<pre><code class="language-json">// Request
+{"plugin_id": "web_search"}
+
+// Response
+{"status": "installed", "plugin": "web_search"}</code></pre>
+<h3>POST /api/marketplace/uninstall</h3>
+<p>Uninstall a plugin.</p>
+<pre><code class="language-json">// Request
+{"plugin_id": "web_search"}
+
+// Response
+{"status": "uninstalled", "plugin": "web_search"}</code></pre>
+<h3>GET /api/marketplace/plugins/{id}</h3>
+<p>Get plugin details.</p>
+<pre><code class="language-json">// Response
+{"id": "web_search", "name": "Web Search", "category": "tools",
+ "version": "1.0.0", "description": "Search the web using DuckDuckGo", "installed": true}</code></pre>
+<hr />
+<h2>Code Execution</h2>
+<p>Sandboxed code execution with language allowlists.</p>
+<h3>GET /api/code/languages</h3>
+<p>List supported languages.</p>
+<pre><code class="language-json">// Response
+{"languages": [
+    {"id": "python", "name": "Python", "version": "3.x"},
+    {"id": "javascript", "name": "JavaScript", "version": "ES2020"},
+    {"id": "bash", "name": "Bash", "version": "5.x"}
+], "count": 3}</code></pre>
+<h3>POST /api/code/execute</h3>
+<p>Execute Python code in the SDK sandbox after a human approves it. The request waits while a pending <code>execute_code</code> approval (risk <code>critical</code>) sits in <code>/api/approvals/pending</code>; see <a href="https://ui.praison.ai/docs/features/code-execution">Code Execution</a> for the opt-outs.</p>
+<pre><code class="language-json">// Request
+{"code": "print('hello')", "language": "python", "timeout": 30}
+
+// Response (approved → 200)
+{"language": "python", "status": "success", "output": "hello\n", "error": "",
+ "result": null, "sandbox": true}
+
+// Response (denied or approval timed out → 403)
+{"status": "denied", "language": "python", "error": "Not run: ..."}
+
+// Response (praisonaiagents not installed → 503, nothing runs)
+{"language": "python", "status": "degraded", "error": "Code execution needs the praisonaiagents package ...", "sandbox": true}
+
+// Response (disallowed language → 400)
+{"status": "error", "error": "Language 'ruby' not allowed",
+ "allowed": ["python", "bash", "javascript"]}</code></pre>
+<hr />
+<h2>PWA</h2>
+<p>Progressive Web App support — manifest, service worker, and installability.</p>
+<h3>GET /manifest.json</h3>
+<p>Web Application Manifest for installability.</p>
+<pre><code class="language-json">// Response
+{"name": "PraisonAI", "short_name": "AI", "start_url": "/",
+ "display": "standalone", "theme_color": "#1a1a2e", "background_color": "#16213e",
+ "icons": [{"src": "/api/pwa/icon/192", "sizes": "192x192", "type": "image/png"}, ...],
+ "orientation": "portrait-primary", "scope": "/"}</code></pre>
+<h3>GET /sw.js</h3>
+<p>Service Worker JavaScript with cache-first strategy.</p>
+<h3>GET /api/pwa/config</h3>
+<p>PWA configuration details.</p>
+<pre><code class="language-json">// Response
+{"manifest": {...}, "has_sw": true}</code></pre>
+<hr />
+<h2>i18n</h2>
+<p>Internationalization with locale switching and string lookup.</p>
+<h3>GET /api/i18n/locales</h3>
+<p>List available locales.</p>
+<pre><code class="language-json">// Response
+{"locales": [
+    {"code": "en", "name": "English", "native": "English"},
+    {"code": "es", "name": "Spanish", "native": "Español"},
+    {"code": "fr", "name": "French", "native": "Français"}
+], "count": 3}</code></pre>
+<h3>GET /api/i18n/strings/{locale}</h3>
+<p>Get all strings for a locale.</p>
+<pre><code class="language-json">// Response
+{"locale": "es", "strings": {
+    "app.title": "PraisonAI", "app.welcome": "Bienvenido a PraisonAI",
+    "chat.send": "Enviar", "nav.dashboard": "Panel", ...
+}, "count": 11}</code></pre>
+<h3>POST /api/i18n/translate</h3>
+<p>Translate a key with optional variables.</p>
+<pre><code class="language-json">// Request
+{"key": "app.welcome", "locale": "fr"}
+
+// Response
+{"key": "app.welcome", "text": "Bienvenue sur PraisonAI"}</code></pre>
+<h3>GET /api/i18n/locale</h3>
+<p>Get current default locale.</p>
+<pre><code class="language-json">// Response
+{"locale": "en"}</code></pre>
+<h3>POST /api/i18n/locale</h3>
+<p>Set default locale.</p>
+<pre><code class="language-json">// Request
+{"locale": "fr"}
+
+// Response
+{"locale": "fr"}</code></pre>
+<hr />
+<h2>Device Pairing</h2>
+<p>Pair devices to sessions using short hex codes.</p>
+<h3>POST /api/pairing/create</h3>
+<p>Generate a pairing code.</p>
+<pre><code class="language-json">// Request
+{"session_id": "my-session"}
+
+// Response (201)
+{"code": "723BE2", "session_id": "my-session",
+ "created_at": 1772834103.42, "expires_at": 1772834403.42, "used": false}</code></pre>
+<h3>POST /api/pairing/validate</h3>
+<p>Validate and consume a pairing code.</p>
+<pre><code class="language-json">// Request
+{"code": "723BE2"}
+
+// Response (valid)
+{"valid": true, "device_id": "f408fdebd954d8da", "session_id": "my-session"}
+
+// Response (reused → 400)
+{"valid": false, "error": "Code already used"}
+
+// Response (expired → 400)
+{"valid": false, "error": "Code expired"}</code></pre>
+<h3>GET /api/pairing/devices</h3>
+<p>List paired devices. Query: <code>?session_id=my-session</code></p>
+<pre><code class="language-json">// Response
+{"devices": [{"device_id": "f408fdebd954d8da", "session_id": "my-session",
+  "paired_at": 1772834103.56, "user_agent": "unknown"}], "count": 1}</code></pre>
+<h3>DELETE /api/pairing/devices/{id}</h3>
+<p>Remove a paired device.</p>
+<pre><code class="language-json">// Response
+{"deleted": "f408fdebd954d8da"}
+
+// Response (not found → 404)
+{"error": "Device not found"}</code></pre>
+<hr />
+<h2>Media Analysis</h2>
+<p>Image understanding, OCR, and object detection via VisionAgent.</p>
+<h3>GET /api/media/capabilities</h3>
+<p>List analysis capabilities.</p>
+<pre><code class="language-json">// Response
+{"capabilities": ["image_description", "ocr", "object_detection", "image_qa"], "count": 4}</code></pre>
+<h3>POST /api/media/analyze</h3>
+<p>Analyze an image.</p>
+<pre><code class="language-json">// Request
+{"url": "https://example.com/photo.jpg", "prompt": "What is in this image?"}
+// or
+{"base64_data": "iVBORw0KGgo...", "mime_type": "image/png"}
+
+// Response (SDK available)
+{"analysis": "The image shows a sunset...", "status": "success", "provider": "sdk"}
+
+// Response (simulated)
+{"analysis": "[Simulated] Image analysis for: ...",
+ "status": "simulated", "provider": "fallback",
+ "note": "Install praisonaiagents for real analysis"}
+
+// Response (no image → 400)
+{"error": "No image provided", "status": "error"}</code></pre>
+<h3>POST /api/media/ocr</h3>
+<p>Extract text from an image.</p>
+<pre><code class="language-json">// Request
+{"url": "https://example.com/document.png"}
+
+// Response
+{"text": "Extracted text from the document...", "status": "success", "provider": "sdk"}</code></pre>
+<hr />
+<h2>Guardrails</h2>
+<p>Input/output safety guardrails — validation rules, violation tracking, and registration.</p>
+<h3>GET /api/guardrails</h3>
+<p>List all registered guardrails.</p>
+<pre><code class="language-json">// Response
+{"guardrails": [], "total": 0, "gateway_connected": true}</code></pre>
+<h3>GET /api/guardrails/status</h3>
+<p>Guardrails feature health.</p>
+<pre><code class="language-json">// Response
+{"status": "ok", "feature": "guardrails", "gateway_connected": true, "gateway_agent_count": 2}</code></pre>
+<h3>GET /api/guardrails/violations</h3>
+<p>List guardrail violations.</p>
+<pre><code class="language-json">// Response
+{"violations": [], "total": 0, "time_window": "24h"}</code></pre>
+<h3>POST /api/guardrails/register</h3>
+<p>Register a guardrail rule.</p>
+<pre><code class="language-json">// Request
+{"name": "no-pii", "type": "output", "pattern": "\\b\\d{3}-\\d{2}-\\d{4}\\b", "action": "block"}
+
+// Response (201)
+{"id": "gr_abc", "name": "no-pii", "type": "output", "status": "active"}</code></pre>
+<h3>DELETE /api/guardrails/{guardrail_id}</h3>
+<p>Remove a registered guardrail rule.</p>
+<hr />
+<h2>Eval</h2>
+<p>Agent evaluation — accuracy scoring, judge models, and evaluation runs.</p>
+<h3>GET /api/eval</h3>
+<p>Overview of evaluation state.</p>
+<pre><code class="language-json">// Response
+{"evaluations": [], "total": 0, "gateway_connected": true}</code></pre>
+<h3>GET /api/eval/status</h3>
+<p>Eval feature health.</p>
+<pre><code class="language-json">// Response
+{"status": "ok", "feature": "eval", "gateway_connected": true, "gateway_agent_count": 2}</code></pre>
+<h3>GET /api/eval/scores</h3>
+<p>Get evaluation scores.</p>
+<pre><code class="language-json">// Response
+{"scores": [], "total": 0, "avg_score": null}</code></pre>
+<h3>GET /api/eval/judges</h3>
+<p>List configured judge models.</p>
+<pre><code class="language-json">// Response
+{"judges": ["gpt-4o", "claude-3-5-sonnet"], "total": 2}</code></pre>
+<h3>POST /api/eval/run</h3>
+<p>Run an evaluation.</p>
+<pre><code class="language-json">// Request
+{"agent_name": "assistant", "test_cases": [{"input": "What is 2+2?", "expected": "4"}]}
+
+// Response
+{"run_id": "eval_abc", "status": "completed", "scores": [{"accuracy": 1.0}]}</code></pre>
+<hr />
+<h2>Telemetry</h2>
+<p>Performance monitoring — metrics collection, performance stats, and profiling.</p>
+<h3>GET /api/telemetry</h3>
+<p>Telemetry overview.</p>
+<pre><code class="language-json">// Response
+{"metrics": [], "total": 0, "collection_active": true, "gateway_connected": true}</code></pre>
+<h3>GET /api/telemetry/status</h3>
+<p>Telemetry feature health.</p>
+<pre><code class="language-json">// Response
+{"status": "ok", "feature": "telemetry", "gateway_connected": true, "gateway_agent_count": 2}</code></pre>
+<h3>GET /api/telemetry/metrics</h3>
+<p>Get collected metrics.</p>
+<pre><code class="language-json">// Response
+{"metrics": [], "total": 0, "types": ["counter", "gauge", "histogram"]}</code></pre>
+<h3>GET /api/telemetry/performance</h3>
+<p>Get performance statistics.</p>
+<pre><code class="language-json">// Response
+{"performance": {"avg_response_time_ms": null, "p95_response_time_ms": null, "total_requests": 0}}</code></pre>
+<h3>GET /api/telemetry/profiling</h3>
+<p>Get profiling data.</p>
+<pre><code class="language-json">// Response
+{"profiles": [], "total": 0, "profiling_enabled": false}</code></pre>
+<h3>POST /api/telemetry/record</h3>
+<p>Record a telemetry event.</p>
+<pre><code class="language-json">// Request
+{"metric": "response_time", "value": 150, "tags": {"agent": "assistant"}}
+
+// Response (201)
+{"id": "tel_abc", "metric": "response_time", "recorded_at": 1709000000.0}</code></pre>
+<hr />
+<h2>Traces</h2>
+<p>Distributed tracing and observability — span recording, trace lookup, and span details.</p>
+<h3>GET /api/traces</h3>
+<p>List recent traces.</p>
+<pre><code class="language-json">// Response
+{"traces": [], "total": 0, "gateway_connected": true}</code></pre>
+<h3>GET /api/traces/status</h3>
+<p>Tracing feature health.</p>
+<pre><code class="language-json">// Response
+{"status": "ok", "feature": "tracing", "gateway_connected": true, "gateway_agent_count": 2}</code></pre>
+<h3>GET /api/traces/spans</h3>
+<p>List trace spans.</p>
+<pre><code class="language-json">// Response
+{"spans": [], "total": 0, "filters": ["agent_name", "status", "duration"]}</code></pre>
+<h3>POST /api/traces/record</h3>
+<p>Record a trace span.</p>
+<pre><code class="language-json">// Request
+{"trace_id": "tr_abc", "span_name": "agent.chat", "duration_ms": 250, "status": "ok"}
+
+// Response (201)
+{"id": "span_abc", "trace_id": "tr_abc", "recorded_at": 1709000000.0}</code></pre>
+<h3>GET /api/traces/{trace_id}</h3>
+<p>Get full trace details.</p>
+<pre><code class="language-json">// Response
+{"trace_id": "tr_abc", "spans": [{"id": "span_abc", "name": "agent.chat", "duration_ms": 250}], "total_duration_ms": 250}</code></pre>
+<hr />
+<h2>Security</h2>
+<p>Security monitoring — audit logging, configuration review, and access control.</p>
+<h3>GET /api/security</h3>
+<p>Security overview.</p>
+<pre><code class="language-json">// Response
+{"audit_events": [], "total": 0, "security_level": "standard", "gateway_connected": true}</code></pre>
+<h3>GET /api/security/status</h3>
+<p>Security feature health.</p>
+<pre><code class="language-json">// Response
+{"status": "ok", "feature": "security", "gateway_connected": true, "gateway_agent_count": 2}</code></pre>
+<h3>GET /api/security/audit</h3>
+<p>Get audit log entries.</p>
+<pre><code class="language-json">// Response
+{"events": [], "total": 0, "filters": ["severity", "actor", "action", "timestamp"]}</code></pre>
+<h3>GET /api/security/config</h3>
+<p>Get security configuration.</p>
+<pre><code class="language-json">// Response
+{"config": {"auth_mode": "none", "rate_limiting": false, "cors_origins": ["*"]}, "recommendations": []}</code></pre>
+<hr />
+<h2>Chat</h2>
+<p>Protocol-driven real-time agent chat (<code>builtin.chat</code>). See <a href="https://ui.praison.ai/docs/features/gateway-chat">Gateway Chat</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>POST</code></td><td><code>/api/chat/send</code></td><td>Send a chat message. Returns <code>{&quot;status&quot;: &quot;sent&quot;}</code> before the reply exists; the assistant message reaches <code>/api/chat/history/{session_id}</code> when the run finishes, and the reply streams over <code>/api/chat/ws</code></td></tr><tr><td><code>GET</code></td><td><code>/api/chat/context-stats</code></td><td>Context window and token statistics for active sessions</td></tr><tr><td><code>GET</code></td><td><code>/api/chat/history/{session_id}</code></td><td>Retrieve message history for a session</td></tr><tr><td><code>POST</code></td><td><code>/api/chat/abort</code></td><td>Abort an in-progress reply</td></tr><tr><td><code>WS</code></td><td><code>/api/chat/ws</code></td><td>Bidirectional chat WebSocket stream</td></tr></tbody></table>
+<hr />
+<h2>Attachments</h2>
+<p>Safe file uploads for chat and <code>aiui.file_upload()</code> (<code>builtin.chat</code>). See <a href="https://ui.praison.ai/docs/features/attachments">Attachments</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>POST</code></td><td><code>/api/chat/attachments</code></td><td>Upload a file (<code>multipart/form-data</code>); returns safe metadata (UUID, filename, MIME, size) without server paths</td></tr><tr><td><code>GET</code></td><td><code>/api/chat/attachments/{session_id}</code></td><td>List attachments uploaded for a session</td></tr><tr><td><code>DELETE</code></td><td><code>/api/chat/attachments/{attachment_id}</code></td><td>Delete an attachment</td></tr><tr><td><code>GET</code></td><td><code>/api/chat/media/{attachment_id}</code></td><td>Stream/download an uploaded attachment</td></tr></tbody></table>
+<hr />
+<h2>A2UI Surfaces</h2>
+<p>Agent-driven interactive UI surfaces (<code>builtin.canvas</code>). See <a href="https://ui.praison.ai/docs/features/a2ui-canvas">A2UI Canvas</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/surfaces</code></td><td>List active surfaces</td></tr><tr><td><code>GET</code></td><td><code>/api/surfaces/capabilities</code></td><td>Supported A2UI catalog capabilities</td></tr><tr><td><code>GET</code></td><td><code>/api/surfaces/{surface_id}</code></td><td>Get current component tree and data model for a surface</td></tr><tr><td><code>POST</code></td><td><code>/api/surfaces/{surface_id}/messages</code></td><td>Push A2UI surface update messages</td></tr><tr><td><code>POST</code></td><td><code>/api/surfaces/{surface_id}/action</code></td><td>Dispatch a user action from a surface (alias: <code>/api/surfaces/{surface_id}/actions</code>)</td></tr><tr><td><code>DELETE</code></td><td><code>/api/surfaces/{surface_id}</code></td><td>Remove a surface</td></tr></tbody></table>
+<hr />
+<h2>Replay</h2>
+<p>Recorded agent run playback (<code>builtin.replay</code>). See <a href="https://ui.praison.ai/docs/features/replay">Replay</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/replay/runs</code></td><td>List recorded runs</td></tr><tr><td><code>GET</code></td><td><code>/api/replay/runs/{run_id}/events</code></td><td>Fetch step-by-step events for a run</td></tr><tr><td><code>GET</code></td><td><code>/api/replay/runs/{run_id}/stream</code></td><td>Stream live replay events (SSE)</td></tr><tr><td><code>POST</code></td><td><code>/api/replay/run</code></td><td>Start a new recorded run</td></tr></tbody></table>
+<hr />
+<h2>Kanban</h2>
+<p>Multi-agent task board (<code>builtin.work</code>). See <a href="https://ui.praison.ai/docs/features/work-hub-and-kanban">Work Hub &amp; Kanban</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/kanban/board</code></td><td>Columns and cards (<code>?board=default&amp;tenant=...&amp;archived=false</code>)</td></tr><tr><td><code>GET</code></td><td><code>/api/kanban/boards</code></td><td>List available boards</td></tr><tr><td><code>POST</code></td><td><code>/api/kanban/tasks</code></td><td>Create a task (<code>201</code>)</td></tr><tr><td><code>POST</code></td><td><code>/api/kanban/tasks/bulk</code></td><td>Bulk move <code>task_ids</code> to a <code>status</code></td></tr><tr><td><code>GET</code> / <code>PATCH</code> / <code>DELETE</code></td><td><code>/api/kanban/tasks/{task_id}</code></td><td>Read, update, or delete a task</td></tr><tr><td><code>POST</code></td><td><code>/api/kanban/tasks/{task_id}/move</code></td><td>Move a task to another column</td></tr><tr><td><code>POST</code></td><td><code>/api/kanban/tasks/{task_id}/comments</code></td><td>Append a comment to a task</td></tr><tr><td><code>GET</code></td><td><code>/api/kanban/events</code></td><td>SSE stream of board events</td></tr><tr><td><code>GET</code></td><td><code>/api/kanban/health</code></td><td>Kanban store health and task counts</td></tr></tbody></table>
+<hr />
+<h2>Subagents</h2>
+<p>Subagent hierarchy and delegation tree (<code>builtin.agents</code>). See <a href="https://ui.praison.ai/docs/features/subagent-tree">Subagent Tree</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/subagents</code></td><td>List all recorded subagent runs</td></tr><tr><td><code>POST</code></td><td><code>/api/subagents</code></td><td>Spawn a sub-agent (background by default)</td></tr><tr><td><code>GET</code></td><td><code>/api/subagents/{session_id}</code></td><td>Get subagent delegation tree for a session</td></tr><tr><td><code>GET</code></td><td><code>/api/subagents/item/{subagent_id}</code></td><td>Get one sub-agent record</td></tr><tr><td><code>POST</code></td><td><code>/api/subagents/item/{subagent_id}/messages</code></td><td>Send a follow-up message to a sub-agent</td></tr><tr><td><code>POST</code></td><td><code>/api/subagents/item/{subagent_id}/cancel</code></td><td>Cancel a running sub-agent</td></tr></tbody></table>
+<hr />
+<h2>Knowledge</h2>
+<p>Knowledge base and RAG store (<code>builtin.knowledge</code>). See <a href="https://ui.praison.ai/docs/features/knowledge-embeddings">Knowledge &amp; Embeddings</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/knowledge</code></td><td>List knowledge entries</td></tr><tr><td><code>POST</code></td><td><code>/api/knowledge</code></td><td>Add a text entry</td></tr><tr><td><code>POST</code></td><td><code>/api/knowledge/search</code></td><td>Semantic or keyword search</td></tr><tr><td><code>POST</code></td><td><code>/api/knowledge/add-file</code></td><td>Upload and ingest a file</td></tr><tr><td><code>GET</code></td><td><code>/api/knowledge/status</code></td><td>Backend status and entry count</td></tr><tr><td><code>DELETE</code></td><td><code>/api/knowledge</code></td><td>Clear all entries</td></tr><tr><td><code>GET</code> / <code>DELETE</code></td><td><code>/api/knowledge/{entry_id}</code></td><td>Fetch or delete a single entry</td></tr></tbody></table>
+<hr />
+<h2>Nodes &amp; Instances</h2>
+<p>Execution node registry and presence (<code>builtin.nodes</code>). See <a href="https://ui.praison.ai/docs/features/nodes">Execution Nodes</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code> / <code>POST</code></td><td><code>/api/nodes</code></td><td>List or register execution nodes</td></tr><tr><td><code>GET</code> / <code>PUT</code> / <code>DELETE</code></td><td><code>/api/nodes/{node_id}</code></td><td>Read, update, or remove a node</td></tr><tr><td><code>GET</code></td><td><code>/api/nodes/{node_id}/status</code></td><td>Node online status and last heartbeat</td></tr><tr><td><code>GET</code> / <code>PUT</code></td><td><code>/api/nodes/{node_id}/agents</code></td><td>List or assign agents on a node</td></tr><tr><td><code>GET</code></td><td><code>/api/nodes/instances</code></td><td>List connected instances (alias: <code>GET /api/instances</code>)</td></tr><tr><td><code>POST</code></td><td><code>/api/instances/heartbeat</code></td><td>Report instance presence heartbeat</td></tr></tbody></table>
+<hr />
+<h2>MCP Servers &amp; Connect</h2>
+<p>Model Context Protocol server registry (<code>builtin.mcp</code>) and editor setup (<code>builtin.connect</code>). See <a href="https://ui.praison.ai/docs/features/mcp">MCP</a> and <a href="https://ui.praison.ai/docs/features/connect">Connect</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/mcp/servers</code></td><td>List configured MCP servers and connection status</td></tr><tr><td><code>POST</code></td><td><code>/api/mcp/connect</code></td><td>Connect an MCP server</td></tr><tr><td><code>POST</code></td><td><code>/api/mcp/disconnect/{server_id}</code></td><td>Disconnect an MCP server</td></tr><tr><td><code>GET</code></td><td><code>/api/connect</code></td><td>Editor client setup snippets (Cursor, VS Code, Claude, Codex)</td></tr><tr><td><code>GET</code></td><td><code>/api/connect/tools</code></td><td>Tools exposed by this server&#x27;s MCP endpoint</td></tr></tbody></table>
+<hr />
+<h2>Config Hot-Reload</h2>
+<p>File watcher for live config reloads (<code>builtin.config</code>). See <a href="https://ui.praison.ai/docs/features/config-hot-reload">Config Hot-Reload</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/config/watcher</code></td><td>Current watcher status and watched files</td></tr><tr><td><code>POST</code></td><td><code>/api/config/watcher/start</code></td><td>Start watching config files</td></tr><tr><td><code>POST</code></td><td><code>/api/config/watcher/stop</code></td><td>Stop watching config files</td></tr><tr><td><code>POST</code></td><td><code>/api/config/reload</code></td><td>Force an immediate config reload</td></tr></tbody></table>
+<hr />
+<h2>Training Lab</h2>
+<p>Inspect <code>praisonai-train</code> sessions and apply training profiles (<code>builtin.training</code>). See <a href="https://ui.praison.ai/docs/features/training">Training Lab</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/training/status</code></td><td>Package status, storage directory, and session count</td></tr><tr><td><code>GET</code></td><td><code>/api/training/sessions</code></td><td>List session summaries (<code>?limit=50&amp;agent_id=...</code>)</td></tr><tr><td><code>GET</code></td><td><code>/api/training/sessions/{session_id}</code></td><td>Full report, iterations, and best iteration</td></tr><tr><td><code>POST</code></td><td><code>/api/training/sessions/{session_id}/apply</code></td><td>Apply training profile to <code>agent_id</code></td></tr></tbody></table>
+<hr />
+<h2>OpenAPI Specification</h2>
+<p>Self-describing OpenAPI document (<code>builtin.api-reference</code>). See <a href="https://ui.praison.ai/docs/features/api-reference">API Reference</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/openapi.json</code></td><td>Generated OpenAPI 3.x document for all mounted routes</td></tr></tbody></table>
+<hr />
+<h2>Theme</h2>
+<p>Live theme presets and custom palettes (<code>builtin.theme-picker</code>). See <a href="https://ui.praison.ai/docs/features/theme-system">Theme System</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code> / <code>PUT</code></td><td><code>/api/theme</code></td><td>Read or update active theme preset, dark mode, and radius</td></tr><tr><td><code>GET</code></td><td><code>/api/theme/presets</code></td><td>List built-in and custom theme presets</td></tr><tr><td><code>POST</code></td><td><code>/api/theme/register</code></td><td>Register a custom theme preset</td></tr><tr><td><code>DELETE</code></td><td><code>/api/theme/{name}</code></td><td>Delete a custom theme preset</td></tr></tbody></table>
+<hr />
+<h2>AG-UI</h2>
+<p>CopilotKit-compatible SSE endpoint (<code>builtin.agui</code>). See <a href="https://ui.praison.ai/docs/features/agui">AG-UI Protocol</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>POST</code></td><td><code>/agui</code></td><td>Stream an AG-UI run (<code>text/event-stream</code>)</td></tr><tr><td><code>OPTIONS</code></td><td><code>/agui</code></td><td>CORS preflight</td></tr><tr><td><code>GET</code></td><td><code>/agui/status</code></td><td>Availability check (<code>available</code> | <code>unavailable</code>)</td></tr></tbody></table>
+<hr />
+<h2>Browser Automation</h2>
+<p>Playwright/CDP browser agent control (<code>builtin.browser-automation</code>). See <a href="https://ui.praison.ai/docs/features/browser-automation">Browser Automation</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/browser/status</code></td><td>Browser runtime availability</td></tr><tr><td><code>POST</code></td><td><code>/api/browser/run</code></td><td>Run a browser automation task</td></tr></tbody></table>
+<hr />
+<h2>Model Fallback</h2>
+<p>LiteLLM routing and fallback chains (<code>builtin.model-fallback</code>). See <a href="https://ui.praison.ai/docs/features/model-fallback">Model Fallback</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/models</code></td><td>List configured models and fallback chain</td></tr><tr><td><code>PUT</code></td><td><code>/api/models/fallback</code></td><td>Update model fallback order</td></tr></tbody></table>
+<hr />
+<h2>Protocol Versioning</h2>
+<p>WebSocket protocol version negotiation (<code>builtin.protocol</code>). See <a href="https://ui.praison.ai/docs/features/protocol-versioning">Protocol Versioning</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/protocol</code></td><td>Server protocol version and capabilities</td></tr><tr><td><code>POST</code></td><td><code>/api/protocol/negotiate</code></td><td>Negotiate a compatible client/server protocol version</td></tr></tbody></table>
+<hr />
+<h2>Realtime Voice</h2>
+<p>Speech-to-text transcription and realtime voice sessions (<code>builtin.realtime</code>). See <a href="https://ui.praison.ai/docs/features/realtime-voice-input">Voice Input</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/realtime/voice</code></td><td>Voice input availability, max duration, and max bytes</td></tr><tr><td><code>POST</code></td><td><code>/api/realtime/transcribe</code></td><td>Transcribe raw audio body (<code>Content-Type: audio/*</code>) to <code>{&quot;text&quot;: &quot;...&quot;}</code></td></tr><tr><td><code>POST</code></td><td><code>/api/realtime/session</code></td><td>Create a realtime voice session</td></tr><tr><td><code>DELETE</code></td><td><code>/api/realtime/session/{session_id}</code></td><td>Close a realtime session</td></tr><tr><td><code>WS</code></td><td><code>/ws/realtime/{session_id}</code></td><td>Bidirectional realtime voice WebSocket</td></tr></tbody></table>
+<hr />
+<h2>Notifications</h2>
+<p>In-app bell inbox and live notification feed (<code>builtin.notifications</code>). See <a href="https://ui.praison.ai/docs/features/notifications">Notifications</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code> / <code>POST</code> / <code>DELETE</code></td><td><code>/api/notifications</code></td><td>List, push, or clear notifications</td></tr><tr><td><code>POST</code></td><td><code>/api/notifications/read-all</code></td><td>Mark all notifications read</td></tr><tr><td><code>GET</code></td><td><code>/api/notifications/stream</code></td><td>SSE stream of live notifications</td></tr><tr><td><code>POST</code></td><td><code>/api/notifications/{notification_id}/read</code></td><td>Mark one notification read</td></tr><tr><td><code>DELETE</code></td><td><code>/api/notifications/{notification_id}</code></td><td>Delete one notification</td></tr></tbody></table>
+<hr />
+<h2>Layout Data (Artifacts &amp; Run Ledger)</h2>
+<p>Mounted automatically when the owning layout is offered (<code>chat-canvas</code> for <code>builtin.artifacts</code>; <code>command</code> or <code>mission</code> for <code>builtin.run-ledger</code>). See <a href="https://ui.praison.ai/docs/features/layout-data">Layout Data</a>.</p>
+<table><thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/api/artifacts</code></td><td>Index of artifacts produced across chat sessions</td></tr><tr><td><code>GET</code> / <code>DELETE</code></td><td><code>/api/artifacts/{session_id}</code></td><td>List or delete all artifacts for a session</td></tr><tr><td><code>PUT</code> / <code>DELETE</code></td><td><code>/api/artifacts/{session_id}/{key:path}</code></td><td>Save an edited version or delete a single artifact</td></tr><tr><td><code>GET</code></td><td><code>/api/runs</code></td><td>List recorded chat runs</td></tr><tr><td><code>GET</code></td><td><code>/api/runs/kpis</code></td><td>Aggregate run KPIs (runs, spend, error rate)</td></tr><tr><td><code>GET</code></td><td><code>/api/runs/agents</code></td><td>Per-agent status and run totals</td></tr><tr><td><code>GET</code></td><td><code>/api/runs/{run_id}</code></td><td>Detailed steps, tokens, and cost for one run</td></tr></tbody></table>
+<h2>Related pages</h2>
+<ul>
+<li><a href="https://ui.praison.ai/docs/features/protocols">Feature Protocols</a></li>
+<li><a href="https://ui.praison.ai/docs/features/observability-and-guardrails">Guardrails, Evals, Traces, Usage &amp; Logs</a></li>
+<li><a href="https://ui.praison.ai/docs/api/testing">API Testing Guide</a></li>
+</ul></article></main><nav aria-label="Documentation"><ul><li><a href="https://ui.praison.ai/">PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/getting-started/installation">Installation</a></li><li><a href="https://ui.praison.ai/docs/getting-started/quickstart">Quick Start</a></li><li><a href="https://ui.praison.ai/docs/features/styles">UI Styles</a></li><li><a href="https://ui.praison.ai/docs/getting-started/cli">CLI Usage</a></li><li><a href="https://ui.praison.ai/docs/tutorials/first-chat">Step 1: Your First Chat App</a></li><li><a href="https://ui.praison.ai/docs/tutorials/connect-ai">Step 2: Connect an AI Model &amp; Stream Replies</a></li><li><a href="https://ui.praison.ai/docs/tutorials/welcome-and-starters">Step 3: Welcome Screen, Starters &amp; Profiles</a></li><li><a href="https://ui.praison.ai/docs/tutorials/steps-and-tools">Step 4: Agent Reasoning, Steps &amp; Prompts</a></li><li><a href="https://ui.praison.ai/docs/tutorials/rich-ui-and-pages">Step 5: Rich UI, Notifications &amp; Custom Pages</a></li><li><a href="https://ui.praison.ai/docs/tutorials/theme-auth-deploy">Step 6: Theme, Secure &amp; Deploy Your App</a></li><li><a href="https://ui.praison.ai/docs/guides/server-pages">Server pages</a></li><li><a href="https://ui.praison.ai/docs/guides/focused-app">Build a focused app</a></li><li><a href="https://ui.praison.ai/docs/a2ui/quickstart">Step-by-Step Quickstart</a></li><li><a href="https://ui.praison.ai/docs/features/plugins">UI Plugins</a></li><li><a href="https://ui.praison.ai/docs/guides/from-streamlit">Migrating from Streamlit</a></li><li><a href="https://ui.praison.ai/docs/guides/from-gradio">Migrating from Gradio</a></li><li><a href="https://ui.praison.ai/docs/guides/from-chat-apps">Migrating from Decorator Chat Apps</a></li><li><a href="https://ui.praison.ai/docs/docs-ui/overview">Docs UI Overview</a></li><li><a href="https://ui.praison.ai/docs/features/writing-docs">Writing docs pages</a></li><li><a href="https://ui.praison.ai/docs/getting-started/github-pages">Deploy to GitHub Pages</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/overview">Agent UI Overview</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/lifecycle">Chat Lifecycle</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/messages-and-streaming">Messages, Streaming &amp; Interactions</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/starters-and-profiles">Starters, Profiles &amp; Author Names</a></li><li><a href="https://ui.praison.ai/docs/features/steps">Steps</a></li><li><a href="https://ui.praison.ai/docs/features/sessions">Session Management</a></li><li><a href="https://ui.praison.ai/docs/features/handler-context">Handler context</a></li><li><a href="https://ui.praison.ai/docs/features/a2ui-canvas">A2UI canvas — agent-driven UI</a></li><li><a href="https://ui.praison.ai/docs/features/message-elements">Message Elements</a></li><li><a href="https://ui.praison.ai/docs/features/attachments">Chat Attachments</a></li><li><a href="https://ui.praison.ai/docs/features/image-preview-chat">Image Preview in Chat</a></li><li><a href="https://ui.praison.ai/docs/features/media-analysis">Media Analysis</a></li><li><a href="https://ui.praison.ai/docs/features/gateway-chat">Gateway Chat</a></li><li><a href="https://ui.praison.ai/docs/features/approvals">Human-in-the-Loop Approvals</a></li><li><a href="https://ui.praison.ai/docs/features/hooks">Pre/Post Operation Hooks</a></li><li><a href="https://ui.praison.ai/docs/features/subagent-tree">Subagent Tree View</a></li><li><a href="https://ui.praison.ai/docs/features/code-execution">Code Execution</a></li><li><a href="https://ui.praison.ai/docs/features/model-fallback">Model Fallback</a></li><li><a href="https://ui.praison.ai/docs/features/mcp">MCP servers</a></li><li><a href="https://ui.praison.ai/docs/features/tts">Text-to-Speech (TTS)</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice-input">Voice input in the chat</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice">Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/openai">OpenAI Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/gemini">Google Gemini Live Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/xai">xAI Grok Voice Agent</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/azure">Azure OpenAI Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/elevenlabs">ElevenLabs Conversational AI Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/deepgram">Deepgram Voice Agent</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/groq">Groq Ultra-Fast Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/assemblyai">AssemblyAI Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/cartesia">Cartesia Sonic-2 Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/custom-pipeline">Custom Voice Pipeline (Any LLM / Agent)</a></li><li><a href="https://ui.praison.ai/docs/concepts/providers">Providers</a></li><li><a href="https://ui.praison.ai/docs/features/praisonai-package-integration">PraisonAI package integration</a></li><li><a href="https://ui.praison.ai/docs/features/standalone-vs-integrated">Standalone vs Integrated</a></li><li><a href="https://ui.praison.ai/docs/features/backend-integration">Backend Integration Contract</a></li><li><a href="https://ui.praison.ai/docs/features/workflows-and-openai-api">Workflows, Hooks &amp; OpenAI-Compatible API</a></li><li><a href="https://ui.praison.ai/docs/features/agui">AG-UI Protocol</a></li><li><a href="https://ui.praison.ai/docs/app-ui/overview">App &amp; Dashboard Overview</a></li><li><a href="https://ui.praison.ai/docs/features/react-shell">React App Shell (`style: app`)</a></li><li><a href="https://ui.praison.ai/docs/features/notifications">Notification Center</a></li><li><a href="https://ui.praison.ai/docs/features/layouts">Layouts</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/chat-canvas">Chat and Canvas layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/workbench">Quiet Workbench layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/command">Command Deck layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/guided">Guided Studio layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/mission">Mission Control layout</a></li><li><a href="https://ui.praison.ai/docs/features/layout-data">Layout data: run ledger and artifacts</a></li><li><a href="https://ui.praison.ai/docs/features/dashboard">Dashboard</a></li><li><a href="https://ui.praison.ai/docs/features/agents-memory-skills">Agents, Memory &amp; Skills Management</a></li><li><a href="https://ui.praison.ai/docs/features/schedules-and-jobs">Schedules, Background Jobs &amp; Kanban Boards</a></li><li><a href="https://ui.praison.ai/docs/features/work-hub-and-kanban">Work Hub, Kanban &amp; Jobs Board</a></li><li><a href="https://ui.praison.ai/docs/features/observability-and-guardrails">Guardrails, Evals, Traces, Usage &amp; Logs</a></li><li><a href="https://ui.praison.ai/docs/features/training">Training Lab</a></li><li><a href="https://ui.praison.ai/docs/features/nodes">Execution Nodes &amp; Presence</a></li><li><a href="https://ui.praison.ai/docs/features/agent-ui-host">Agent UI host — modular dashboard shell</a></li><li><a href="https://ui.praison.ai/docs/features/replay">Replay</a></li><li><a href="https://ui.praison.ai/docs/features/browser-automation">Browser Automation</a></li><li><a href="https://ui.praison.ai/docs/features/channel-chat-bridge">Channel-to-Chat Bridge</a></li><li><a href="https://ui.praison.ai/docs/features/device-pairing">Device Pairing</a></li><li><a href="https://ui.praison.ai/docs/features/knowledge-embeddings">Knowledge Embedding Model Configuration</a></li><li><a href="https://ui.praison.ai/docs/features/config-hot-reload">Config Hot-Reload</a></li><li><a href="https://ui.praison.ai/docs/features/pwa">Progressive Web App (PWA)</a></li><li><a href="https://ui.praison.ai/docs/features/theming">Theming</a></li><li><a href="https://ui.praison.ai/docs/features/theme-system">Theme System</a></li><li><a href="https://ui.praison.ai/docs/features/dark-mode">Dark Mode</a></li><li><a href="https://ui.praison.ai/docs/features/css-architecture">How the UI Looks Are Built</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/scaffolding-and-types">Plugin Scaffolding &amp; TypeScript Types</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/browser-sdk">Browser SDK (`@aiui/sdk`)</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/shell-hosting-and-csp">Shell Hosting, Lifespan &amp; Strict CSP</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/site-hosting-and-inventory">Compiled Site Hosting &amp; Docs Inventory</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/testing">Testing Plugins (`praisonaiui.testing`)</a></li><li><a href="https://ui.praison.ai/docs/features/marketplace">Plugin Marketplace</a></li><li><a href="https://ui.praison.ai/docs/features/how-to-add-a-feature">How to Add a Feature to PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/features/deployment">Deployment Guide</a></li><li><a href="https://ui.praison.ai/docs/features/connect">Connect your editor</a></li><li><a href="https://ui.praison.ai/docs/health-endpoints">Health Endpoints Guide</a></li><li><a href="https://ui.praison.ai/docs/components/overview">UI Components Overview</a></li><li><a href="https://ui.praison.ai/docs/components/layout">Layout &amp; Navigation Components</a></li><li><a href="https://ui.praison.ai/docs/components/data-display">Data Display &amp; Charts</a></li><li><a href="https://ui.praison.ai/docs/components/inputs-and-forms">Inputs, Filters &amp; Forms</a></li><li><a href="https://ui.praison.ai/docs/components/feedback-and-notifications">Feedback, Overlays &amp; Notifications</a></li><li><a href="https://ui.praison.ai/docs/components/media-and-content">Media, Markdown &amp; Content Components</a></li><li><a href="https://ui.praison.ai/docs/components/card">Card &amp; Card Grid</a></li><li><a href="https://ui.praison.ai/docs/components/columns">Columns, Container &amp; Layout</a></li><li><a href="https://ui.praison.ai/docs/components/chat-panel">Chat Panel</a></li><li><a href="https://ui.praison.ai/docs/components/tabs">Tabs</a></li><li><a href="https://ui.praison.ai/docs/components/accordion">Accordion &amp; Expander</a></li><li><a href="https://ui.praison.ai/docs/components/stepper">Stepper</a></li><li><a href="https://ui.praison.ai/docs/components/header-and-divider">Header, Divider &amp; Separator</a></li><li><a href="https://ui.praison.ai/docs/components/breadcrumb">Breadcrumb</a></li><li><a href="https://ui.praison.ai/docs/components/pagination">Pagination</a></li><li><a href="https://ui.praison.ai/docs/components/links">Links &amp; Page Navigation</a></li><li><a href="https://ui.praison.ai/docs/components/metric">Metric &amp; Stat Group</a></li><li><a href="https://ui.praison.ai/docs/components/table">Data Table</a></li><li><a href="https://ui.praison.ai/docs/components/sheet">Interactive Spreadsheet</a></li><li><a href="https://ui.praison.ai/docs/components/whiteboard">Interactive Whiteboard</a></li><li><a href="https://ui.praison.ai/docs/components/chart">Chart</a></li><li><a href="https://ui.praison.ai/docs/components/board">Board</a></li><li><a href="https://ui.praison.ai/docs/components/timeline">Timeline</a></li><li><a href="https://ui.praison.ai/docs/components/diff-viewer">Diff Viewer</a></li><li><a href="https://ui.praison.ai/docs/components/tree-view">Tree View</a></li><li><a href="https://ui.praison.ai/docs/components/list-detail">List Detail</a></li><li><a href="https://ui.praison.ai/docs/components/definition-list">Definition List</a></li><li><a href="https://ui.praison.ai/docs/components/badge">Badge &amp; Status</a></li><li><a href="https://ui.praison.ai/docs/components/avatar">Avatar</a></li><li><a href="https://ui.praison.ai/docs/components/gallery">Gallery</a></li><li><a href="https://ui.praison.ai/docs/components/form">Form</a></li><li><a href="https://ui.praison.ai/docs/components/filter-bar">Filter Bar</a></li><li><a href="https://ui.praison.ai/docs/components/text-input">Text &amp; Textarea Input</a></li><li><a href="https://ui.praison.ai/docs/components/rich-text-input">Rich Text Input</a></li><li><a href="https://ui.praison.ai/docs/components/number-input">Number Input</a></li><li><a href="https://ui.praison.ai/docs/components/select-input">Select Input</a></li><li><a href="https://ui.praison.ai/docs/components/multiselect-and-tags">Multiselect &amp; Tags Input</a></li><li><a href="https://ui.praison.ai/docs/components/slider-input">Slider Input</a></li><li><a href="https://ui.praison.ai/docs/components/checkbox-and-switch">Checkbox &amp; Switch Input</a></li><li><a href="https://ui.praison.ai/docs/components/radio-and-segmented">Radio &amp; Segmented Input</a></li><li><a href="https://ui.praison.ai/docs/components/date-and-time">Date, Time &amp; Date Range</a></li><li><a href="https://ui.praison.ai/docs/components/color-and-rating">Color Picker &amp; Rating Input</a></li><li><a href="https://ui.praison.ai/docs/components/file-upload">File Upload</a></li><li><a href="https://ui.praison.ai/docs/components/button-group">Button Group</a></li><li><a href="https://ui.praison.ai/docs/components/alert-and-callout">Alert &amp; Callout</a></li><li><a href="https://ui.praison.ai/docs/components/progress-bar">Progress Bar</a></li><li><a href="https://ui.praison.ai/docs/components/spinner-and-skeleton">Spinner &amp; Skeleton</a></li><li><a href="https://ui.praison.ai/docs/components/empty-state">Empty State</a></li><li><a href="https://ui.praison.ai/docs/components/dialog">Dialog</a></li><li><a href="https://ui.praison.ai/docs/components/popover-and-tooltip">Popover, Tooltip &amp; Toast</a></li><li><a href="https://ui.praison.ai/docs/components/text-and-markdown">Text, Caption &amp; Markdown</a></li><li><a href="https://ui.praison.ai/docs/components/doc-viewer">Doc Viewer</a></li><li><a href="https://ui.praison.ai/docs/components/code-and-json">Code Block &amp; JSON View</a></li><li><a href="https://ui.praison.ai/docs/components/copy-field">Copy Field</a></li><li><a href="https://ui.praison.ai/docs/components/media-players">Media, Downloads &amp; Sandboxed HTML</a></li><li><a href="https://ui.praison.ai/docs/components/preview-frame">Preview Frame</a></li><li><a href="https://ui.praison.ai/docs/a2ui/overview">A2UI — Agent-to-User Interface</a></li><li><a href="https://ui.praison.ai/docs/a2ui/components">Basic Catalog Components &amp; Functions</a></li><li><a href="https://ui.praison.ai/docs/a2ui/data-binding-and-actions">Data Binding, Validation &amp; Actions</a></li><li><a href="https://ui.praison.ai/docs/a2ui/settings-and-pages">Settings, Themes, Multi-Surface &amp; Pages</a></li><li><a href="https://ui.praison.ai/docs/a2ui/response-examples">Interactive Response Examples</a></li><li><a href="https://ui.praison.ai/docs/a2ui/all-in-one-playground">All-in-One A2UI Playground</a></li><li><a href="https://ui.praison.ai/docs/features/content-sources">Content Sources</a></li><li><a href="https://ui.praison.ai/docs/features/navigation">Navigation</a></li><li><a href="https://ui.praison.ai/docs/concepts/templates">Templates &amp; Layouts</a></li><li><a href="https://ui.praison.ai/docs/concepts/slots">Slots &amp; Components</a></li><li><a href="https://ui.praison.ai/docs/features/widget-zones">Widget Zones</a></li><li><a href="https://ui.praison.ai/docs/features/hot-reload">Hot Reload</a></li><li><a href="https://ui.praison.ai/docs/features/i18n">Internationalization (i18n)</a></li><li><a href="https://ui.praison.ai/docs/features/openapi">OpenAPI</a></li><li><a href="https://ui.praison.ai/docs/features/api-reference-python">Python API reference</a></li><li><a href="https://ui.praison.ai/docs/features/seo">SEO</a></li><li><a href="https://ui.praison.ai/docs/features/redirects">Redirects and the not-found page</a></li><li><a href="https://ui.praison.ai/docs/features/ai-ready-docs">AI-ready docs</a></li><li><a href="https://ui.praison.ai/docs/features/analytics">Analytics, support chat and cookie consent</a></li><li><a href="https://ui.praison.ai/docs/features/docs-auth">Docs sign-in</a></li><li><a href="https://ui.praison.ai/docs/features/content-security-policy">Content Security Policy</a></li><li><a href="https://ui.praison.ai/docs/examples/basic">Chat &amp; Agent Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/app-and-components">Apps, Components &amp; A2UI Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/yaml-and-plugins">Zero-Code YAML &amp; Plugin Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/advanced">Advanced Examples</a></li><li><a href="https://ui.praison.ai/docs/api">Reference</a></li><li><a href="https://ui.praison.ai/docs/api/cli">CLI Reference</a></li><li><a href="https://ui.praison.ai/docs/api/python">Python SDK API</a></li><li><a href="https://ui.praison.ai/docs/concepts/configuration">YAML Configuration</a></li><li><a href="https://ui.praison.ai/docs/api/components">Component API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/features-api">Features REST API Reference</a></li><li><a href="https://ui.praison.ai/docs/features/api-reference">API Reference page and OpenAPI document</a></li><li><a href="https://ui.praison.ai/docs/api/sessions">Sessions API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/health">Health API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/testing">API Testing Guide</a></li><li><a href="https://ui.praison.ai/docs/typescript">TypeScript SDK Overview</a></li><li><a href="https://ui.praison.ai/docs/typescript/runtime">Runtime</a></li><li><a href="https://ui.praison.ai/docs/typescript/nextjs">Next.js Adapter</a></li><li><a href="https://ui.praison.ai/docs/typescript/components">Components</a></li><li><a href="https://ui.praison.ai/docs/api/typescript">TypeScript SDK Reference</a></li><li><a href="https://ui.praison.ai/docs/features/protocols">Feature Protocols</a></li><li><a href="https://ui.praison.ai/docs/features/protocol-architecture">Protocol Architecture Reference</a></li><li><a href="https://ui.praison.ai/docs/features/protocol-versioning">Protocol Versioning</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp">Application Design Protocol (ADP)</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/spec">Application Design Protocol (ADP) Spec</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/validation-rules">ADP Validation Rules</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/aiui-mapping">PraisonAIUI → ADP Field Mapping</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/implementation-status">ADP Implementation Status</a></li><li><a href="https://ui.praison.ai/docs/protocols/application-design-protocol-report">Application Design Protocol (ADP) — Research Report</a></li><li><a href="https://ui.praison.ai/docs/concepts/architecture">Architecture</a></li><li><a href="https://ui.praison.ai/docs/concepts/bootstrap">Bootstrap</a></li><li><a href="https://ui.praison.ai/docs/testing">Testing</a></li><li><a href="https://ui.praison.ai/docs/about">About PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/contact">Contact PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/privacy">Privacy Policy</a></li></ul></nav><footer><section><h2>PraisonAIUI</h2><ul><li><a href="https://ui.praison.ai/docs/about">About</a></li><li><a href="https://ui.praison.ai/docs/contact">Contact</a></li><li><a href="https://ui.praison.ai/docs/privacy">Privacy Policy</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI">GitHub</a></li><li><a href="https://pypi.org/project/aiui/">PyPI</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI/blob/main/CHANGELOG.md">Changelog</a></li></ul></section><section><h2>PraisonAI</h2><ul><li><a href="https://docs.praison.ai">PraisonAI docs</a></li><li><a href="https://github.com/MervinPraison/PraisonAI">PraisonAI on GitHub</a></li></ul></section><section><h2>Community</h2><ul><li><a href="https://x.com/MervinPraison">Twitter</a></li><li><a href="https://youtube.com/@MervinPraison">YouTube</a></li></ul></section><section><ul><li><a href="https://github.com/MervinPraison/PraisonAIUI">github</a></li><li><a href="https://x.com/MervinPraison">x</a></li><li><a href="https://youtube.com/@MervinPraison">youtube</a></li></ul></section></footer></div><!--aiui-ssr-end--></div><script type="application/json" id="aiui-initial-doc">{"url": "/docs/api/features-api.source.md", "text": "---\nnav_title: Features REST API\n---\n\n# Features REST API Reference\n\nComplete API reference for all built-in PraisonAIUI feature protocol endpoints (48 default-enabled feature protocols across the core host, agent operations, and layout data, plus opt-in `builtin.video`).\n\nA running server describes every route it answers, plugins included, at\n`GET /api/openapi.json`, and the app shell's API Reference page lets you try them: see\n[API Reference page and OpenAPI document](../features/api-reference.md).\n\n## Feature Registry\n\n### GET /api/features\n\nList all registered features with health status.\n\n**Response:**\n```json\n{\n  \"features\": [\n    {\n      \"name\": \"approvals\",\n      \"description\": \"Tool-execution approval management\",\n      \"health\": {\"status\": \"ok\", \"feature\": \"approvals\"},\n      \"routes\": [\"/api/approvals\", \"/api/approvals/{id}\", ...]\n    }\n  ],\n  \"count\": 36\n}\n```\n\n---\n\n## Approvals\n\nTool-execution approval management with policies, history, and SSE streaming.\n\n### GET /api/approvals\nList all approvals.\n\n### POST /api/approvals\nCreate an approval request.\n\n```json\n// Request\n{\"tool_name\": \"execute_command\", \"arguments\": {\"command\": \"rm -rf /tmp/test\"}, \"risk_level\": \"high\", \"agent_name\": \"SystemAgent\"}\n\n// Response (201)\n{\"id\": \"abc123\", \"tool_name\": \"execute_command\", \"status\": \"pending\", \"risk_level\": \"high\", \"risk_icon\": \"🟠\", \"created_at\": 1709000000.0}\n```\n\n### GET /api/approvals/pending\nList pending approvals only.\n\n### GET /api/approvals/history\nList resolved approvals.\n\n### GET /api/approvals/policies\nGet auto-approve/deny policies.\n\n```json\n// Response\n{\"auto_approve_tools\": [\"read_file\"], \"always_deny_tools\": [], \"auto_approve_agents\": [], \"risk_threshold\": \"high\"}\n```\n\n### PUT /api/approvals/policies\nUpdate policies.\n\n### GET /api/approvals/stream\nSSE stream for real-time approval notifications.\n\n### GET /api/approvals/{id}\nGet single approval by ID.\n\n### POST /api/approvals/{id}/approve\nApprove a pending request. Body: `{\"reason\": \"...\", \"always\": false}`\n\n```json\n// Response\n{\"id\": \"abc123\", \"status\": \"approved\", \"resolved_at\": 1709000001.0, \"resolved_by\": \"admin\"}\n```\n\n### POST /api/approvals/{id}/deny\nDeny a pending request. Body: `{\"reason\": \"...\", \"always\": false}`\n\n---\n\n## Channels\n\n### GET /api/channels\nList all configured channels with live gateway status.\n\n```json\n// Response\n{\n  \"channels\": [\n    {\"id\": \"tg1\", \"name\": \"Support Bot\", \"platform\": \"telegram\", \"enabled\": true, \"running\": true, \"last_activity\": 1709000000.0}\n  ],\n  \"count\": 1\n}\n```\n\n### POST /api/channels\nAdd a channel.\n\n```json\n// Request\n{\"name\": \"Discord Bot\", \"platform\": \"discord\", \"enabled\": true, \"config\": {\"token\": \"...\"}}\n\n// Response (201)\n{\"id\": \"abc123\", \"name\": \"Discord Bot\", \"platform\": \"discord\", \"enabled\": true, \"running\": false, \"created_at\": 1709000000.0}\n```\n\n### GET /api/channels/platforms\nList supported platforms.\n\n```json\n// Response\n{\"platforms\": [\"discord\", \"slack\", \"telegram\", \"whatsapp\", \"imessage\", \"signal\", \"googlechat\", \"nostr\"]}\n```\n\n### GET /api/channels/{id}\nGet channel details.\n\n### PUT /api/channels/{id}\nUpdate channel configuration. Body fields: `name`, `platform`, `enabled`, `config`.\n\n### DELETE /api/channels/{id}\nRemove a channel.\n\n### POST /api/channels/{id}/toggle\nToggle channel enabled/disabled.\n\n### GET /api/channels/{id}/status\nGet live channel status (enriched via gateway).\n\n```json\n// Response\n{\"id\": \"tg1\", \"name\": \"Support Bot\", \"platform\": \"telegram\", \"enabled\": true, \"running\": true, \"last_activity\": 1709000000.0}\n```\n\n### POST /api/channels/{id}/restart\nRestart a channel bot via the gateway. Returns status of restart attempt.\n\n```json\n// Response (gateway connected)\n{\"id\": \"tg1\", \"status\": \"restarted\", \"running\": true, \"message\": \"Channel 'tg1' restarted successfully\"}\n\n// Response (no gateway)\n{\"id\": \"tg1\", \"status\": \"pending\", \"running\": false, \"message\": \"Channel marked for restart (no gateway connected)\"}\n```\n\n### POST /api/channels/{id}/test\nSend a connectivity test to a configured channel.\n\n---\n\n## Schedules\n\n### POST /api/schedules\nAdd a scheduled job.\n\n```json\n// Request\n{\"name\": \"hourly-check\", \"message\": \"Run health check\", \"schedule\": {\"kind\": \"every\", \"every_seconds\": 3600}}\n\n// Response (201)\n{\"id\": \"job123\", \"name\": \"hourly-check\", \"schedule\": {\"kind\": \"every\", \"every_seconds\": 3600}, \"enabled\": true}\n```\n\n### GET /api/schedules\nList all scheduled jobs: `schedules`, `count`, and `cron_available` (false when the server lacks `croniter`, so cron schedules never run).\n\n### GET /api/schedules/{id}\nGet job details.\n\n### PUT /api/schedules/{id}\nUpdate schedule configuration. Body fields: `name`, `message`, `schedule`, `agent_name`, `enabled`.\n\n### DELETE /api/schedules/{id}\nRemove a job.\n\n### POST /api/schedules/{id}/toggle\nToggle job enabled/disabled.\n\n### POST /api/schedules/{id}/run\nTrigger job immediately; the job keeps `last_run_at`, `run_count` and `last_status`, and `GET /api/schedules/history` lists recent runs (in memory).\n\n### POST /api/schedules/{id}/stop\nStop a running scheduled job: it is disabled (kept on disk) and the reply carries `stopped_at`. Attempts to cancel via `AgentScheduler` if available.\n\n```json\n// Response\n{\"id\": \"job123\", \"status\": \"stopped\", \"message\": \"Schedule 'hourly-check' stopped\"}\n```\n\n### GET /api/schedules/{id}/stats\nGet execution statistics for a schedule.\n\n```json\n// Response\n{\"id\": \"job123\", \"name\": \"hourly-check\", \"total_runs\": 24, \"successful_runs\": 23, \"failed_runs\": 1, \"total_cost\": 0.045, \"last_run\": 1709000000.0, \"next_run\": 1709003600.0}\n```\n\n---\n\n## Jobs\n\n### POST /api/jobs\nSubmit a new async job. Returns 202 Accepted.\n\n```json\n// Request\n{\"prompt\": \"Analyze sales data\", \"agent\": \"analyst\", \"config\": {\"model\": \"gpt-4o\", \"timeout\": 300}}\n\n// Response (202)\n{\"id\": \"job_abc123\", \"status\": \"queued\", \"prompt\": \"Analyze sales data\", \"created_at\": 1709000000.0}\n```\n\n### GET /api/jobs\nList jobs with optional filters. Query: `?status=running`, `?limit=50`, `?offset=0`\n\n```json\n// Response\n{\"jobs\": [...], \"total\": 5, \"offset\": 0, \"limit\": 50}\n```\n\n### GET /api/jobs/stats\nGet executor statistics.\n\n```json\n// Response\n{\"total_jobs\": 100, \"queued\": 2, \"running\": 1, \"succeeded\": 90, \"failed\": 5, \"cancelled\": 2}\n```\n\n### GET /api/jobs/board\nReturn jobs grouped into status columns for the **Jobs Board** view.\n\n### GET /api/jobs/{id}\nGet full job details.\n\n### GET /api/jobs/{id}/status\nGet job status with progress info.\n\n```json\n// Response\n{\"id\": \"job_abc123\", \"status\": \"running\", \"progress\": 45, \"started_at\": 1709000001.0, \"elapsed\": 30.5}\n```\n\n### GET /api/jobs/{id}/result\nGet job result. Returns 409 if not yet complete.\n\n```json\n// Response (completed)\n{\"id\": \"job_abc123\", \"status\": \"succeeded\", \"result\": \"Analysis complete: revenue up 15%...\"}\n\n// Response (not complete, 409)\n{\"error\": \"Job not yet complete\", \"status\": \"running\"}\n```\n\n### POST /api/jobs/{id}/cancel\nCancel a running or queued job. Returns 409 if already complete.\n\n### DELETE /api/jobs/{id}\nDelete a completed job. Returns 409 if still running.\n\n### GET /api/jobs/{id}/stream\nSSE stream for real-time job updates. Events: `status`, `progress`, `result`, `error`, `done`.\n\n```\nevent: status\ndata: {\"status\": \"running\"}\n\nevent: progress\ndata: {\"progress\": 45}\n\nevent: result\ndata: {\"result\": \"Analysis complete...\"}\n\nevent: done\ndata: {\"status\": \"succeeded\"}\n```\n\n---\n\n## Usage\n\n### GET /api/usage\nUsage summary with totals and averages (alias: `GET /api/usage/summary`).\n\n```json\n// Response\n{\"total_requests\": 50, \"total_input_tokens\": 25000, \"total_output_tokens\": 12000, \"total_cost_usd\": 0.45, \"avg_cost_per_request\": 0.009}\n```\n\n### POST /api/usage/track\nTrack a usage event.\n\n```json\n// Request\n{\"model\": \"gpt-4o\", \"input_tokens\": 500, \"output_tokens\": 200, \"session_id\": \"s1\", \"agent_name\": \"analyst\"}\n\n// Response (201)\n{\"id\": \"u_abc123\", \"model\": \"gpt-4o\", \"cost_usd\": 0.00325, \"timestamp\": 1709000000.0}\n```\n\n### GET /api/usage/details\nDetailed usage records. Query: `?limit=100`, `?offset=0`\n\n### GET /api/usage/models\nPer-model breakdown (tokens, cost, request count).\n\n### GET /api/usage/sessions\nPer-session breakdown.\n\n### GET /api/usage/agents\nPer-agent breakdown.\n\n### GET /api/usage/timeseries\nTime-series data for charts. Query: `?hours=24`, `?bucket_minutes=60`\n\n```json\n// Response\n{\"buckets\": [{\"timestamp\": 1709000000.0, \"requests\": 5, \"tokens\": 3000, \"cost\": 0.02}, ...]}\n```\n\n### GET /api/usage/costs\nGet the model cost table (USD per 1K tokens).\n\n---\n\n## Memory\n\n### POST /api/memory\nAdd a memory entry.\n\n```json\n// Request\n{\"text\": \"User prefers dark mode\", \"memory_type\": \"long\"}\n\n// Response (201)\n{\"id\": \"mem123\", \"text\": \"User prefers dark mode\", \"memory_type\": \"long\", \"created_at\": 1709000000.0}\n```\n\n### POST /api/memory/search\nSearch memories.\n\n```json\n// Request\n{\"query\": \"dark mode\", \"limit\": 10, \"memory_type\": \"all\"}\n\n// Response\n{\"results\": [...], \"count\": 1}\n```\n\n### GET /api/memory\nList all memories. Query: `?type=short|long|entity|all`\n\n### GET /api/memory/session/{session_id}\nList memories scoped to a single session.\n\n### GET /api/memory/status\nGet memory backend status and counts.\n\n### GET /api/memory/{id}\nGet single memory.\n\n### DELETE /api/memory/{id}\nDelete single memory.\n\n### DELETE /api/memory\nClear memories. Query: `?type=all`\n\n### POST /api/memory/context\nGet memory context for prompt injection.\n\n```json\n// Request\n{\"query\": \"user preferences\", \"limit\": 5}\n\n// Response\n{\"context\": \"Relevant memories:\\n- The user prefers dark mode\\n- User likes Python\"}\n```\n\n---\n\n## Extended Sessions\n\n### GET /api/sessions\nSessions, newest first. Optional paging: `?limit=20\u0026offset=40`. Without\n`limit` every session is returned (as before). `count` is the number in this\nresponse, `total` the number of sessions. `GET /sessions` takes the same\nparameters and also reports `total`.\n\n### GET /api/sessions/search\nSearch sessions by title or message content (`?q=...`).\n\n### POST /api/sessions/{session_id}/fork\nFork an existing session into a new branch session.\n\n```json\n{\"sessions\": [{\"id\": \"...\", \"title\": \"...\", \"message_count\": 4, \"updated_at\": \"...\"}], \"count\": 20, \"total\": 312}\n```\n\nThe file stores (`JSONFileDataStore`, `SDKFileDataStore`) keep each session's\nrow until its file changes, so a list re-reads only the sessions written\nsince the last one.\n\n### GET /api/sessions/{session_id}/state\nGet session state.\n\n### POST /api/sessions/{session_id}/state\nSave session state.\n\n```json\n// Request\n{\"state\": {\"mood\": \"happy\", \"level\": 5}}\n```\n\n### POST /api/sessions/{session_id}/context\nBuild context from session state + memory.\n\n```json\n// Request\n{\"query\": \"What's the user mood?\"}\n```\n\n### POST /api/sessions/{session_id}/compact\nCompact session data. Returns before/after stats.\n\n### POST /api/sessions/{session_id}/reset\nReset session. Body: `{\"mode\": \"clear\"}`\n\n### GET /api/sessions/{session_id}/preview\nFormatted session preview without full history.\n\n### GET/POST /api/sessions/{session_id}/labels\nGet or set session labels.\n\n### GET /api/sessions/{session_id}/usage\nGet session usage statistics.\n\n---\n\n## Skills\n\nTool catalog with 18 built-in tools across 7 categories (search, crawl, file, code, shell, skills, schedule).\n\n### GET /api/skills\nList all tools. Query: `?category=search`, `?enabled=true`, `?search=web`\n\n```json\n// Response\n{\"skills\": [{\"id\": \"internet_search\", \"name\": \"internet_search\", \"category\": \"search\", \"enabled\": true, \"builtin\": true, \"required_keys\": []}], \"total\": 18}\n```\n\n### GET /api/skills/categories\nList tool categories.\n\n```json\n// Response\n{\"categories\": [\"search\", \"crawl\", \"file\", \"code\", \"shell\", \"skills\", \"schedule\"]}\n```\n\n### POST /api/skills\nRegister a custom skill.\n\n```json\n// Request\n{\"name\": \"my_tool\", \"description\": \"Does something\", \"category\": \"custom\"}\n\n// Response (201)\n{\"id\": \"my_tool\", \"name\": \"my_tool\", \"category\": \"custom\", \"enabled\": true, \"builtin\": false}\n```\n\n### GET /api/skills/{id}\nGet tool details including required API keys.\n\n### PUT /api/skills/{id}\nUpdate a custom skill.\n\n### DELETE /api/skills/{id}\nRemove a custom skill (builtin tools cannot be deleted).\n\n### POST /api/skills/{id}/toggle\nToggle tool enabled/disabled.\n\n### PUT /api/skills/{id}/config\nSet tool configuration or API keys.\n\n```json\n// Request\n{\"TAVILY_API_KEY\": \"tvly-xxx\"}\n```\n\n---\n\n## Hooks\n\n### POST /api/hooks\nRegister a hook.\n\n```json\n// Request\n{\"name\": \"on_tool_call\", \"event\": \"tool_call\", \"type\": \"pre\"}\n\n// Response (201)\n{\"id\": \"hook123\", \"name\": \"on_tool_call\", \"event\": \"tool_call\", \"type\": \"pre\"}\n```\n\n### GET /api/hooks\nList all hooks.\n\n### GET /api/hooks/log\nView hook execution log. Query: `?limit=20`\n\n### GET /api/hooks/{id}\nGet hook details.\n\n### POST /api/hooks/{id}/trigger\nTrigger a hook manually.\n\n```json\n// Request\n{\"data\": {\"tool\": \"test\"}}\n\n// Response\n{\"hook_id\": \"hook123\", \"result\": \"triggered\"}\n```\n\n### DELETE /api/hooks/{id}\nRemove hook.\n\n---\n\n## Workflows\n\n### POST /api/workflows\nCreate a workflow.\n\n```json\n// Request\n{\"name\": \"deploy-pipeline\", \"description\": \"Build, test, deploy\", \"pattern\": \"pipeline\", \"steps\": [\"build\", \"test\", \"deploy\"]}\n\n// Response (201)\n{\"id\": \"wf123\", \"name\": \"deploy-pipeline\", \"pattern\": \"pipeline\", \"steps\": [\"build\", \"test\", \"deploy\"]}\n```\n\n### GET /api/workflows\nList all workflows.\n\n### GET /api/workflows/runs\nList all workflow runs.\n\n### GET /api/workflows/runs/{run_id}\nGet run details.\n\n### GET /api/workflows/{id}\nGet workflow details.\n\n### POST /api/workflows/{id}/run\nExecute a workflow.\n\n```json\n// Request\n{\"input\": {\"env\": \"staging\"}}\n\n// Response\n{\"id\": \"run123\", \"status\": \"completed\", \"output\": {\"message\": \"Workflow 'deploy-pipeline' executed successfully\"}}\n```\n\n### GET /api/workflows/{id}/status\nGet workflow status (total runs, last run).\n\n### DELETE /api/workflows/{id}\nDelete workflow.\n\n---\n\n## Config Runtime\n\n### GET /api/config/runtime\nGet all runtime config.\n\n### PATCH /api/config/runtime\nMerge config values.\n\n```json\n// Request\n{\"model\": \"gpt-4o\", \"temperature\": \"0.7\"}\n\n// Response\n{\"config\": {\"model\": \"gpt-4o\", \"temperature\": \"0.7\"}, \"applied\": 2}\n```\n\n### PUT /api/config/runtime\nReplace entire config.\n\n### GET /api/config/runtime/history\nConfig change history. Query: `?limit=50`\n\n### GET /api/config/runtime/{key}\nGet single config key.\n\n### PUT /api/config/runtime/{key}\nSet single config key.\n\n```json\n// Request\n{\"value\": \"0.9\"}\n```\n\n### DELETE /api/config/runtime/{key}\nDelete config key.\n\n### GET /api/config/schema\nJSON Schema for schema-driven form rendering.\n\n```json\n// Response\n{\"sections\": {\"provider\": {\"type\": \"object\", \"properties\": {\"name\": {\"type\": \"string\", \"enum\": [\"openai\", \"anthropic\", \"google\"]}}}, ...}}\n```\n\n### POST /api/config/validate\nValidate config without applying.\n\n```json\n// Request\n{\"provider\": \"openai\", \"model\": \"gpt-4o\"}\n\n// Response\n{\"valid\": true, \"errors\": []}\n```\n\n### POST /api/config/apply\nValidate and apply config changes.\n\n### GET /api/config/defaults\nGet default values from schema.\n\n---\n\n## Agents\n\nAgent definition CRUD with model selection, system prompts, and duplication.\n\n### GET /api/agents/definitions\nList all agent definitions. Agents registered in code (gateway agents and\n`aiui.register_agent()`) are included as read-only rows with `\"source\": \"gateway\"`;\na stored definition with the same id takes precedence.\n\n```json\n// Response\n{\"agents\": [{\"id\": \"agent_abc\", \"name\": \"Research Assistant\", \"model\": \"gpt-4o\", \"icon\": \"🔬\", \"status\": \"active\"}], \"count\": 1}\n```\n\n### POST /api/agents/definitions\nCreate a new agent.\n\n```json\n// Request\n{\"name\": \"Research Assistant\", \"description\": \"Helps with research\", \"model\": \"gpt-4o\", \"temperature\": 0.7, \"system_prompt\": \"You are...\", \"instructions\": \"...\", \"tools\": [], \"icon\": \"🔬\"}\n\n// Response (201)\n{\"id\": \"agent_abc\", \"name\": \"Research Assistant\", \"model\": \"gpt-4o\", \"status\": \"active\", \"created_at\": 1709000000.0}\n```\n\n### GET /api/agents/definitions/{id}\nGet agent details.\n\n### PUT /api/agents/definitions/{id}\nUpdate agent. Body fields: `name`, `description`, `model`, `temperature`, `system_prompt`, `instructions`, `tools`, `icon`.\n\n### DELETE /api/agents/definitions/{id}\nDelete agent.\n\n### GET /api/agents/models\nList available models (13 models across OpenAI, Anthropic, Google).\n\n```json\n// Response\n{\"models\": [{\"id\": \"gpt-4o\", \"name\": \"GPT-4o\", \"provider\": \"openai\"}, ...], \"count\": 13}\n```\n\n### POST /api/agents/run/{id}\nExecute an agent via `praisonaiagents.Agent.start()`.\n\n```json\n// Request\n{\"prompt\": \"Research the latest AI trends\"}\n\n// Response\n{\"result\": \"...\", \"model\": \"gpt-4o\", \"agent_id\": \"agent_abc\"}\n```\n\n### POST /api/agents/duplicate/{id}\nDuplicate an existing agent.\n\n```json\n// Response (201)\n{\"id\": \"agent_xyz\", \"name\": \"Research Assistant (copy)\", \"model\": \"gpt-4o\", \"status\": \"active\"}\n```\n\n---\n\n## OpenAI-Compatible API\n\nDrop-in replacement for OpenAI SDK. Use `base_url=\"http://localhost:8000/v1\"`.\n\n### GET /v1\nAPI info with available endpoint list.\n\n### POST /v1/chat/completions\nChat completions (OpenAI-compatible).\n\n```json\n// Request\n{\"model\": \"gpt-4o-mini\", \"messages\": [{\"role\": \"user\", \"content\": \"Hello!\"}]}\n\n// Response\n{\"id\": \"chatcmpl-xxx\", \"object\": \"chat.completion\", \"model\": \"gpt-4o-mini\", \"choices\": [{\"message\": {\"role\": \"assistant\", \"content\": \"...\"}}]}\n```\n\n### POST /v1/completions\nLegacy text completions.\n\n### POST /v1/embeddings\nCreate embeddings.\n\n```json\n// Request\n{\"model\": \"text-embedding-3-small\", \"input\": \"Hello world\"}\n```\n\n### POST /v1/images/generations\nGenerate images (DALL-E).\n\n### POST /v1/audio/transcriptions\nTranscribe audio (Whisper).\n\n### POST /v1/audio/speech\nText to speech.\n\n### POST /v1/moderations\nContent moderation.\n\n### GET /v1/models\nList available models (13 models).\n\n### GET /v1/models/{id}\nGet model info.\n\n### POST /v1/responses\nOpenAI Responses API.\n\n### GET/POST /v1/files\nFile management.\n\n### GET/DELETE /v1/files/{id}\nFile operations.\n\n### GET/POST /v1/assistants\nAssistants API. OpenAI shut its own down on 2026-08-26, so these routes need an\nendpoint that still serves it (`OPENAI_BASE_URL`). `GET` returns one page of up\nto 20 assistants, newest first, with `has_more: false`; `limit`, `order`,\n`after` and `before` are not applied.\n\n---\n\n## Logs\n\nReal-time log streaming via WebSocket. Every logs route reads one in-memory\nbuffer (500 entries), so a clear empties what `GET /api/logs` returns too.\n\n### GET /api/logs\nRecent entries, newest last. Query: `?level=ERROR`, `?limit=100`.\n\n```json\n{\"logs\": [{\"timestamp\": \"...\", \"level\": \"ERROR\", \"logger\": \"...\", \"message\": \"...\"}], \"total\": 42}\n```\n\n### WS /api/logs/stream\nWebSocket for real-time log streaming. Query: `?level=INFO`, `?search=agent`\n\n```json\n// Messages received\n{\"type\": \"initial\", \"data\": [...], \"total\": 100}\n{\"type\": \"log\", \"data\": {\"timestamp\": \"...\", \"level\": \"INFO\", \"logger\": \"...\", \"message\": \"...\"}}\n\n// Send filter update\n{\"type\": \"filter\", \"level\": \"ERROR\", \"search\": \"error\"}\n```\n\n### GET /api/logs/levels\nAvailable log levels with colors.\n\n```json\n// Response\n{\"levels\": [{\"name\": \"DEBUG\", \"color\": \"#6b7280\", \"priority\": 10}, {\"name\": \"INFO\", \"color\": \"#3b82f6\", \"priority\": 20}, ...]}\n```\n\n### GET /api/logs/stats\nLog buffer statistics.\n\n### POST /api/logs/clear\nClear the log buffer.\n\n---\n\n## Auth\n\nMulti-mode authentication (none, api_key, session, password).\n\n### GET /api/auth/status\nCheck current auth status.\n\n```json\n// Response\n{\"authenticated\": true, \"mode\": \"api_key\", \"user\": \"admin\"}\n```\n\n### GET /api/auth/config\nGet auth configuration.\n\n```json\n// Response\n{\"mode\": \"api_key\", \"session_timeout_hours\": 24, \"max_api_keys\": 10}\n```\n\n### PUT /api/auth/config\nSet auth configuration. Body: `{\"mode\": \"session\", \"session_timeout_hours\": 48}`\n\n### GET /api/auth/keys\nList API keys.\n\n### POST /api/auth/keys\nCreate API key.\n\n```json\n// Request\n{\"name\": \"CI/CD Key\", \"expires_days\": 90}\n\n// Response (201)\n{\"id\": \"key_abc\", \"name\": \"CI/CD Key\", \"key\": \"sk-xxx\", \"created_at\": 1709000000.0}\n```\n\n### DELETE /api/auth/keys/{id}\nRevoke API key.\n\n### POST /api/auth/login\nLogin with password.\n\n```json\n// Request\n{\"password\": \"...\"}\n\n// Response\n{\"token\": \"sess_xxx\", \"expires_at\": 1709086400.0}\n```\n\n### POST /api/auth/logout\nLogout current session.\n\n### GET /api/auth/sessions\nList active sessions.\n\n### POST /api/auth/password\nSet or change password.\n\n---\n\n## TTS (Text-to-Speech)\n\n### GET /api/tts/voices\nList available voices.\n\n```json\n// Response\n{\"voices\": [\n    {\"id\": \"default\", \"name\": \"Default\", \"lang\": \"en-US\"},\n    {\"id\": \"google-us\", \"name\": \"Google US English\", \"lang\": \"en-US\"},\n    {\"id\": \"google-uk\", \"name\": \"Google UK English\", \"lang\": \"en-GB\"}\n], \"count\": 3}\n```\n\n### POST /api/tts/synthesize\nSynthesize speech from text.\n\n```json\n// Request\n{\"text\": \"Hello from PraisonAI\", \"voice\": \"default\"}\n\n// Response (browser)\n{\"type\": \"browser_speech\", \"text\": \"Hello from PraisonAI\", \"voice\": \"default\",\n \"instruction\": \"Use window.speechSynthesis.speak(new SpeechSynthesisUtterance(text))\"}\n```\n\n---\n\n## Marketplace\n\nPlugin discovery, search, install, and management.\n\n### GET /api/marketplace/plugins\nList all available plugins.\n\n```json\n// Response\n{\"plugins\": [\n    {\"id\": \"web_search\", \"name\": \"Web Search\", \"category\": \"tools\", \"version\": \"1.0.0\", \"installed\": false},\n    {\"id\": \"code_executor\", \"name\": \"Code Executor\", \"category\": \"tools\", \"version\": \"1.0.0\", \"installed\": false},\n    {\"id\": \"file_manager\", \"name\": \"File Manager\", \"category\": \"tools\", \"version\": \"1.0.0\", \"installed\": false},\n    {\"id\": \"memory_plugin\", \"name\": \"Memory Plugin\", \"category\": \"memory\", \"version\": \"1.0.0\", \"installed\": false}\n], \"count\": 4}\n```\n\n### POST /api/marketplace/search\nSearch plugins by query.\n\n```json\n// Request\n{\"query\": \"search\", \"limit\": 20}\n\n// Response\n{\"results\": [{\"id\": \"web_search\", \"name\": \"Web Search\", ...}], \"count\": 1}\n```\n\n### POST /api/marketplace/install\nInstall a plugin.\n\n```json\n// Request\n{\"plugin_id\": \"web_search\"}\n\n// Response\n{\"status\": \"installed\", \"plugin\": \"web_search\"}\n```\n\n### POST /api/marketplace/uninstall\nUninstall a plugin.\n\n```json\n// Request\n{\"plugin_id\": \"web_search\"}\n\n// Response\n{\"status\": \"uninstalled\", \"plugin\": \"web_search\"}\n```\n\n### GET /api/marketplace/plugins/{id}\nGet plugin details.\n\n```json\n// Response\n{\"id\": \"web_search\", \"name\": \"Web Search\", \"category\": \"tools\",\n \"version\": \"1.0.0\", \"description\": \"Search the web using DuckDuckGo\", \"installed\": true}\n```\n\n---\n\n## Code Execution\n\nSandboxed code execution with language allowlists.\n\n### GET /api/code/languages\nList supported languages.\n\n```json\n// Response\n{\"languages\": [\n    {\"id\": \"python\", \"name\": \"Python\", \"version\": \"3.x\"},\n    {\"id\": \"javascript\", \"name\": \"JavaScript\", \"version\": \"ES2020\"},\n    {\"id\": \"bash\", \"name\": \"Bash\", \"version\": \"5.x\"}\n], \"count\": 3}\n```\n\n### POST /api/code/execute\nExecute Python code in the SDK sandbox after a human approves it. The request waits while a pending `execute_code` approval (risk `critical`) sits in `/api/approvals/pending`; see [Code Execution](../features/code-execution.md) for the opt-outs.\n\n```json\n// Request\n{\"code\": \"print('hello')\", \"language\": \"python\", \"timeout\": 30}\n\n// Response (approved → 200)\n{\"language\": \"python\", \"status\": \"success\", \"output\": \"hello\\n\", \"error\": \"\",\n \"result\": null, \"sandbox\": true}\n\n// Response (denied or approval timed out → 403)\n{\"status\": \"denied\", \"language\": \"python\", \"error\": \"Not run: ...\"}\n\n// Response (praisonaiagents not installed → 503, nothing runs)\n{\"language\": \"python\", \"status\": \"degraded\", \"error\": \"Code execution needs the praisonaiagents package ...\", \"sandbox\": true}\n\n// Response (disallowed language → 400)\n{\"status\": \"error\", \"error\": \"Language 'ruby' not allowed\",\n \"allowed\": [\"python\", \"bash\", \"javascript\"]}\n```\n\n---\n\n## PWA\n\nProgressive Web App support — manifest, service worker, and installability.\n\n### GET /manifest.json\nWeb Application Manifest for installability.\n\n```json\n// Response\n{\"name\": \"PraisonAI\", \"short_name\": \"AI\", \"start_url\": \"/\",\n \"display\": \"standalone\", \"theme_color\": \"#1a1a2e\", \"background_color\": \"#16213e\",\n \"icons\": [{\"src\": \"/api/pwa/icon/192\", \"sizes\": \"192x192\", \"type\": \"image/png\"}, ...],\n \"orientation\": \"portrait-primary\", \"scope\": \"/\"}\n```\n\n### GET /sw.js\nService Worker JavaScript with cache-first strategy.\n\n### GET /api/pwa/config\nPWA configuration details.\n\n```json\n// Response\n{\"manifest\": {...}, \"has_sw\": true}\n```\n\n---\n\n## i18n\n\nInternationalization with locale switching and string lookup.\n\n### GET /api/i18n/locales\nList available locales.\n\n```json\n// Response\n{\"locales\": [\n    {\"code\": \"en\", \"name\": \"English\", \"native\": \"English\"},\n    {\"code\": \"es\", \"name\": \"Spanish\", \"native\": \"Español\"},\n    {\"code\": \"fr\", \"name\": \"French\", \"native\": \"Français\"}\n], \"count\": 3}\n```\n\n### GET /api/i18n/strings/{locale}\nGet all strings for a locale.\n\n```json\n// Response\n{\"locale\": \"es\", \"strings\": {\n    \"app.title\": \"PraisonAI\", \"app.welcome\": \"Bienvenido a PraisonAI\",\n    \"chat.send\": \"Enviar\", \"nav.dashboard\": \"Panel\", ...\n}, \"count\": 11}\n```\n\n### POST /api/i18n/translate\nTranslate a key with optional variables.\n\n```json\n// Request\n{\"key\": \"app.welcome\", \"locale\": \"fr\"}\n\n// Response\n{\"key\": \"app.welcome\", \"text\": \"Bienvenue sur PraisonAI\"}\n```\n\n### GET /api/i18n/locale\nGet current default locale.\n\n```json\n// Response\n{\"locale\": \"en\"}\n```\n\n### POST /api/i18n/locale\nSet default locale.\n\n```json\n// Request\n{\"locale\": \"fr\"}\n\n// Response\n{\"locale\": \"fr\"}\n```\n\n---\n\n## Device Pairing\n\nPair devices to sessions using short hex codes.\n\n### POST /api/pairing/create\nGenerate a pairing code.\n\n```json\n// Request\n{\"session_id\": \"my-session\"}\n\n// Response (201)\n{\"code\": \"723BE2\", \"session_id\": \"my-session\",\n \"created_at\": 1772834103.42, \"expires_at\": 1772834403.42, \"used\": false}\n```\n\n### POST /api/pairing/validate\nValidate and consume a pairing code.\n\n```json\n// Request\n{\"code\": \"723BE2\"}\n\n// Response (valid)\n{\"valid\": true, \"device_id\": \"f408fdebd954d8da\", \"session_id\": \"my-session\"}\n\n// Response (reused → 400)\n{\"valid\": false, \"error\": \"Code already used\"}\n\n// Response (expired → 400)\n{\"valid\": false, \"error\": \"Code expired\"}\n```\n\n### GET /api/pairing/devices\nList paired devices. Query: `?session_id=my-session`\n\n```json\n// Response\n{\"devices\": [{\"device_id\": \"f408fdebd954d8da\", \"session_id\": \"my-session\",\n  \"paired_at\": 1772834103.56, \"user_agent\": \"unknown\"}], \"count\": 1}\n```\n\n### DELETE /api/pairing/devices/{id}\nRemove a paired device.\n\n```json\n// Response\n{\"deleted\": \"f408fdebd954d8da\"}\n\n// Response (not found → 404)\n{\"error\": \"Device not found\"}\n```\n\n---\n\n## Media Analysis\n\nImage understanding, OCR, and object detection via VisionAgent.\n\n### GET /api/media/capabilities\nList analysis capabilities.\n\n```json\n// Response\n{\"capabilities\": [\"image_description\", \"ocr\", \"object_detection\", \"image_qa\"], \"count\": 4}\n```\n\n### POST /api/media/analyze\nAnalyze an image.\n\n```json\n// Request\n{\"url\": \"https://example.com/photo.jpg\", \"prompt\": \"What is in this image?\"}\n// or\n{\"base64_data\": \"iVBORw0KGgo...\", \"mime_type\": \"image/png\"}\n\n// Response (SDK available)\n{\"analysis\": \"The image shows a sunset...\", \"status\": \"success\", \"provider\": \"sdk\"}\n\n// Response (simulated)\n{\"analysis\": \"[Simulated] Image analysis for: ...\",\n \"status\": \"simulated\", \"provider\": \"fallback\",\n \"note\": \"Install praisonaiagents for real analysis\"}\n\n// Response (no image → 400)\n{\"error\": \"No image provided\", \"status\": \"error\"}\n```\n\n### POST /api/media/ocr\nExtract text from an image.\n\n```json\n// Request\n{\"url\": \"https://example.com/document.png\"}\n\n// Response\n{\"text\": \"Extracted text from the document...\", \"status\": \"success\", \"provider\": \"sdk\"}\n```\n\n---\n\n## Guardrails\n\nInput/output safety guardrails — validation rules, violation tracking, and registration.\n\n### GET /api/guardrails\nList all registered guardrails.\n\n```json\n// Response\n{\"guardrails\": [], \"total\": 0, \"gateway_connected\": true}\n```\n\n### GET /api/guardrails/status\nGuardrails feature health.\n\n```json\n// Response\n{\"status\": \"ok\", \"feature\": \"guardrails\", \"gateway_connected\": true, \"gateway_agent_count\": 2}\n```\n\n### GET /api/guardrails/violations\nList guardrail violations.\n\n```json\n// Response\n{\"violations\": [], \"total\": 0, \"time_window\": \"24h\"}\n```\n\n### POST /api/guardrails/register\nRegister a guardrail rule.\n\n```json\n// Request\n{\"name\": \"no-pii\", \"type\": \"output\", \"pattern\": \"\\\\b\\\\d{3}-\\\\d{2}-\\\\d{4}\\\\b\", \"action\": \"block\"}\n\n// Response (201)\n{\"id\": \"gr_abc\", \"name\": \"no-pii\", \"type\": \"output\", \"status\": \"active\"}\n```\n\n### DELETE /api/guardrails/{guardrail_id}\nRemove a registered guardrail rule.\n\n---\n\n## Eval\n\nAgent evaluation — accuracy scoring, judge models, and evaluation runs.\n\n### GET /api/eval\nOverview of evaluation state.\n\n```json\n// Response\n{\"evaluations\": [], \"total\": 0, \"gateway_connected\": true}\n```\n\n### GET /api/eval/status\nEval feature health.\n\n```json\n// Response\n{\"status\": \"ok\", \"feature\": \"eval\", \"gateway_connected\": true, \"gateway_agent_count\": 2}\n```\n\n### GET /api/eval/scores\nGet evaluation scores.\n\n```json\n// Response\n{\"scores\": [], \"total\": 0, \"avg_score\": null}\n```\n\n### GET /api/eval/judges\nList configured judge models.\n\n```json\n// Response\n{\"judges\": [\"gpt-4o\", \"claude-3-5-sonnet\"], \"total\": 2}\n```\n\n### POST /api/eval/run\nRun an evaluation.\n\n```json\n// Request\n{\"agent_name\": \"assistant\", \"test_cases\": [{\"input\": \"What is 2+2?\", \"expected\": \"4\"}]}\n\n// Response\n{\"run_id\": \"eval_abc\", \"status\": \"completed\", \"scores\": [{\"accuracy\": 1.0}]}\n```\n\n---\n\n## Telemetry\n\nPerformance monitoring — metrics collection, performance stats, and profiling.\n\n### GET /api/telemetry\nTelemetry overview.\n\n```json\n// Response\n{\"metrics\": [], \"total\": 0, \"collection_active\": true, \"gateway_connected\": true}\n```\n\n### GET /api/telemetry/status\nTelemetry feature health.\n\n```json\n// Response\n{\"status\": \"ok\", \"feature\": \"telemetry\", \"gateway_connected\": true, \"gateway_agent_count\": 2}\n```\n\n### GET /api/telemetry/metrics\nGet collected metrics.\n\n```json\n// Response\n{\"metrics\": [], \"total\": 0, \"types\": [\"counter\", \"gauge\", \"histogram\"]}\n```\n\n### GET /api/telemetry/performance\nGet performance statistics.\n\n```json\n// Response\n{\"performance\": {\"avg_response_time_ms\": null, \"p95_response_time_ms\": null, \"total_requests\": 0}}\n```\n\n### GET /api/telemetry/profiling\nGet profiling data.\n\n```json\n// Response\n{\"profiles\": [], \"total\": 0, \"profiling_enabled\": false}\n```\n\n### POST /api/telemetry/record\nRecord a telemetry event.\n\n```json\n// Request\n{\"metric\": \"response_time\", \"value\": 150, \"tags\": {\"agent\": \"assistant\"}}\n\n// Response (201)\n{\"id\": \"tel_abc\", \"metric\": \"response_time\", \"recorded_at\": 1709000000.0}\n```\n\n---\n\n## Traces\n\nDistributed tracing and observability — span recording, trace lookup, and span details.\n\n### GET /api/traces\nList recent traces.\n\n```json\n// Response\n{\"traces\": [], \"total\": 0, \"gateway_connected\": true}\n```\n\n### GET /api/traces/status\nTracing feature health.\n\n```json\n// Response\n{\"status\": \"ok\", \"feature\": \"tracing\", \"gateway_connected\": true, \"gateway_agent_count\": 2}\n```\n\n### GET /api/traces/spans\nList trace spans.\n\n```json\n// Response\n{\"spans\": [], \"total\": 0, \"filters\": [\"agent_name\", \"status\", \"duration\"]}\n```\n\n### POST /api/traces/record\nRecord a trace span.\n\n```json\n// Request\n{\"trace_id\": \"tr_abc\", \"span_name\": \"agent.chat\", \"duration_ms\": 250, \"status\": \"ok\"}\n\n// Response (201)\n{\"id\": \"span_abc\", \"trace_id\": \"tr_abc\", \"recorded_at\": 1709000000.0}\n```\n\n### GET /api/traces/{trace_id}\nGet full trace details.\n\n```json\n// Response\n{\"trace_id\": \"tr_abc\", \"spans\": [{\"id\": \"span_abc\", \"name\": \"agent.chat\", \"duration_ms\": 250}], \"total_duration_ms\": 250}\n```\n\n---\n\n## Security\n\nSecurity monitoring — audit logging, configuration review, and access control.\n\n### GET /api/security\nSecurity overview.\n\n```json\n// Response\n{\"audit_events\": [], \"total\": 0, \"security_level\": \"standard\", \"gateway_connected\": true}\n```\n\n### GET /api/security/status\nSecurity feature health.\n\n```json\n// Response\n{\"status\": \"ok\", \"feature\": \"security\", \"gateway_connected\": true, \"gateway_agent_count\": 2}\n```\n\n### GET /api/security/audit\nGet audit log entries.\n\n```json\n// Response\n{\"events\": [], \"total\": 0, \"filters\": [\"severity\", \"actor\", \"action\", \"timestamp\"]}\n```\n\n### GET /api/security/config\nGet security configuration.\n\n```json\n// Response\n{\"config\": {\"auth_mode\": \"none\", \"rate_limiting\": false, \"cors_origins\": [\"*\"]}, \"recommendations\": []}\n```\n\n---\n\n## Chat\n\nProtocol-driven real-time agent chat (`builtin.chat`). See [Gateway Chat](../features/gateway-chat.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `POST` | `/api/chat/send` | Send a chat message. Returns `{\"status\": \"sent\"}` before the reply exists; the assistant message reaches `/api/chat/history/{session_id}` when the run finishes, and the reply streams over `/api/chat/ws` |\n| `GET` | `/api/chat/context-stats` | Context window and token statistics for active sessions |\n| `GET` | `/api/chat/history/{session_id}` | Retrieve message history for a session |\n| `POST` | `/api/chat/abort` | Abort an in-progress reply |\n| `WS` | `/api/chat/ws` | Bidirectional chat WebSocket stream |\n\n---\n\n## Attachments\n\nSafe file uploads for chat and `aiui.file_upload()` (`builtin.chat`). See [Attachments](../features/attachments.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `POST` | `/api/chat/attachments` | Upload a file (`multipart/form-data`); returns safe metadata (UUID, filename, MIME, size) without server paths |\n| `GET` | `/api/chat/attachments/{session_id}` | List attachments uploaded for a session |\n| `DELETE` | `/api/chat/attachments/{attachment_id}` | Delete an attachment |\n| `GET` | `/api/chat/media/{attachment_id}` | Stream/download an uploaded attachment |\n\n---\n\n## A2UI Surfaces\n\nAgent-driven interactive UI surfaces (`builtin.canvas`). See [A2UI Canvas](../features/a2ui-canvas.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` | `/api/surfaces` | List active surfaces |\n| `GET` | `/api/surfaces/capabilities` | Supported A2UI catalog capabilities |\n| `GET` | `/api/surfaces/{surface_id}` | Get current component tree and data model for a surface |\n| `POST` | `/api/surfaces/{surface_id}/messages` | Push A2UI surface update messages |\n| `POST` | `/api/surfaces/{surface_id}/action` | Dispatch a user action from a surface (alias: `/api/surfaces/{surface_id}/actions`) |\n| `DELETE` | `/api/surfaces/{surface_id}` | Remove a surface |\n\n---\n\n## Replay\n\nRecorded agent run playback (`builtin.replay`). See [Replay](../features/replay.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` | `/api/replay/runs` | List recorded runs |\n| `GET` | `/api/replay/runs/{run_id}/events` | Fetch step-by-step events for a run |\n| `GET` | `/api/replay/runs/{run_id}/stream` | Stream live replay events (SSE) |\n| `POST` | `/api/replay/run` | Start a new recorded run |\n\n---\n\n## Kanban\n\nMulti-agent task board (`builtin.work`). See [Work Hub \u0026 Kanban](../features/work-hub-and-kanban.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` | `/api/kanban/board` | Columns and cards (`?board=default\u0026tenant=...\u0026archived=false`) |\n| `GET` | `/api/kanban/boards` | List available boards |\n| `POST` | `/api/kanban/tasks` | Create a task (`201`) |\n| `POST` | `/api/kanban/tasks/bulk` | Bulk move `task_ids` to a `status` |\n| `GET` / `PATCH` / `DELETE` | `/api/kanban/tasks/{task_id}` | Read, update, or delete a task |\n| `POST` | `/api/kanban/tasks/{task_id}/move` | Move a task to another column |\n| `POST` | `/api/kanban/tasks/{task_id}/comments` | Append a comment to a task |\n| `GET` | `/api/kanban/events` | SSE stream of board events |\n| `GET` | `/api/kanban/health` | Kanban store health and task counts |\n\n---\n\n## Subagents\n\nSubagent hierarchy and delegation tree (`builtin.agents`). See [Subagent Tree](../features/subagent-tree.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` | `/api/subagents` | List all recorded subagent runs |\n| `POST` | `/api/subagents` | Spawn a sub-agent (background by default) |\n| `GET` | `/api/subagents/{session_id}` | Get subagent delegation tree for a session |\n| `GET` | `/api/subagents/item/{subagent_id}` | Get one sub-agent record |\n| `POST` | `/api/subagents/item/{subagent_id}/messages` | Send a follow-up message to a sub-agent |\n| `POST` | `/api/subagents/item/{subagent_id}/cancel` | Cancel a running sub-agent |\n\n---\n\n## Knowledge\n\nKnowledge base and RAG store (`builtin.knowledge`). See [Knowledge \u0026 Embeddings](../features/knowledge-embeddings.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` | `/api/knowledge` | List knowledge entries |\n| `POST` | `/api/knowledge` | Add a text entry |\n| `POST` | `/api/knowledge/search` | Semantic or keyword search |\n| `POST` | `/api/knowledge/add-file` | Upload and ingest a file |\n| `GET` | `/api/knowledge/status` | Backend status and entry count |\n| `DELETE` | `/api/knowledge` | Clear all entries |\n| `GET` / `DELETE` | `/api/knowledge/{entry_id}` | Fetch or delete a single entry |\n\n---\n\n## Nodes \u0026 Instances\n\nExecution node registry and presence (`builtin.nodes`). See [Execution Nodes](../features/nodes.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` / `POST` | `/api/nodes` | List or register execution nodes |\n| `GET` / `PUT` / `DELETE` | `/api/nodes/{node_id}` | Read, update, or remove a node |\n| `GET` | `/api/nodes/{node_id}/status` | Node online status and last heartbeat |\n| `GET` / `PUT` | `/api/nodes/{node_id}/agents` | List or assign agents on a node |\n| `GET` | `/api/nodes/instances` | List connected instances (alias: `GET /api/instances`) |\n| `POST` | `/api/instances/heartbeat` | Report instance presence heartbeat |\n\n---\n\n## MCP Servers \u0026 Connect\n\nModel Context Protocol server registry (`builtin.mcp`) and editor setup (`builtin.connect`). See [MCP](../features/mcp.md) and [Connect](../features/connect.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` | `/api/mcp/servers` | List configured MCP servers and connection status |\n| `POST` | `/api/mcp/connect` | Connect an MCP server |\n| `POST` | `/api/mcp/disconnect/{server_id}` | Disconnect an MCP server |\n| `GET` | `/api/connect` | Editor client setup snippets (Cursor, VS Code, Claude, Codex) |\n| `GET` | `/api/connect/tools` | Tools exposed by this server's MCP endpoint |\n\n---\n\n## Config Hot-Reload\n\nFile watcher for live config reloads (`builtin.config`). See [Config Hot-Reload](../features/config-hot-reload.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` | `/api/config/watcher` | Current watcher status and watched files |\n| `POST` | `/api/config/watcher/start` | Start watching config files |\n| `POST` | `/api/config/watcher/stop` | Stop watching config files |\n| `POST` | `/api/config/reload` | Force an immediate config reload |\n\n---\n\n## Training Lab\n\nInspect `praisonai-train` sessions and apply training profiles (`builtin.training`). See [Training Lab](../features/training.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` | `/api/training/status` | Package status, storage directory, and session count |\n| `GET` | `/api/training/sessions` | List session summaries (`?limit=50\u0026agent_id=...`) |\n| `GET` | `/api/training/sessions/{session_id}` | Full report, iterations, and best iteration |\n| `POST` | `/api/training/sessions/{session_id}/apply` | Apply training profile to `agent_id` |\n\n---\n\n## OpenAPI Specification\n\nSelf-describing OpenAPI document (`builtin.api-reference`). See [API Reference](../features/api-reference.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` | `/api/openapi.json` | Generated OpenAPI 3.x document for all mounted routes |\n\n---\n\n## Theme\n\nLive theme presets and custom palettes (`builtin.theme-picker`). See [Theme System](../features/theme-system.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` / `PUT` | `/api/theme` | Read or update active theme preset, dark mode, and radius |\n| `GET` | `/api/theme/presets` | List built-in and custom theme presets |\n| `POST` | `/api/theme/register` | Register a custom theme preset |\n| `DELETE` | `/api/theme/{name}` | Delete a custom theme preset |\n\n---\n\n## AG-UI\n\nCopilotKit-compatible SSE endpoint (`builtin.agui`). See [AG-UI Protocol](../features/agui.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `POST` | `/agui` | Stream an AG-UI run (`text/event-stream`) |\n| `OPTIONS` | `/agui` | CORS preflight |\n| `GET` | `/agui/status` | Availability check (`available` \\| `unavailable`) |\n\n---\n\n## Browser Automation\n\nPlaywright/CDP browser agent control (`builtin.browser-automation`). See [Browser Automation](../features/browser-automation.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` | `/api/browser/status` | Browser runtime availability |\n| `POST` | `/api/browser/run` | Run a browser automation task |\n\n---\n\n## Model Fallback\n\nLiteLLM routing and fallback chains (`builtin.model-fallback`). See [Model Fallback](../features/model-fallback.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` | `/api/models` | List configured models and fallback chain |\n| `PUT` | `/api/models/fallback` | Update model fallback order |\n\n---\n\n## Protocol Versioning\n\nWebSocket protocol version negotiation (`builtin.protocol`). See [Protocol Versioning](../features/protocol-versioning.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` | `/api/protocol` | Server protocol version and capabilities |\n| `POST` | `/api/protocol/negotiate` | Negotiate a compatible client/server protocol version |\n\n---\n\n## Realtime Voice\n\nSpeech-to-text transcription and realtime voice sessions (`builtin.realtime`). See [Voice Input](../features/realtime-voice-input.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` | `/api/realtime/voice` | Voice input availability, max duration, and max bytes |\n| `POST` | `/api/realtime/transcribe` | Transcribe raw audio body (`Content-Type: audio/*`) to `{\"text\": \"...\"}` |\n| `POST` | `/api/realtime/session` | Create a realtime voice session |\n| `DELETE` | `/api/realtime/session/{session_id}` | Close a realtime session |\n| `WS` | `/ws/realtime/{session_id}` | Bidirectional realtime voice WebSocket |\n\n---\n\n## Notifications\n\nIn-app bell inbox and live notification feed (`builtin.notifications`). See [Notifications](../features/notifications.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` / `POST` / `DELETE` | `/api/notifications` | List, push, or clear notifications |\n| `POST` | `/api/notifications/read-all` | Mark all notifications read |\n| `GET` | `/api/notifications/stream` | SSE stream of live notifications |\n| `POST` | `/api/notifications/{notification_id}/read` | Mark one notification read |\n| `DELETE` | `/api/notifications/{notification_id}` | Delete one notification |\n\n---\n\n## Layout Data (Artifacts \u0026 Run Ledger)\n\nMounted automatically when the owning layout is offered (`chat-canvas` for `builtin.artifacts`; `command` or `mission` for `builtin.run-ledger`). See [Layout Data](../features/layout-data.md).\n\n| Method | Endpoint | Description |\n|---|---|---|\n| `GET` | `/api/artifacts` | Index of artifacts produced across chat sessions |\n| `GET` / `DELETE` | `/api/artifacts/{session_id}` | List or delete all artifacts for a session |\n| `PUT` / `DELETE` | `/api/artifacts/{session_id}/{key:path}` | Save an edited version or delete a single artifact |\n| `GET` | `/api/runs` | List recorded chat runs |\n| `GET` | `/api/runs/kpis` | Aggregate run KPIs (runs, spend, error rate) |\n| `GET` | `/api/runs/agents` | Per-agent status and run totals |\n| `GET` | `/api/runs/{run_id}` | Detailed steps, tokens, and cost for one run |\n\n"}</script>
+  <script type="application/json" id="aiui-boot-data">{"/route-manifest.json":{"routes":[{"pattern":"/docs/**","template":"docs","priority":1}]}}</script>
+  <script src="/plugins/plugin-loader.js?v=ea2405364f" data-plugins="nav-intercept"></script>
+</body>
+
+</html>

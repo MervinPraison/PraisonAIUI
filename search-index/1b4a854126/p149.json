@@ -1,0 +1,1 @@
+["doc_viewer() renders long-form Markdown manuals, runbooks, or agent-generated reports alongside an automatically generated clickable table of contents.","Parameter Type Description content str Markdown document body. title str Optional document header title. toc bool Show automatic heading outline (default True)."]

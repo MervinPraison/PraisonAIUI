@@ -1,0 +1,415 @@
+<!doctype html>
+<html data-aiui-look="paper" lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/7Ek57ZLML9deIrcY4HdfCR4y42dj4HUHVIpSP5gzmU=' 'sha256-1Mn/MgKSY4urEzxbH+dvW9IfJsEy6YSLz/ilMUTb1+0=' 'sha256-5VheH5RrdlP86Nlb6L8u3xVeFW6gzEgP3UGXUllMM1A=' 'sha256-8Xyoc8ViircHkTTr9r2muJt5cKZujhYulh4Z9kW/Rgc=' 'sha256-AzdOojKi6rO81LNif4x1aTHBz/axtXRelp7aMbVpiO0=' 'sha256-DKeuG1WwxgOpbA91FyYv5sx9XItuR137MlEMGrfrsRA=' 'sha256-IWHRGpklzvvDkSTo5sxsH6Jp/j7DeQjL4/d29X9mNqU=' 'sha256-IlrxVU7UsCSlCqLaN6LfUbi7+D8gu74OK0zTFq6VW4o=' 'sha256-LdRJ7GP+F5EzsKCPUjZbDszFNZKiwmYi9voL97pYSJU=' 'sha256-PjJDhSastfF/LtK7kC1cCI5Dkl5NvC2sv5SpEdu7q60=' 'sha256-RO1HIYd1oesdhqSGrb6MWpDdWnFPhLYGdTAhMEGaujg=' 'sha256-VsQCU4CB19zYdz5OmH3RKPfMSiuij0yY/oM4fRRH4WA=' 'sha256-WV0klNEXDZzsbECQZlp3vS3k52pfUAjHhTA9QQwn2ps=' 'sha256-frQsTQrslMp9b3uWPrQdujCacJflj18D2BGXsfkaIxU=' 'sha256-gJoMuYDLnmueBeg5JJkRx0SmK7pUcVCtkv5Oy8jUXXE=' 'sha256-gzL5nZCqVXkuwC8oJMYMZXXyF2gPDOAx00PQIhtCAoE=' 'sha256-l6bRNz7XGLnDN8Ukah23/OqV9JY/eLAWZrFiAt0xLLQ=' 'sha256-wtG5e6HNC8tBI8zGNlopcggZ/8Xv0H1sJ2g9Cf8th/M=' 'sha256-z1XNIjzsoiqBqPVHigyt0P1FDnJ3bubcB0AnPXz0fR4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob: https:; frame-src 'self' https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+  <script id="aiui-canonical-url">(function(){var p=location.pathname.replace(/\/+$/, '')||'/';if(p!==location.pathname){history.replaceState(null,'',p+location.search+location.hash);}})();</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="The Chat page of the dashboard style (and of the app shell, which hosts the same view): real-time agent chat over a WebSocket, with markdown rendering, tool…" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:locale" content="en_US" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <title>Gateway Chat | PraisonAIUI</title>
+  <script>
+    (function(){document.documentElement.classList.add('aiui-js');try{var t=localStorage.getItem('aiui-theme-preference');var d=matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)||(!t&&d))document.documentElement.classList.add('dark');else if(t==='light')document.documentElement.classList.remove('dark');}catch(e){}})();
+  </script>
+  <link rel="stylesheet" href="/assets/theme.css">
+  <script type="module" crossorigin src="/assets/index-f192a94db2.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/preload-helper-PPVm8Dsz.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-51e2388d34.css">
+  <style>html.aiui-js [data-aiui-ssr]{display:none}</style>
+  <link rel="preload" href="/ui-config.json" as="fetch" crossorigin>
+  <link rel="canonical" href="https://ui.praison.ai/docs/features/gateway-chat" />
+  <meta property="og:title" content="Gateway Chat | PraisonAIUI" />
+  <meta property="og:description" content="The Chat page of the dashboard style (and of the app shell, which hosts the same view): real-time agent chat over a WebSocket, with markdown rendering, tool…" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="PraisonAIUI" />
+  <meta name="twitter:title" content="Gateway Chat | PraisonAIUI" />
+  <meta name="twitter:description" content="The Chat page of the dashboard style (and of the app shell, which hosts the same view): real-time agent chat over a WebSocket, with markdown rendering, tool…" />
+  <meta name="is-agentic-site-type" content="content" />
+  <meta property="og:image" content="https://ui.praison.ai/og/docs/features/gateway-chat.png" />
+  <meta name="twitter:site" content="@MervinPraison" />
+  <meta property="og:url" content="https://ui.praison.ai/docs/features/gateway-chat" />
+  <meta name="twitter:image" content="https://ui.praison.ai/og/docs/features/gateway-chat.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="alternate" type="text/markdown" href="https://ui.praison.ai/docs/features/gateway-chat.md" />
+  <link rel="alternate" type="text/plain" href="https://ui.praison.ai/llms.txt" title="LLMs index" />
+  <script type="application/ld+json" id="aiui-jsonld" data-page="https://ui.praison.ai/docs/features/gateway-chat">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://ui.praison.ai/#organization", "name": "PraisonAI", "url": "https://praison.ai", "description": "Open-source Python AI agent framework and web UI ecosystem for streaming chat, artifacts canvases, dashboards, and documentation sites.", "logo": {"@type": "ImageObject", "url": "https://ui.praison.ai/og/docs/index.png"}, "email": "contact@praison.com", "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "contact@praison.com", "url": "https://github.com/MervinPraison/PraisonAIUI/issues"}, "address": {"@type": "PostalAddress", "addressCountry": "GB"}, "sameAs": ["https://github.com/MervinPraison/PraisonAIUI", "https://pypi.org/project/aiui/", "https://x.com/MervinPraison", "https://youtube.com/@MervinPraison"]}, {"@type": "WebSite", "@id": "https://ui.praison.ai/#website", "name": "PraisonAIUI", "url": "https://ui.praison.ai/", "publisher": {"@id": "https://ui.praison.ai/#organization"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://ui.praison.ai/?q={search_term_string}"}, "query-input": "required name=search_term_string"}}, {"@type": "TechArticle", "@id": "https://ui.praison.ai/docs/features/gateway-chat#article", "headline": "Gateway Chat", "description": "The Chat page of the dashboard style (and of the app shell, which hosts the same view): real-time agent chat over a WebSocket, with markdown rendering, tool…", "url": "https://ui.praison.ai/docs/features/gateway-chat", "isPartOf": {"@id": "https://ui.praison.ai/#website"}, "publisher": {"@id": "https://ui.praison.ai/#organization"}, "mainEntityOfPage": "https://ui.praison.ai/docs/features/gateway-chat", "author": {"@id": "https://ui.praison.ai/#organization"}, "dateModified": "2026-11-18", "image": "https://ui.praison.ai/og/docs/features/gateway-chat.png"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "PraisonAIUI", "item": "https://ui.praison.ai/"}, {"@type": "ListItem", "position": 2, "name": "Gateway Chat", "item": "https://ui.praison.ai/docs/features/gateway-chat"}]}]}</script>
+</head>
+
+<body>
+  <div id="root"><!--aiui-ssr-start--><div data-aiui-ssr="true"><a href="#main-content">Skip to main content</a><header><nav aria-label="Site"><ul><li><a href="https://ui.praison.ai/">PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/getting-started/quickstart">Quick start</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI">GitHub</a></li></ul></nav></header><main id="main-content"><article><h1>Gateway Chat</h1>
+<p>The Chat page of the <code>dashboard</code> style (and of the app shell, which hosts the same view): real-time agent chat over a WebSocket, with markdown rendering, tool call cards and session history. The browser side is the vanilla <code>chat.js</code> view; the server side is the chat feature (<code>praisonaiui.features.chat</code>).</p>
+<p>The chat in the app shell, dark: an agent thought for two seconds, ran python3 --version, answered and now waits for approval to install numpy; the table and script it made sit under the answer</p>
+<h2>Quick Start</h2>
+<pre><code class="language-python"># app.py
+import praisonaiui as aiui
+
+aiui.set_style("dashboard")
+
+@aiui.reply
+async def on_message(message: str):
+    await aiui.say(f"You said: {message}")</code></pre>
+<pre><code class="language-bash">aiui run app.py
+# Open http://127.0.0.1:8000 and choose Chat in the sidebar</code></pre>
+<p>Without a <code>@aiui.reply</code> callback the chat runs the configured agents through the PraisonAI provider (<code>pip install &quot;aiui[praisonai]&quot;</code>).</p>
+<h2>How It Works</h2>
+<h3>Full Streaming Data Flow</h3>
+<p>A chat message travels through 5 layers before reaching the browser:</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant U as User (Browser)
+    participant JS as chat.js
+    participant WS as WebSocket /api/chat/ws
+    participant CM as ChatManager&lt;br/&gt;(chat.py)
+    participant PR as PraisonAIProvider&lt;br/&gt;(providers/__init__.py)
+    participant SDK as Agent.chat()&lt;br/&gt;(praisonaiagents)
+
+    U-&gt;&gt;JS: User types message, hits Send
+    JS-&gt;&gt;WS: {type: "chat", content: "Hello"}
+    WS-&gt;&gt;CM: _run_and_broadcast(session_id, content)
+    CM-&gt;&gt;PR: provider.run(content, session_id)
+    PR-&gt;&gt;SDK: agent.chat(message, stream=True)
+
+    rect rgb(40, 40, 60)
+    note over SDK,JS: Streaming Phase
+    SDK--&gt;&gt;PR: StreamEvent (DELTA_TEXT tokens)
+    PR--&gt;&gt;CM: RunEvent(RUN_CONTENT, token="...")
+    CM--&gt;&gt;WS: broadcast({type: "run_content", token: "..."})
+    JS-&gt;&gt;JS: appendDelta(token) — accumulate in single DOM element
+
+    SDK--&gt;&gt;PR: StreamEvent (TOOL_CALL_START)
+    PR--&gt;&gt;CM: RunEvent(TOOL_CALL_STARTED, name, args)
+    CM-&gt;&gt;CM: Dedup + enrich (icon, description, step_number)
+    CM--&gt;&gt;WS: broadcast({type: "tool_call_started", ...enriched})
+    JS-&gt;&gt;JS: appendToolCall(data, 'running') — collapsible card
+
+    SDK--&gt;&gt;PR: StreamEvent (TOOL_CALL_END + result)
+    PR--&gt;&gt;CM: RunEvent(TOOL_CALL_COMPLETED, result)
+    CM-&gt;&gt;CM: Merge result into collected_tool_calls
+    CM--&gt;&gt;WS: broadcast({type: "tool_call_completed", ...enriched})
+    JS-&gt;&gt;JS: updateToolCall(data, 'done') — show ✓ + result
+
+    SDK--&gt;&gt;PR: StreamEvent (STREAM_END)
+    PR--&gt;&gt;CM: RunEvent(RUN_COMPLETED, content=str(response))
+    CM--&gt;&gt;WS: broadcast({type: "run_completed", content: "..."})
+    JS-&gt;&gt;JS: finalizeDelta(content) — replace streaming text with final
+    end
+
+    rect rgb(40, 50, 40)
+    note over CM: Persistence Phase
+    CM-&gt;&gt;CM: Save to datastore: {role, content, toolCalls}
+    end</code></pre>
+<h3>Key Files</h3>
+<table><thead><tr><th>File</th><th>Layer</th><th>Responsibility</th></tr></thead><tbody><tr><td><code>src/praisonaiui/templates/frontend/plugins/views/chat.js</code></td><td>Frontend</td><td>WS connection, DOM rendering, session history</td></tr><tr><td><code>src/praisonaiui/features/chat.py</code></td><td>Backend</td><td>ChatManager, <code>_run_and_broadcast</code>, history API</td></tr><tr><td><code>src/praisonaiui/server.py</code></td><td>Backend</td><td>SSE streaming path (<code>run_agent</code> endpoint)</td></tr><tr><td><code>src/praisonaiui/providers/__init__.py</code></td><td>Provider</td><td>SDK → RunEvent bridge, <code>_run_direct_mode</code></td></tr><tr><td><code>src/praisonaiui/datastore.py</code></td><td>Storage</td><td><code>MemoryDataStore</code> / <code>JSONFileDataStore</code></td></tr><tr><td><code>src/praisonaiui/provider.py</code></td><td>Protocol</td><td><code>RunEventType</code> enum definition</td></tr></tbody></table>
+<h2>Architecture</h2>
+<pre><code class="language-mermaid">graph TD
+    A["ChatProtocol (ABC)"] --&gt; B["ChatManager (Default)"]
+    B --&gt; C["send_message()"]
+    B --&gt; D["get_history()"]
+    B --&gt; E["abort_run()"]
+    B --&gt; F["broadcast()"]
+    G["ChatFeature"] --&gt; H["API Routes"]
+    H --&gt; I["POST /api/chat/send"]
+    H --&gt; J["GET /api/chat/history/{session_id}"]
+    H --&gt; K["POST /api/chat/abort"]
+    H --&gt; M["GET /api/chat/context-stats"]
+    H --&gt; L["WS /api/chat/ws"]</code></pre>
+<h2>Agent Tool Resolution</h2>
+<p>Agents created via YAML config, CRUD API, jobs, or channel bots automatically get tools resolved through the <code>ToolResolver</code>. Tool names in config are resolved to callable Python functions from 4 sources:</p>
+<ol>
+<li>Local <code>tools.py</code> file (backward compatibility)</li>
+<li><code>praisonaiagents.tools.TOOL_MAPPINGS</code> (built-in tools)</li>
+<li><code>praisonai_tools</code> package (community tools)</li>
+<li>Tool registry (programmatically registered tools)</li>
+</ol>
+<h3>YAML Configuration</h3>
+<pre><code class="language-yaml"># ~/.praisonaiui/config.yaml (unified runtime config)
+agents:
+  researcher:
+    instructions: "Research topics thoroughly."
+    model: gpt-4o-mini
+    tools:
+      - internet_search        # Resolved to callable function
+      - wikipedia_search
+    reflection: true            # Enable self-reflection (default: true)
+    role: "Senior Researcher"   # Optional CrewAI-style params
+    goal: "Find accurate info"
+    backstory: "Expert researcher"</code></pre>
+<h3>CRUD API</h3>
+<p>Agents created via <code>POST /api/agents</code> also support tools:</p>
+<pre><code class="language-json">{
+  "name": "researcher",
+  "instructions": "Research topics thoroughly.",
+  "model": "gpt-4o-mini",
+  "tools": ["internet_search"],
+  "reflection": true
+}</code></pre>
+<h3>Where Tool Resolution Applies</h3>
+<table><thead><tr><th>Component</th><th>Tool Resolution</th></tr></thead><tbody><tr><td>Gateway <code>_create_agents_from_config()</code></td><td>✅ <code>ToolResolver</code></td></tr><tr><td>Integration <code>create_gateway_from_yaml()</code></td><td>✅ <code>ToolResolver</code></td></tr><tr><td>Provider <code>_get_or_create_agent()</code></td><td>✅ Default tools</td></tr><tr><td>Channel bot <code>_start_channel_bot()</code></td><td>✅ Default tools</td></tr><tr><td>Jobs <code>_execute_job()</code> fallback</td><td>✅ <code>ToolResolver</code></td></tr><tr><td>CRUD agents <code>_run()</code> fallback</td><td>✅ <code>ToolResolver</code></td></tr><tr><td>CRUD agents <code>_sync_to_gateway()</code></td><td>✅ <code>ToolResolver</code></td></tr></tbody></table>
+<h2>Features</h2>
+<h3>Markdown Rendering</h3>
+<p>Assistant messages are rendered with full markdown support:</p>
+<ul>
+<li><strong>Bold</strong>, <em>italic</em>, ~~strikethrough~~</li>
+<li>Inline <code>code</code> and fenced code blocks with syntax highlighting</li>
+<li>Ordered and unordered lists</li>
+<li>Links (auto-detected and rendered safely)</li>
+</ul>
+<h3>Tool Call Display</h3>
+<p>A tool call row (execute_command, Done in 0.3 s) above the answer, then an approval card for pip install numpy with Approve and Deny</p>
+<p>When agents use tools, each call is displayed as a collapsible card:</p>
+<ul>
+<li>Tool name and status indicator (running/completed/failed)</li>
+<li>Input arguments (JSON)</li>
+<li>Output results (rendered in code blocks)</li>
+</ul>
+<h4>Tool Call Lifecycle</h4>
+<p>Tool calls go through 4 stages: <strong>emit → enrich → dedup → persist</strong>.</p>
+<p><strong>1. Emit</strong> — The SDK fires <code>TOOL_CALL_START</code> / <code>DELTA_TOOL_CALL</code> / <code>TOOL_CALL_END</code> events via <code>StreamEventEmitter</code>. The provider maps these to <code>RunEvent</code> types (<code>TOOL_CALL_STARTED</code>, <code>TOOL_CALL_COMPLETED</code>).</p>
+<p><strong>2. Enrich</strong> — <code>_run_and_broadcast()</code> in <code>chat.py</code> enriches each tool call event with display-friendly fields via <code>_enrich_tool_payload()</code>:</p>
+<table><thead><tr><th>Field</th><th>Source</th><th>Example</th></tr></thead><tbody><tr><td><code>icon</code></td><td>Mapped from tool name</td><td>🔍, 📝, 💾</td></tr><tr><td><code>description</code></td><td>Generated from name + args</td><td>&quot;🔍 Searching for &#x27;Django latest version&#x27;&quot;</td></tr><tr><td><code>step_number</code></td><td>Auto-incrementing counter per run</td><td>1, 2, 3</td></tr><tr><td><code>formatted_result</code></td><td>Truncated result string</td><td>&quot;✓ Done&quot;</td></tr><tr><td><code>tool_call_id</code></td><td>SDK-assigned or UUID fallback</td><td>&quot;call_abc123&quot;</td></tr></tbody></table>
+<p><strong>3. Dedup</strong> — Both <code>DELTA_TOOL_CALL</code> (stream) and hook callbacks fire for the same tool call. The handler uses <code>_seen_tool_started</code> / <code>_seen_tool_completed</code> sets keyed by <code>tool_call_id</code> and <code>name</code> to suppress duplicates. A re-broadcast with <code>has_complete_args=True</code> is allowed to update the description with keyword-rich text.</p>
+<p><strong>4. Persist</strong> — After the run completes, all enriched tool calls are merged by <code>tool_call_id</code> into <code>collected_tool_calls</code> and saved alongside the assistant message:</p>
+<pre><code class="language-python">msg_data = {
+    "role": "assistant",
+    "content": full_response,
+}
+if collected_tool_calls:
+    msg_data["toolCalls"] = list(collected_tool_calls.values())
+await _datastore.add_message(session_id, msg_data)</code></pre>
+<h4>Reloading during a reply</h4>
+<p>The React chat asks for <code>run_attach</code> when it opens a session. A run whose tab was reloaded comes back as the tab&#x27;s own turn: the reply so far (the server keeps each live run&#x27;s events, consecutive tokens merged, up to 2,000 events), the Stop button, and the composer waiting until the run ends. A run that another open tab started shows read-only, also with the reply so far; both tabs can keep sending.</p>
+<h4>Turn order</h4>
+<p>A reply is saved when its run ends, so two runs in one session (a second tab, or a question sent after a reload while the first reply is still running) finish out of order. A user message carries a <code>turn_id</code> and its reply a <code>reply_to</code> with the same value; <code>GET /api/chat/history/{id}</code> lists each reply right after its own question. History saved before these fields existed is shown in the order it was saved.</p>
+<h4>Tool Call Persistence Schema</h4>
+<p>Tool calls are persisted alongside assistant messages in the datastore. When a session is reloaded from history, tool call steps are reconstructed from the <code>toolCalls</code> array on each assistant message.</p>
+<p>Assistant message schema in the datastore:</p>
+<pre><code class="language-json">{
+  "role": "assistant",
+  "content": "Final response text",
+  "toolCalls": [
+    {
+      "name": "search_web",
+      "description": "🔍 Searching for 'Django latest version'",
+      "icon": "🔍",
+      "step_number": 1,
+      "args": {"query": "Django latest version"},
+      "result": "...",
+      "formatted_result": "✓ Done",
+      "status": "done",
+      "tool_call_id": "tc_abc123",
+      "type": "tool_call_completed"
+    }
+  ]
+}</code></pre>
+<h4>History Reload Rendering</h4>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant Browser as chat.js
+    participant API as GET /api/chat/history/{id}
+    participant DS as DataStore
+
+    Browser-&gt;&gt;API: fetch('/api/chat/history/' + sessionId)
+    API-&gt;&gt;DS: get_messages(session_id)
+    DS--&gt;&gt;API: messages (with toolCalls on assistant msgs)
+    API--&gt;&gt;Browser: {messages: [...]}
+    
+    loop forEach message
+        alt role == assistant
+            Browser-&gt;&gt;Browser: appendMessage('assistant', content)
+            loop forEach toolCalls[]
+                Browser-&gt;&gt;Browser: appendToolCall(tc)
+                Browser-&gt;&gt;Browser: updateToolCall(tc, result)
+            end
+        else role == user
+            Browser-&gt;&gt;Browser: appendMessage('user', content)
+        end
+    end</code></pre>
+<h3>Session Management</h3>
+<ul>
+<li><strong>New Session</strong>: Click &quot;New Chat&quot; to create a fresh session</li>
+<li><strong>Session History</strong>: Switch between sessions in the sidebar</li>
+<li><strong>Message History</strong>: Full conversation history per session via REST API</li>
+</ul>
+<h3>Message Abort</h3>
+<ul>
+<li>Click the <strong>Stop</strong> button (or send <code>chat_abort</code> with the <code>run_id</code> over the WebSocket) to cancel a run</li>
+<li>Only the connection that started a run may stop it or answer its prompts (or any client, once that connection is gone)</li>
+<li>The partial response is preserved in history</li>
+</ul>
+<h3>File Attachments</h3>
+<p>Upload files to include with your chat messages — see <a href="https://ui.praison.ai/docs/features/attachments">Attachments</a> for details.</p>
+<h2>Session Persistence</h2>
+<p>Chat history is stored through the <code>BaseDataStore</code> interface: by default the praisonaiagents session store, or JSON files, memory or SQL with <code>aiui run --datastore</code>. See <a href="https://ui.praison.ai/docs/features/sessions#data-persistence-options">Session Management</a>. Each stored session holds its messages, with <code>toolCalls</code> on assistant messages:</p>
+<pre><code class="language-json">{
+  "id": "session-uuid",
+  "title": "Auto-generated from first user message",
+  "created_at": "2026-03-17T08:00:00Z",
+  "updated_at": "2026-03-17T08:01:00Z",
+  "messages": [
+    {"role": "user", "content": "..."},
+    {"role": "assistant", "content": "...", "toolCalls": [...]}
+  ]
+}</code></pre>
+<h3>Response Content Strategy</h3>
+<p>The <code>content</code> field on assistant messages stores the SDK&#x27;s final response from <code>agent.chat()</code> — the same text displayed by <code>finalizeDelta()</code> in the live view. This ensures the reloaded view matches what the user saw during streaming.</p>
+<blockquote>
+<p><strong>Important</strong></p>
+<p>During streaming, text tokens are accumulated in <code>full_response</code>. When <code>RUN_COMPLETED</code> arrives with <code>event.content</code> (the SDK&#x27;s authoritative return value), it <strong>replaces</strong> the accumulated tokens for storage. This prevents intermediate narrative text from being duplicated on reload.</p>
+</blockquote>
+<h2>Chat Message Model</h2>
+<pre><code class="language-python">@dataclass
+class ChatMessage:
+    role: str                          # "user" | "assistant" | "system" | "tool"
+    content: str                       # Message text
+    session_id: str                    # Session identifier
+    message_id: str                    # Auto-generated UUID
+    agent_name: Optional[str] = None   # Agent name
+    timestamp: float                   # Unix timestamp
+    metadata: Optional[Dict] = None    # Tool calls and other metadata</code></pre>
+<h2>WebSocket Protocol</h2>
+<p>On a server with auth on, the browser first exchanges its key for a single-use ticket (<code>POST /api/auth/ws-ticket</code>) and connects with <code>?ticket=</code>; see <a href="https://ui.praison.ai/docs/features/deployment">Deployment</a>.</p>
+<h3>Client → Server</h3>
+<pre><code class="language-json">// Send a message (optional: agent_name, attachment_ids, client_turn_id, regenerate)
+{"type": "chat", "content": "Hello!", "session_id": "abc-123"}
+
+// Abort a run: answered with {"type": "chat_abort_result", "status": ..., "run_id": ...}
+{"type": "chat_abort", "run_id": "run-1"}
+
+// Answer an agent's question: answered with {"type": "ask_response_ack", "status": ...},
+// status "received", "no_pending_ask" (nothing was waiting: the ask timed out or
+// the run ended) or "forbidden" (another connection's run)
+{"type": "ask_response", "session_id": "abc-123", "run_id": "run-1", "response": "5.1"}
+
+// A tab that (re)opened a session: its live runs and their events so far,
+// answered with {"type": "run_snapshot", "session_id": ..., "runs": [{"run_id",
+// "client_turn_id", "question", "adoptable", "last_seq", "truncated", "events"}]}.
+// "adoptable": the run's starting tab is gone, so this connection now owns it
+// (it may stop or answer it). Every run event carries a per-run "seq"; skip
+// the ones up to "last_seq", which the snapshot already holds.
+{"type": "run_attach", "session_id": "abc-123"}
+
+// Is a run still active?
+{"type": "run_status", "run_id": "run-1"}
+
+// Receive only these sessions' events (default: every session)
+{"type": "subscribe", "session_ids": ["abc-123"]}
+{"type": "unsubscribe", "session_ids": ["abc-123"]}
+
+// Keepalive ping
+{"type": "ping"}</code></pre>
+<p>A frame that is not a JSON object is answered with <code>{&quot;type&quot;: &quot;protocol_error&quot;, &quot;error&quot;: ...}</code>; the connection stays open.</p>
+<h3>Server → Client</h3>
+<p>All events include <code>session_id</code> and <code>run_id</code>.</p>
+<pre><code class="language-json">// Streaming text token
+{"type": "run_content", "token": "Hello", "session_id": "...", "run_id": "..."}
+
+// Tool call started (enriched)
+{
+  "type": "tool_call_started",
+  "name": "search_web",
+  "tool_call_id": "call_abc123",
+  "args": {"query": "Django"},
+  "description": "🔍 Searching for 'Django'",
+  "icon": "🔍",
+  "step_number": 1
+}
+
+// Tool call completed (enriched)
+{
+  "type": "tool_call_completed",
+  "tool_call_id": "call_abc123",
+  "name": "search_web",
+  "result": "Django 5.1 released...",
+  "formatted_result": "✓ Done",
+  "status": "done"
+}
+
+// Intermediate LLM narrative text (between tool calls)
+{"type": "llm_content", "content": "Let me search for that..."}
+
+// Reasoning step (thinking)
+{"type": "reasoning_step", "step": "Analyzing the query..."}
+
+// Agent asks for user input
+{"type": "run_paused", "question": "Which version?", "options": ["5.0", "5.1"]}
+
+// Memory updates
+{"type": "memory_update_started"}
+{"type": "updating_memory"}
+{"type": "memory_update_completed"}
+
+// Run completed (content = SDK's final response)
+{"type": "run_completed", "content": "Here are the results..."}
+
+// Error / Cancel
+{"type": "run_error", "error": "..."}
+{"type": "run_cancelled"}
+
+// Team variants (multi-agent)
+{"type": "team_run_started", "agent_name": "researcher"}
+{"type": "team_run_content", "token": "..."}
+{"type": "team_tool_call_started", ...}
+{"type": "team_tool_call_completed", ...}
+{"type": "team_run_completed", "content": "..."}
+
+// Channel bot messages
+{"type": "channel_message", "platform": "slack", "sender": "User", "content": "..."}
+{"type": "channel_response", "platform": "slack", "content": "..."}
+
+// Keepalive
+{"type": "pong"}</code></pre>
+<h2>REST API</h2>
+<table><thead><tr><th>Endpoint</th><th>Method</th><th>Description</th></tr></thead><tbody><tr><td><code>/api/chat/send</code></td><td>POST</td><td>Start a run; the reply streams to WebSocket clients</td></tr><tr><td><code>/api/chat/history/{session_id}</code></td><td>GET</td><td>Get message history for a session</td></tr><tr><td><code>/api/chat/abort</code></td><td>POST</td><td>Abort an active run (<code>{&quot;run_id&quot;: ...}</code>)</td></tr><tr><td><code>/api/chat/context-stats</code></td><td>GET</td><td>Context-window usage for a session</td></tr><tr><td><code>/api/chat/ws</code></td><td>WebSocket</td><td>Real-time chat streaming</td></tr></tbody></table>
+<h3>Send Message</h3>
+<pre><code class="language-bash">curl -X POST http://localhost:8000/api/chat/send \
+  -H "Content-Type: application/json" \
+  -d '{"content": "Hello!", "session_id": "my-session"}'</code></pre>
+<h3>Get History</h3>
+<pre><code class="language-bash">curl http://localhost:8000/api/chat/history/my-session</code></pre>
+<p>Response includes <code>toolCalls</code> on assistant messages:</p>
+<pre><code class="language-json">{
+  "messages": [
+    {"role": "user", "content": "Search for Django"},
+    {
+      "role": "assistant",
+      "content": "Here are the results...",
+      "toolCalls": [
+        {
+          "name": "search_web",
+          "description": "🔍 Searching for 'Django'",
+          "step_number": 1,
+          "status": "done",
+          "result": "..."
+        }
+      ]
+    }
+  ]
+}</code></pre>
+<h2>Frontend (chat.js)</h2>
+<p>The chat frontend is a vanilla JavaScript view, <code>src/praisonaiui/templates/frontend/plugins/views/chat.js</code>, shipped as-is with the package (it is not generated by the frontend build).</p>
+<h3>Core Functions</h3>
+<table><thead><tr><th>Function</th><th>Purpose</th></tr></thead><tbody><tr><td><code>connectWebSocket()</code></td><td>Open the WS (with a ticket when auth is on); reconnects on close</td></tr><tr><td><code>handleWsMessage(data)</code></td><td>Event dispatch — routes to rendering functions</td></tr><tr><td><code>appendMessage(role, content, agentName)</code></td><td>Render a complete message (history load)</td></tr><tr><td><code>appendDelta(token, agentName)</code></td><td>Streaming — append token to <code>currentDeltaEl</code></td></tr><tr><td><code>finalizeDelta(content, agentName)</code></td><td>End streaming — replace with final content</td></tr><tr><td><code>appendToolCall(data, status)</code></td><td>Render tool call card</td></tr><tr><td><code>updateToolCall(data, status)</code></td><td>Update card with result</td></tr><tr><td><code>appendReasoning(step)</code></td><td>Render thinking step</td></tr><tr><td><code>appendAskWidget(question, options, sessionId, runId)</code></td><td>Render user-input prompt</td></tr><tr><td><code>appendMemoryIndicator(text)</code></td><td>Show memory update spinner</td></tr><tr><td><code>loadSession(sessionId)</code></td><td>Fetch history → render messages + tool calls</td></tr><tr><td><code>restoreSessionHistory(sessionId)</code></td><td>Same as above, on WS reconnect</td></tr><tr><td><code>renderMarkdown(text)</code></td><td>Custom zero-dependency markdown renderer</td></tr><tr><td><code>escapeHtml(str)</code></td><td>XSS prevention sanitizer</td></tr></tbody></table>
+<h3>Streaming Text Model</h3>
+<p>During streaming, <strong>all text tokens go into a single <code>currentDeltaEl</code> DOM element</strong> — even across tool call boundaries. Tool call cards are sibling elements inserted alongside the text element. When <code>run_completed</code> arrives, <code>finalizeDelta(content)</code> <strong>replaces</strong> the accumulated text with the SDK&#x27;s final response.</p>
+<h2>Theming</h2>
+<p>The chat UI supports dark and light themes via CSS custom properties — see <a href="https://ui.praison.ai/docs/features/theme-system">Theme System</a>.</p>
+<h2>Related</h2>
+<ul>
+<li><a href="https://ui.praison.ai/docs/features/attachments">Attachments</a> — File uploads in chat</li>
+<li><a href="https://ui.praison.ai/docs/features/theme-system">Theme System</a> — Dark/light mode</li>
+<li><a href="https://ui.praison.ai/docs/features/protocol-versioning">Protocol Versioning</a> — WebSocket protocol negotiation</li>
+<li><a href="https://ui.praison.ai/docs/features/subagent-tree">Subagent Tree</a> — Agent hierarchy visualization</li>
+</ul>
+<h2>Related pages</h2>
+<ul>
+<li><a href="https://ui.praison.ai/docs/features/sessions">Session Management</a></li>
+<li><a href="https://ui.praison.ai/docs/features/channel-chat-bridge">Channel-to-Chat Bridge</a></li>
+<li><a href="https://ui.praison.ai/docs/features/handler-context">Handler context</a></li>
+</ul></article></main><nav aria-label="Documentation"><ul><li><a href="https://ui.praison.ai/">PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/getting-started/installation">Installation</a></li><li><a href="https://ui.praison.ai/docs/getting-started/quickstart">Quick Start</a></li><li><a href="https://ui.praison.ai/docs/features/styles">UI Styles</a></li><li><a href="https://ui.praison.ai/docs/getting-started/cli">CLI Usage</a></li><li><a href="https://ui.praison.ai/docs/tutorials/first-chat">Step 1: Your First Chat App</a></li><li><a href="https://ui.praison.ai/docs/tutorials/connect-ai">Step 2: Connect an AI Model &amp; Stream Replies</a></li><li><a href="https://ui.praison.ai/docs/tutorials/welcome-and-starters">Step 3: Welcome Screen, Starters &amp; Profiles</a></li><li><a href="https://ui.praison.ai/docs/tutorials/steps-and-tools">Step 4: Agent Reasoning, Steps &amp; Prompts</a></li><li><a href="https://ui.praison.ai/docs/tutorials/rich-ui-and-pages">Step 5: Rich UI, Notifications &amp; Custom Pages</a></li><li><a href="https://ui.praison.ai/docs/tutorials/theme-auth-deploy">Step 6: Theme, Secure &amp; Deploy Your App</a></li><li><a href="https://ui.praison.ai/docs/guides/server-pages">Server pages</a></li><li><a href="https://ui.praison.ai/docs/guides/focused-app">Build a focused app</a></li><li><a href="https://ui.praison.ai/docs/a2ui/quickstart">Step-by-Step Quickstart</a></li><li><a href="https://ui.praison.ai/docs/features/plugins">UI Plugins</a></li><li><a href="https://ui.praison.ai/docs/guides/from-streamlit">Migrating from Streamlit</a></li><li><a href="https://ui.praison.ai/docs/guides/from-gradio">Migrating from Gradio</a></li><li><a href="https://ui.praison.ai/docs/guides/from-chat-apps">Migrating from Decorator Chat Apps</a></li><li><a href="https://ui.praison.ai/docs/docs-ui/overview">Docs UI Overview</a></li><li><a href="https://ui.praison.ai/docs/features/writing-docs">Writing docs pages</a></li><li><a href="https://ui.praison.ai/docs/getting-started/github-pages">Deploy to GitHub Pages</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/overview">Agent UI Overview</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/lifecycle">Chat Lifecycle</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/messages-and-streaming">Messages, Streaming &amp; Interactions</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/starters-and-profiles">Starters, Profiles &amp; Author Names</a></li><li><a href="https://ui.praison.ai/docs/features/steps">Steps</a></li><li><a href="https://ui.praison.ai/docs/features/sessions">Session Management</a></li><li><a href="https://ui.praison.ai/docs/features/handler-context">Handler context</a></li><li><a href="https://ui.praison.ai/docs/features/a2ui-canvas">A2UI canvas — agent-driven UI</a></li><li><a href="https://ui.praison.ai/docs/features/message-elements">Message Elements</a></li><li><a href="https://ui.praison.ai/docs/features/attachments">Chat Attachments</a></li><li><a href="https://ui.praison.ai/docs/features/image-preview-chat">Image Preview in Chat</a></li><li><a href="https://ui.praison.ai/docs/features/media-analysis">Media Analysis</a></li><li><a href="https://ui.praison.ai/docs/features/gateway-chat">Gateway Chat</a></li><li><a href="https://ui.praison.ai/docs/features/approvals">Human-in-the-Loop Approvals</a></li><li><a href="https://ui.praison.ai/docs/features/hooks">Pre/Post Operation Hooks</a></li><li><a href="https://ui.praison.ai/docs/features/subagent-tree">Subagent Tree View</a></li><li><a href="https://ui.praison.ai/docs/features/code-execution">Code Execution</a></li><li><a href="https://ui.praison.ai/docs/features/model-fallback">Model Fallback</a></li><li><a href="https://ui.praison.ai/docs/features/mcp">MCP servers</a></li><li><a href="https://ui.praison.ai/docs/features/tts">Text-to-Speech (TTS)</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice-input">Voice input in the chat</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice">Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/openai">OpenAI Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/gemini">Google Gemini Live Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/xai">xAI Grok Voice Agent</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/azure">Azure OpenAI Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/elevenlabs">ElevenLabs Conversational AI Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/deepgram">Deepgram Voice Agent</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/groq">Groq Ultra-Fast Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/assemblyai">AssemblyAI Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/cartesia">Cartesia Sonic-2 Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/custom-pipeline">Custom Voice Pipeline (Any LLM / Agent)</a></li><li><a href="https://ui.praison.ai/docs/concepts/providers">Providers</a></li><li><a href="https://ui.praison.ai/docs/features/praisonai-package-integration">PraisonAI package integration</a></li><li><a href="https://ui.praison.ai/docs/features/standalone-vs-integrated">Standalone vs Integrated</a></li><li><a href="https://ui.praison.ai/docs/features/backend-integration">Backend Integration Contract</a></li><li><a href="https://ui.praison.ai/docs/features/workflows-and-openai-api">Workflows, Hooks &amp; OpenAI-Compatible API</a></li><li><a href="https://ui.praison.ai/docs/features/agui">AG-UI Protocol</a></li><li><a href="https://ui.praison.ai/docs/app-ui/overview">App &amp; Dashboard Overview</a></li><li><a href="https://ui.praison.ai/docs/features/react-shell">React App Shell (`style: app`)</a></li><li><a href="https://ui.praison.ai/docs/features/notifications">Notification Center</a></li><li><a href="https://ui.praison.ai/docs/features/layouts">Layouts</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/chat-canvas">Chat and Canvas layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/workbench">Quiet Workbench layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/command">Command Deck layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/guided">Guided Studio layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/mission">Mission Control layout</a></li><li><a href="https://ui.praison.ai/docs/features/layout-data">Layout data: run ledger and artifacts</a></li><li><a href="https://ui.praison.ai/docs/features/dashboard">Dashboard</a></li><li><a href="https://ui.praison.ai/docs/features/agents-memory-skills">Agents, Memory &amp; Skills Management</a></li><li><a href="https://ui.praison.ai/docs/features/schedules-and-jobs">Schedules, Background Jobs &amp; Kanban Boards</a></li><li><a href="https://ui.praison.ai/docs/features/work-hub-and-kanban">Work Hub, Kanban &amp; Jobs Board</a></li><li><a href="https://ui.praison.ai/docs/features/observability-and-guardrails">Guardrails, Evals, Traces, Usage &amp; Logs</a></li><li><a href="https://ui.praison.ai/docs/features/training">Training Lab</a></li><li><a href="https://ui.praison.ai/docs/features/nodes">Execution Nodes &amp; Presence</a></li><li><a href="https://ui.praison.ai/docs/features/agent-ui-host">Agent UI host — modular dashboard shell</a></li><li><a href="https://ui.praison.ai/docs/features/replay">Replay</a></li><li><a href="https://ui.praison.ai/docs/features/browser-automation">Browser Automation</a></li><li><a href="https://ui.praison.ai/docs/features/channel-chat-bridge">Channel-to-Chat Bridge</a></li><li><a href="https://ui.praison.ai/docs/features/device-pairing">Device Pairing</a></li><li><a href="https://ui.praison.ai/docs/features/knowledge-embeddings">Knowledge Embedding Model Configuration</a></li><li><a href="https://ui.praison.ai/docs/features/config-hot-reload">Config Hot-Reload</a></li><li><a href="https://ui.praison.ai/docs/features/pwa">Progressive Web App (PWA)</a></li><li><a href="https://ui.praison.ai/docs/features/theming">Theming</a></li><li><a href="https://ui.praison.ai/docs/features/theme-system">Theme System</a></li><li><a href="https://ui.praison.ai/docs/features/dark-mode">Dark Mode</a></li><li><a href="https://ui.praison.ai/docs/features/css-architecture">How the UI Looks Are Built</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/scaffolding-and-types">Plugin Scaffolding &amp; TypeScript Types</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/browser-sdk">Browser SDK (`@aiui/sdk`)</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/shell-hosting-and-csp">Shell Hosting, Lifespan &amp; Strict CSP</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/site-hosting-and-inventory">Compiled Site Hosting &amp; Docs Inventory</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/testing">Testing Plugins (`praisonaiui.testing`)</a></li><li><a href="https://ui.praison.ai/docs/features/marketplace">Plugin Marketplace</a></li><li><a href="https://ui.praison.ai/docs/features/how-to-add-a-feature">How to Add a Feature to PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/features/deployment">Deployment Guide</a></li><li><a href="https://ui.praison.ai/docs/features/connect">Connect your editor</a></li><li><a href="https://ui.praison.ai/docs/health-endpoints">Health Endpoints Guide</a></li><li><a href="https://ui.praison.ai/docs/components/overview">UI Components Overview</a></li><li><a href="https://ui.praison.ai/docs/components/layout">Layout &amp; Navigation Components</a></li><li><a href="https://ui.praison.ai/docs/components/data-display">Data Display &amp; Charts</a></li><li><a href="https://ui.praison.ai/docs/components/inputs-and-forms">Inputs, Filters &amp; Forms</a></li><li><a href="https://ui.praison.ai/docs/components/feedback-and-notifications">Feedback, Overlays &amp; Notifications</a></li><li><a href="https://ui.praison.ai/docs/components/media-and-content">Media, Markdown &amp; Content Components</a></li><li><a href="https://ui.praison.ai/docs/components/card">Card &amp; Card Grid</a></li><li><a href="https://ui.praison.ai/docs/components/columns">Columns, Container &amp; Layout</a></li><li><a href="https://ui.praison.ai/docs/components/chat-panel">Chat Panel</a></li><li><a href="https://ui.praison.ai/docs/components/tabs">Tabs</a></li><li><a href="https://ui.praison.ai/docs/components/accordion">Accordion &amp; Expander</a></li><li><a href="https://ui.praison.ai/docs/components/stepper">Stepper</a></li><li><a href="https://ui.praison.ai/docs/components/header-and-divider">Header, Divider &amp; Separator</a></li><li><a href="https://ui.praison.ai/docs/components/breadcrumb">Breadcrumb</a></li><li><a href="https://ui.praison.ai/docs/components/pagination">Pagination</a></li><li><a href="https://ui.praison.ai/docs/components/links">Links &amp; Page Navigation</a></li><li><a href="https://ui.praison.ai/docs/components/metric">Metric &amp; Stat Group</a></li><li><a href="https://ui.praison.ai/docs/components/table">Data Table</a></li><li><a href="https://ui.praison.ai/docs/components/sheet">Interactive Spreadsheet</a></li><li><a href="https://ui.praison.ai/docs/components/whiteboard">Interactive Whiteboard</a></li><li><a href="https://ui.praison.ai/docs/components/chart">Chart</a></li><li><a href="https://ui.praison.ai/docs/components/board">Board</a></li><li><a href="https://ui.praison.ai/docs/components/timeline">Timeline</a></li><li><a href="https://ui.praison.ai/docs/components/diff-viewer">Diff Viewer</a></li><li><a href="https://ui.praison.ai/docs/components/tree-view">Tree View</a></li><li><a href="https://ui.praison.ai/docs/components/list-detail">List Detail</a></li><li><a href="https://ui.praison.ai/docs/components/definition-list">Definition List</a></li><li><a href="https://ui.praison.ai/docs/components/badge">Badge &amp; Status</a></li><li><a href="https://ui.praison.ai/docs/components/avatar">Avatar</a></li><li><a href="https://ui.praison.ai/docs/components/gallery">Gallery</a></li><li><a href="https://ui.praison.ai/docs/components/form">Form</a></li><li><a href="https://ui.praison.ai/docs/components/filter-bar">Filter Bar</a></li><li><a href="https://ui.praison.ai/docs/components/text-input">Text &amp; Textarea Input</a></li><li><a href="https://ui.praison.ai/docs/components/rich-text-input">Rich Text Input</a></li><li><a href="https://ui.praison.ai/docs/components/number-input">Number Input</a></li><li><a href="https://ui.praison.ai/docs/components/select-input">Select Input</a></li><li><a href="https://ui.praison.ai/docs/components/multiselect-and-tags">Multiselect &amp; Tags Input</a></li><li><a href="https://ui.praison.ai/docs/components/slider-input">Slider Input</a></li><li><a href="https://ui.praison.ai/docs/components/checkbox-and-switch">Checkbox &amp; Switch Input</a></li><li><a href="https://ui.praison.ai/docs/components/radio-and-segmented">Radio &amp; Segmented Input</a></li><li><a href="https://ui.praison.ai/docs/components/date-and-time">Date, Time &amp; Date Range</a></li><li><a href="https://ui.praison.ai/docs/components/color-and-rating">Color Picker &amp; Rating Input</a></li><li><a href="https://ui.praison.ai/docs/components/file-upload">File Upload</a></li><li><a href="https://ui.praison.ai/docs/components/button-group">Button Group</a></li><li><a href="https://ui.praison.ai/docs/components/alert-and-callout">Alert &amp; Callout</a></li><li><a href="https://ui.praison.ai/docs/components/progress-bar">Progress Bar</a></li><li><a href="https://ui.praison.ai/docs/components/spinner-and-skeleton">Spinner &amp; Skeleton</a></li><li><a href="https://ui.praison.ai/docs/components/empty-state">Empty State</a></li><li><a href="https://ui.praison.ai/docs/components/dialog">Dialog</a></li><li><a href="https://ui.praison.ai/docs/components/popover-and-tooltip">Popover, Tooltip &amp; Toast</a></li><li><a href="https://ui.praison.ai/docs/components/text-and-markdown">Text, Caption &amp; Markdown</a></li><li><a href="https://ui.praison.ai/docs/components/doc-viewer">Doc Viewer</a></li><li><a href="https://ui.praison.ai/docs/components/code-and-json">Code Block &amp; JSON View</a></li><li><a href="https://ui.praison.ai/docs/components/copy-field">Copy Field</a></li><li><a href="https://ui.praison.ai/docs/components/media-players">Media, Downloads &amp; Sandboxed HTML</a></li><li><a href="https://ui.praison.ai/docs/components/preview-frame">Preview Frame</a></li><li><a href="https://ui.praison.ai/docs/a2ui/overview">A2UI — Agent-to-User Interface</a></li><li><a href="https://ui.praison.ai/docs/a2ui/components">Basic Catalog Components &amp; Functions</a></li><li><a href="https://ui.praison.ai/docs/a2ui/data-binding-and-actions">Data Binding, Validation &amp; Actions</a></li><li><a href="https://ui.praison.ai/docs/a2ui/settings-and-pages">Settings, Themes, Multi-Surface &amp; Pages</a></li><li><a href="https://ui.praison.ai/docs/a2ui/response-examples">Interactive Response Examples</a></li><li><a href="https://ui.praison.ai/docs/a2ui/all-in-one-playground">All-in-One A2UI Playground</a></li><li><a href="https://ui.praison.ai/docs/features/content-sources">Content Sources</a></li><li><a href="https://ui.praison.ai/docs/features/navigation">Navigation</a></li><li><a href="https://ui.praison.ai/docs/concepts/templates">Templates &amp; Layouts</a></li><li><a href="https://ui.praison.ai/docs/concepts/slots">Slots &amp; Components</a></li><li><a href="https://ui.praison.ai/docs/features/widget-zones">Widget Zones</a></li><li><a href="https://ui.praison.ai/docs/features/hot-reload">Hot Reload</a></li><li><a href="https://ui.praison.ai/docs/features/i18n">Internationalization (i18n)</a></li><li><a href="https://ui.praison.ai/docs/features/openapi">OpenAPI</a></li><li><a href="https://ui.praison.ai/docs/features/api-reference-python">Python API reference</a></li><li><a href="https://ui.praison.ai/docs/features/seo">SEO</a></li><li><a href="https://ui.praison.ai/docs/features/redirects">Redirects and the not-found page</a></li><li><a href="https://ui.praison.ai/docs/features/ai-ready-docs">AI-ready docs</a></li><li><a href="https://ui.praison.ai/docs/features/analytics">Analytics, support chat and cookie consent</a></li><li><a href="https://ui.praison.ai/docs/features/docs-auth">Docs sign-in</a></li><li><a href="https://ui.praison.ai/docs/features/content-security-policy">Content Security Policy</a></li><li><a href="https://ui.praison.ai/docs/examples/basic">Chat &amp; Agent Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/app-and-components">Apps, Components &amp; A2UI Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/yaml-and-plugins">Zero-Code YAML &amp; Plugin Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/advanced">Advanced Examples</a></li><li><a href="https://ui.praison.ai/docs/api">Reference</a></li><li><a href="https://ui.praison.ai/docs/api/cli">CLI Reference</a></li><li><a href="https://ui.praison.ai/docs/api/python">Python SDK API</a></li><li><a href="https://ui.praison.ai/docs/concepts/configuration">YAML Configuration</a></li><li><a href="https://ui.praison.ai/docs/api/components">Component API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/features-api">Features REST API Reference</a></li><li><a href="https://ui.praison.ai/docs/features/api-reference">API Reference page and OpenAPI document</a></li><li><a href="https://ui.praison.ai/docs/api/sessions">Sessions API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/health">Health API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/testing">API Testing Guide</a></li><li><a href="https://ui.praison.ai/docs/typescript">TypeScript SDK Overview</a></li><li><a href="https://ui.praison.ai/docs/typescript/runtime">Runtime</a></li><li><a href="https://ui.praison.ai/docs/typescript/nextjs">Next.js Adapter</a></li><li><a href="https://ui.praison.ai/docs/typescript/components">Components</a></li><li><a href="https://ui.praison.ai/docs/api/typescript">TypeScript SDK Reference</a></li><li><a href="https://ui.praison.ai/docs/features/protocols">Feature Protocols</a></li><li><a href="https://ui.praison.ai/docs/features/protocol-architecture">Protocol Architecture Reference</a></li><li><a href="https://ui.praison.ai/docs/features/protocol-versioning">Protocol Versioning</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp">Application Design Protocol (ADP)</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/spec">Application Design Protocol (ADP) Spec</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/validation-rules">ADP Validation Rules</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/aiui-mapping">PraisonAIUI → ADP Field Mapping</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/implementation-status">ADP Implementation Status</a></li><li><a href="https://ui.praison.ai/docs/protocols/application-design-protocol-report">Application Design Protocol (ADP) — Research Report</a></li><li><a href="https://ui.praison.ai/docs/concepts/architecture">Architecture</a></li><li><a href="https://ui.praison.ai/docs/concepts/bootstrap">Bootstrap</a></li><li><a href="https://ui.praison.ai/docs/testing">Testing</a></li><li><a href="https://ui.praison.ai/docs/about">About PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/contact">Contact PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/privacy">Privacy Policy</a></li></ul></nav><footer><section><h2>PraisonAIUI</h2><ul><li><a href="https://ui.praison.ai/docs/about">About</a></li><li><a href="https://ui.praison.ai/docs/contact">Contact</a></li><li><a href="https://ui.praison.ai/docs/privacy">Privacy Policy</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI">GitHub</a></li><li><a href="https://pypi.org/project/aiui/">PyPI</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI/blob/main/CHANGELOG.md">Changelog</a></li></ul></section><section><h2>PraisonAI</h2><ul><li><a href="https://docs.praison.ai">PraisonAI docs</a></li><li><a href="https://github.com/MervinPraison/PraisonAI">PraisonAI on GitHub</a></li></ul></section><section><h2>Community</h2><ul><li><a href="https://x.com/MervinPraison">Twitter</a></li><li><a href="https://youtube.com/@MervinPraison">YouTube</a></li></ul></section><section><ul><li><a href="https://github.com/MervinPraison/PraisonAIUI">github</a></li><li><a href="https://x.com/MervinPraison">x</a></li><li><a href="https://youtube.com/@MervinPraison">youtube</a></li></ul></section></footer></div><!--aiui-ssr-end--></div><script type="application/json" id="aiui-initial-doc">{"url": "/docs/features/gateway-chat.source.md", "text": "# Gateway Chat\n\nThe Chat page of the `dashboard` style (and of the app shell, which hosts the same view): real-time agent chat over a WebSocket, with markdown rendering, tool call cards and session history. The browser side is the vanilla `chat.js` view; the server side is the chat feature (`praisonaiui.features.chat`).\n\n![The chat in the app shell, dark: an agent thought for two seconds, ran python3 --version, answered and now waits for approval to install numpy; the table and script it made sit under the answer](../images/chat-interface.png)\n\n## Quick Start\n\n```python\n# app.py\nimport praisonaiui as aiui\n\naiui.set_style(\"dashboard\")\n\n@aiui.reply\nasync def on_message(message: str):\n    await aiui.say(f\"You said: {message}\")\n```\n\n```bash\naiui run app.py\n# Open http://127.0.0.1:8000 and choose Chat in the sidebar\n```\n\nWithout a `@aiui.reply` callback the chat runs the configured agents through\nthe PraisonAI provider (`pip install \"aiui[praisonai]\"`).\n\n## How It Works\n\n### Full Streaming Data Flow\n\nA chat message travels through 5 layers before reaching the browser:\n\n```mermaid\nsequenceDiagram\n    participant U as User (Browser)\n    participant JS as chat.js\n    participant WS as WebSocket /api/chat/ws\n    participant CM as ChatManager\u003cbr/\u003e(chat.py)\n    participant PR as PraisonAIProvider\u003cbr/\u003e(providers/__init__.py)\n    participant SDK as Agent.chat()\u003cbr/\u003e(praisonaiagents)\n\n    U-\u003e\u003eJS: User types message, hits Send\n    JS-\u003e\u003eWS: {type: \"chat\", content: \"Hello\"}\n    WS-\u003e\u003eCM: _run_and_broadcast(session_id, content)\n    CM-\u003e\u003ePR: provider.run(content, session_id)\n    PR-\u003e\u003eSDK: agent.chat(message, stream=True)\n\n    rect rgb(40, 40, 60)\n    note over SDK,JS: Streaming Phase\n    SDK--\u003e\u003ePR: StreamEvent (DELTA_TEXT tokens)\n    PR--\u003e\u003eCM: RunEvent(RUN_CONTENT, token=\"...\")\n    CM--\u003e\u003eWS: broadcast({type: \"run_content\", token: \"...\"})\n    JS-\u003e\u003eJS: appendDelta(token) — accumulate in single DOM element\n\n    SDK--\u003e\u003ePR: StreamEvent (TOOL_CALL_START)\n    PR--\u003e\u003eCM: RunEvent(TOOL_CALL_STARTED, name, args)\n    CM-\u003e\u003eCM: Dedup + enrich (icon, description, step_number)\n    CM--\u003e\u003eWS: broadcast({type: \"tool_call_started\", ...enriched})\n    JS-\u003e\u003eJS: appendToolCall(data, 'running') — collapsible card\n\n    SDK--\u003e\u003ePR: StreamEvent (TOOL_CALL_END + result)\n    PR--\u003e\u003eCM: RunEvent(TOOL_CALL_COMPLETED, result)\n    CM-\u003e\u003eCM: Merge result into collected_tool_calls\n    CM--\u003e\u003eWS: broadcast({type: \"tool_call_completed\", ...enriched})\n    JS-\u003e\u003eJS: updateToolCall(data, 'done') — show ✓ + result\n\n    SDK--\u003e\u003ePR: StreamEvent (STREAM_END)\n    PR--\u003e\u003eCM: RunEvent(RUN_COMPLETED, content=str(response))\n    CM--\u003e\u003eWS: broadcast({type: \"run_completed\", content: \"...\"})\n    JS-\u003e\u003eJS: finalizeDelta(content) — replace streaming text with final\n    end\n\n    rect rgb(40, 50, 40)\n    note over CM: Persistence Phase\n    CM-\u003e\u003eCM: Save to datastore: {role, content, toolCalls}\n    end\n```\n\n### Key Files\n\n| File | Layer | Responsibility |\n|------|-------|----------------|\n| `src/praisonaiui/templates/frontend/plugins/views/chat.js` | Frontend | WS connection, DOM rendering, session history |\n| `src/praisonaiui/features/chat.py` | Backend | ChatManager, `_run_and_broadcast`, history API |\n| `src/praisonaiui/server.py` | Backend | SSE streaming path (`run_agent` endpoint) |\n| `src/praisonaiui/providers/__init__.py` | Provider | SDK → RunEvent bridge, `_run_direct_mode` |\n| `src/praisonaiui/datastore.py` | Storage | `MemoryDataStore` / `JSONFileDataStore` |\n| `src/praisonaiui/provider.py` | Protocol | `RunEventType` enum definition |\n\n## Architecture\n\n```mermaid\ngraph TD\n    A[\"ChatProtocol (ABC)\"] --\u003e B[\"ChatManager (Default)\"]\n    B --\u003e C[\"send_message()\"]\n    B --\u003e D[\"get_history()\"]\n    B --\u003e E[\"abort_run()\"]\n    B --\u003e F[\"broadcast()\"]\n    G[\"ChatFeature\"] --\u003e H[\"API Routes\"]\n    H --\u003e I[\"POST /api/chat/send\"]\n    H --\u003e J[\"GET /api/chat/history/{session_id}\"]\n    H --\u003e K[\"POST /api/chat/abort\"]\n    H --\u003e M[\"GET /api/chat/context-stats\"]\n    H --\u003e L[\"WS /api/chat/ws\"]\n```\n\n## Agent Tool Resolution\n\nAgents created via YAML config, CRUD API, jobs, or channel bots automatically get tools resolved through the `ToolResolver`. Tool names in config are resolved to callable Python functions from 4 sources:\n\n1. Local `tools.py` file (backward compatibility)\n2. `praisonaiagents.tools.TOOL_MAPPINGS` (built-in tools)\n3. `praisonai_tools` package (community tools)\n4. Tool registry (programmatically registered tools)\n\n### YAML Configuration\n\n```yaml\n# ~/.praisonaiui/config.yaml (unified runtime config)\nagents:\n  researcher:\n    instructions: \"Research topics thoroughly.\"\n    model: gpt-4o-mini\n    tools:\n      - internet_search        # Resolved to callable function\n      - wikipedia_search\n    reflection: true            # Enable self-reflection (default: true)\n    role: \"Senior Researcher\"   # Optional CrewAI-style params\n    goal: \"Find accurate info\"\n    backstory: \"Expert researcher\"\n```\n\n### CRUD API\n\nAgents created via `POST /api/agents` also support tools:\n\n```json\n{\n  \"name\": \"researcher\",\n  \"instructions\": \"Research topics thoroughly.\",\n  \"model\": \"gpt-4o-mini\",\n  \"tools\": [\"internet_search\"],\n  \"reflection\": true\n}\n```\n\n### Where Tool Resolution Applies\n\n| Component | Tool Resolution |\n|-----------|----------------|\n| Gateway `_create_agents_from_config()` | ✅ `ToolResolver` |\n| Integration `create_gateway_from_yaml()` | ✅ `ToolResolver` |\n| Provider `_get_or_create_agent()` | ✅ Default tools |\n| Channel bot `_start_channel_bot()` | ✅ Default tools |\n| Jobs `_execute_job()` fallback | ✅ `ToolResolver` |\n| CRUD agents `_run()` fallback | ✅ `ToolResolver` |\n| CRUD agents `_sync_to_gateway()` | ✅ `ToolResolver` |\n\n## Features\n\n### Markdown Rendering\n\nAssistant messages are rendered with full markdown support:\n\n- **Bold**, *italic*, ~~strikethrough~~\n- Inline `code` and fenced code blocks with syntax highlighting\n- Ordered and unordered lists\n- Links (auto-detected and rendered safely)\n\n### Tool Call Display\n\n![A tool call row (execute_command, Done in 0.3 s) above the answer, then an approval card for pip install numpy with Approve and Deny](../images/tool-streaming.png)\n\nWhen agents use tools, each call is displayed as a collapsible card:\n\n- Tool name and status indicator (running/completed/failed)\n- Input arguments (JSON)\n- Output results (rendered in code blocks)\n\n#### Tool Call Lifecycle\n\nTool calls go through 4 stages: **emit → enrich → dedup → persist**.\n\n**1. Emit** — The SDK fires `TOOL_CALL_START` / `DELTA_TOOL_CALL` / `TOOL_CALL_END` events via `StreamEventEmitter`. The provider maps these to `RunEvent` types (`TOOL_CALL_STARTED`, `TOOL_CALL_COMPLETED`).\n\n**2. Enrich** — `_run_and_broadcast()` in `chat.py` enriches each tool call event with display-friendly fields via `_enrich_tool_payload()`:\n\n| Field | Source | Example |\n|-------|--------|---------|\n| `icon` | Mapped from tool name | 🔍, 📝, 💾 |\n| `description` | Generated from name + args | \"🔍 Searching for 'Django latest version'\" |\n| `step_number` | Auto-incrementing counter per run | 1, 2, 3 |\n| `formatted_result` | Truncated result string | \"✓ Done\" |\n| `tool_call_id` | SDK-assigned or UUID fallback | \"call_abc123\" |\n\n**3. Dedup** — Both `DELTA_TOOL_CALL` (stream) and hook callbacks fire for the same tool call. The handler uses `_seen_tool_started` / `_seen_tool_completed` sets keyed by `tool_call_id` and `name` to suppress duplicates. A re-broadcast with `has_complete_args=True` is allowed to update the description with keyword-rich text.\n\n**4. Persist** — After the run completes, all enriched tool calls are merged by `tool_call_id` into `collected_tool_calls` and saved alongside the assistant message:\n\n```python\nmsg_data = {\n    \"role\": \"assistant\",\n    \"content\": full_response,\n}\nif collected_tool_calls:\n    msg_data[\"toolCalls\"] = list(collected_tool_calls.values())\nawait _datastore.add_message(session_id, msg_data)\n```\n\n#### Reloading during a reply\n\nThe React chat asks for `run_attach` when it opens a session. A run whose tab\nwas reloaded comes back as the tab's own turn: the reply so far (the server\nkeeps each live run's events, consecutive tokens merged, up to 2,000 events),\nthe Stop button, and the composer waiting until the run ends. A run that\nanother open tab started shows read-only, also with the reply so far; both tabs\ncan keep sending.\n\n#### Turn order\n\nA reply is saved when its run ends, so two runs in one session (a second tab,\nor a question sent after a reload while the first reply is still running)\nfinish out of order. A user message carries a `turn_id` and its reply a\n`reply_to` with the same value; `GET /api/chat/history/{id}` lists each reply\nright after its own question. History saved before these fields existed is\nshown in the order it was saved.\n\n#### Tool Call Persistence Schema\n\nTool calls are persisted alongside assistant messages in the datastore. When a session is reloaded from history, tool call steps are reconstructed from the `toolCalls` array on each assistant message.\n\nAssistant message schema in the datastore:\n\n```json\n{\n  \"role\": \"assistant\",\n  \"content\": \"Final response text\",\n  \"toolCalls\": [\n    {\n      \"name\": \"search_web\",\n      \"description\": \"🔍 Searching for 'Django latest version'\",\n      \"icon\": \"🔍\",\n      \"step_number\": 1,\n      \"args\": {\"query\": \"Django latest version\"},\n      \"result\": \"...\",\n      \"formatted_result\": \"✓ Done\",\n      \"status\": \"done\",\n      \"tool_call_id\": \"tc_abc123\",\n      \"type\": \"tool_call_completed\"\n    }\n  ]\n}\n```\n\n#### History Reload Rendering\n\n```mermaid\nsequenceDiagram\n    participant Browser as chat.js\n    participant API as GET /api/chat/history/{id}\n    participant DS as DataStore\n\n    Browser-\u003e\u003eAPI: fetch('/api/chat/history/' + sessionId)\n    API-\u003e\u003eDS: get_messages(session_id)\n    DS--\u003e\u003eAPI: messages (with toolCalls on assistant msgs)\n    API--\u003e\u003eBrowser: {messages: [...]}\n    \n    loop forEach message\n        alt role == assistant\n            Browser-\u003e\u003eBrowser: appendMessage('assistant', content)\n            loop forEach toolCalls[]\n                Browser-\u003e\u003eBrowser: appendToolCall(tc)\n                Browser-\u003e\u003eBrowser: updateToolCall(tc, result)\n            end\n        else role == user\n            Browser-\u003e\u003eBrowser: appendMessage('user', content)\n        end\n    end\n```\n\n### Session Management\n\n- **New Session**: Click \"New Chat\" to create a fresh session\n- **Session History**: Switch between sessions in the sidebar\n- **Message History**: Full conversation history per session via REST API\n\n### Message Abort\n\n- Click the **Stop** button (or send `chat_abort` with the `run_id` over the WebSocket) to cancel a run\n- Only the connection that started a run may stop it or answer its prompts (or any client, once that connection is gone)\n- The partial response is preserved in history\n\n### File Attachments\n\nUpload files to include with your chat messages — see [Attachments](attachments.md) for details.\n\n## Session Persistence\n\nChat history is stored through the `BaseDataStore` interface: by default the\npraisonaiagents session store, or JSON files, memory or SQL with\n`aiui run --datastore`. See [Session Management](sessions.md#data-persistence-options).\nEach stored session holds its messages, with `toolCalls` on assistant messages:\n\n```json\n{\n  \"id\": \"session-uuid\",\n  \"title\": \"Auto-generated from first user message\",\n  \"created_at\": \"2026-03-17T08:00:00Z\",\n  \"updated_at\": \"2026-03-17T08:01:00Z\",\n  \"messages\": [\n    {\"role\": \"user\", \"content\": \"...\"},\n    {\"role\": \"assistant\", \"content\": \"...\", \"toolCalls\": [...]}\n  ]\n}\n```\n\n### Response Content Strategy\n\nThe `content` field on assistant messages stores the SDK's final response from `agent.chat()` — the same text displayed by `finalizeDelta()` in the live view. This ensures the reloaded view matches what the user saw during streaming.\n\n!!! important\n    During streaming, text tokens are accumulated in `full_response`. When `RUN_COMPLETED` arrives with `event.content` (the SDK's authoritative return value), it **replaces** the accumulated tokens for storage. This prevents intermediate narrative text from being duplicated on reload.\n\n## Chat Message Model\n\n```python\n@dataclass\nclass ChatMessage:\n    role: str                          # \"user\" | \"assistant\" | \"system\" | \"tool\"\n    content: str                       # Message text\n    session_id: str                    # Session identifier\n    message_id: str                    # Auto-generated UUID\n    agent_name: Optional[str] = None   # Agent name\n    timestamp: float                   # Unix timestamp\n    metadata: Optional[Dict] = None    # Tool calls and other metadata\n```\n\n## WebSocket Protocol\n\nOn a server with auth on, the browser first exchanges its key for a\nsingle-use ticket (`POST /api/auth/ws-ticket`) and connects with `?ticket=`;\nsee [Deployment](deployment.md).\n\n### Client → Server\n\n```json\n// Send a message (optional: agent_name, attachment_ids, client_turn_id, regenerate)\n{\"type\": \"chat\", \"content\": \"Hello!\", \"session_id\": \"abc-123\"}\n\n// Abort a run: answered with {\"type\": \"chat_abort_result\", \"status\": ..., \"run_id\": ...}\n{\"type\": \"chat_abort\", \"run_id\": \"run-1\"}\n\n// Answer an agent's question: answered with {\"type\": \"ask_response_ack\", \"status\": ...},\n// status \"received\", \"no_pending_ask\" (nothing was waiting: the ask timed out or\n// the run ended) or \"forbidden\" (another connection's run)\n{\"type\": \"ask_response\", \"session_id\": \"abc-123\", \"run_id\": \"run-1\", \"response\": \"5.1\"}\n\n// A tab that (re)opened a session: its live runs and their events so far,\n// answered with {\"type\": \"run_snapshot\", \"session_id\": ..., \"runs\": [{\"run_id\",\n// \"client_turn_id\", \"question\", \"adoptable\", \"last_seq\", \"truncated\", \"events\"}]}.\n// \"adoptable\": the run's starting tab is gone, so this connection now owns it\n// (it may stop or answer it). Every run event carries a per-run \"seq\"; skip\n// the ones up to \"last_seq\", which the snapshot already holds.\n{\"type\": \"run_attach\", \"session_id\": \"abc-123\"}\n\n// Is a run still active?\n{\"type\": \"run_status\", \"run_id\": \"run-1\"}\n\n// Receive only these sessions' events (default: every session)\n{\"type\": \"subscribe\", \"session_ids\": [\"abc-123\"]}\n{\"type\": \"unsubscribe\", \"session_ids\": [\"abc-123\"]}\n\n// Keepalive ping\n{\"type\": \"ping\"}\n```\n\nA frame that is not a JSON object is answered with\n`{\"type\": \"protocol_error\", \"error\": ...}`; the connection stays open.\n\n### Server → Client\n\nAll events include `session_id` and `run_id`.\n\n```json\n// Streaming text token\n{\"type\": \"run_content\", \"token\": \"Hello\", \"session_id\": \"...\", \"run_id\": \"...\"}\n\n// Tool call started (enriched)\n{\n  \"type\": \"tool_call_started\",\n  \"name\": \"search_web\",\n  \"tool_call_id\": \"call_abc123\",\n  \"args\": {\"query\": \"Django\"},\n  \"description\": \"🔍 Searching for 'Django'\",\n  \"icon\": \"🔍\",\n  \"step_number\": 1\n}\n\n// Tool call completed (enriched)\n{\n  \"type\": \"tool_call_completed\",\n  \"tool_call_id\": \"call_abc123\",\n  \"name\": \"search_web\",\n  \"result\": \"Django 5.1 released...\",\n  \"formatted_result\": \"✓ Done\",\n  \"status\": \"done\"\n}\n\n// Intermediate LLM narrative text (between tool calls)\n{\"type\": \"llm_content\", \"content\": \"Let me search for that...\"}\n\n// Reasoning step (thinking)\n{\"type\": \"reasoning_step\", \"step\": \"Analyzing the query...\"}\n\n// Agent asks for user input\n{\"type\": \"run_paused\", \"question\": \"Which version?\", \"options\": [\"5.0\", \"5.1\"]}\n\n// Memory updates\n{\"type\": \"memory_update_started\"}\n{\"type\": \"updating_memory\"}\n{\"type\": \"memory_update_completed\"}\n\n// Run completed (content = SDK's final response)\n{\"type\": \"run_completed\", \"content\": \"Here are the results...\"}\n\n// Error / Cancel\n{\"type\": \"run_error\", \"error\": \"...\"}\n{\"type\": \"run_cancelled\"}\n\n// Team variants (multi-agent)\n{\"type\": \"team_run_started\", \"agent_name\": \"researcher\"}\n{\"type\": \"team_run_content\", \"token\": \"...\"}\n{\"type\": \"team_tool_call_started\", ...}\n{\"type\": \"team_tool_call_completed\", ...}\n{\"type\": \"team_run_completed\", \"content\": \"...\"}\n\n// Channel bot messages\n{\"type\": \"channel_message\", \"platform\": \"slack\", \"sender\": \"User\", \"content\": \"...\"}\n{\"type\": \"channel_response\", \"platform\": \"slack\", \"content\": \"...\"}\n\n// Keepalive\n{\"type\": \"pong\"}\n```\n\n## REST API\n\n| Endpoint | Method | Description |\n|----------|--------|-------------|\n| `/api/chat/send` | POST | Start a run; the reply streams to WebSocket clients |\n| `/api/chat/history/{session_id}` | GET | Get message history for a session |\n| `/api/chat/abort` | POST | Abort an active run (`{\"run_id\": ...}`) |\n| `/api/chat/context-stats` | GET | Context-window usage for a session |\n| `/api/chat/ws` | WebSocket | Real-time chat streaming |\n\n### Send Message\n\n```bash\ncurl -X POST http://localhost:8000/api/chat/send \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"content\": \"Hello!\", \"session_id\": \"my-session\"}'\n```\n\n### Get History\n\n```bash\ncurl http://localhost:8000/api/chat/history/my-session\n```\n\nResponse includes `toolCalls` on assistant messages:\n\n```json\n{\n  \"messages\": [\n    {\"role\": \"user\", \"content\": \"Search for Django\"},\n    {\n      \"role\": \"assistant\",\n      \"content\": \"Here are the results...\",\n      \"toolCalls\": [\n        {\n          \"name\": \"search_web\",\n          \"description\": \"🔍 Searching for 'Django'\",\n          \"step_number\": 1,\n          \"status\": \"done\",\n          \"result\": \"...\"\n        }\n      ]\n    }\n  ]\n}\n```\n\n## Frontend (chat.js)\n\nThe chat frontend is a vanilla JavaScript view,\n`src/praisonaiui/templates/frontend/plugins/views/chat.js`, shipped as-is with\nthe package (it is not generated by the frontend build).\n\n### Core Functions\n\n| Function | Purpose |\n|----------|--------|\n| `connectWebSocket()` | Open the WS (with a ticket when auth is on); reconnects on close |\n| `handleWsMessage(data)` | Event dispatch — routes to rendering functions |\n| `appendMessage(role, content, agentName)` | Render a complete message (history load) |\n| `appendDelta(token, agentName)` | Streaming — append token to `currentDeltaEl` |\n| `finalizeDelta(content, agentName)` | End streaming — replace with final content |\n| `appendToolCall(data, status)` | Render tool call card |\n| `updateToolCall(data, status)` | Update card with result |\n| `appendReasoning(step)` | Render thinking step |\n| `appendAskWidget(question, options, sessionId, runId)` | Render user-input prompt |\n| `appendMemoryIndicator(text)` | Show memory update spinner |\n| `loadSession(sessionId)` | Fetch history → render messages + tool calls |\n| `restoreSessionHistory(sessionId)` | Same as above, on WS reconnect |\n| `renderMarkdown(text)` | Custom zero-dependency markdown renderer |\n| `escapeHtml(str)` | XSS prevention sanitizer |\n\n### Streaming Text Model\n\nDuring streaming, **all text tokens go into a single `currentDeltaEl` DOM element** — even across tool call boundaries. Tool call cards are sibling elements inserted alongside the text element. When `run_completed` arrives, `finalizeDelta(content)` **replaces** the accumulated text with the SDK's final response.\n\n## Theming\n\nThe chat UI supports dark and light themes via CSS custom properties — see [Theme System](theme-system.md).\n\n## Related\n\n- [Attachments](attachments.md) — File uploads in chat\n- [Theme System](theme-system.md) — Dark/light mode\n- [Protocol Versioning](protocol-versioning.md) — WebSocket protocol negotiation\n- [Subagent Tree](subagent-tree.md) — Agent hierarchy visualization\n"}</script>
+  <script type="application/json" id="aiui-boot-data">{"/route-manifest.json":{"routes":[{"pattern":"/docs/**","template":"docs","priority":1}]}}</script>
+  <script src="/plugins/plugin-loader.js?v=ea2405364f" data-plugins="nav-intercept"></script>
+</body>
+
+</html>

@@ -1,0 +1,1 @@
+["timeline() displays a vertical chronological log of agent steps, deployments, or audit events with color-coded status markers (default, info, success, warning, error).","Parameter Type Description items list[dict] Events with title, optional time, description, and status (default, info, success, warning, error). title str Optional heading above the timeline."]

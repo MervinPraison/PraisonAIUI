@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "praisonaiui",
+      "type": "skill-md",
+      "description": "Use when reading or searching PraisonAIUI documentation, guides, and API references.",
+      "url": "https://ui.praison.ai/.well-known/agent-skills/praisonaiui/SKILL.md",
+      "digest": "sha256:0199778c7c773906b607322cf85a4af34d3186b755d5443190c2aaec4486b2c0"
+    }
+  ]
+}

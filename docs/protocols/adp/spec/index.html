@@ -1,0 +1,285 @@
+<!doctype html>
+<html data-aiui-look="paper" lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/7Ek57ZLML9deIrcY4HdfCR4y42dj4HUHVIpSP5gzmU=' 'sha256-1Mn/MgKSY4urEzxbH+dvW9IfJsEy6YSLz/ilMUTb1+0=' 'sha256-5VheH5RrdlP86Nlb6L8u3xVeFW6gzEgP3UGXUllMM1A=' 'sha256-8Xyoc8ViircHkTTr9r2muJt5cKZujhYulh4Z9kW/Rgc=' 'sha256-AzdOojKi6rO81LNif4x1aTHBz/axtXRelp7aMbVpiO0=' 'sha256-DKeuG1WwxgOpbA91FyYv5sx9XItuR137MlEMGrfrsRA=' 'sha256-IWHRGpklzvvDkSTo5sxsH6Jp/j7DeQjL4/d29X9mNqU=' 'sha256-IlrxVU7UsCSlCqLaN6LfUbi7+D8gu74OK0zTFq6VW4o=' 'sha256-LdRJ7GP+F5EzsKCPUjZbDszFNZKiwmYi9voL97pYSJU=' 'sha256-PjJDhSastfF/LtK7kC1cCI5Dkl5NvC2sv5SpEdu7q60=' 'sha256-RO1HIYd1oesdhqSGrb6MWpDdWnFPhLYGdTAhMEGaujg=' 'sha256-VsQCU4CB19zYdz5OmH3RKPfMSiuij0yY/oM4fRRH4WA=' 'sha256-WV0klNEXDZzsbECQZlp3vS3k52pfUAjHhTA9QQwn2ps=' 'sha256-frQsTQrslMp9b3uWPrQdujCacJflj18D2BGXsfkaIxU=' 'sha256-gJoMuYDLnmueBeg5JJkRx0SmK7pUcVCtkv5Oy8jUXXE=' 'sha256-gzL5nZCqVXkuwC8oJMYMZXXyF2gPDOAx00PQIhtCAoE=' 'sha256-l6bRNz7XGLnDN8Ukah23/OqV9JY/eLAWZrFiAt0xLLQ=' 'sha256-wtG5e6HNC8tBI8zGNlopcggZ/8Xv0H1sJ2g9Cf8th/M=' 'sha256-z1XNIjzsoiqBqPVHigyt0P1FDnJ3bubcB0AnPXz0fR4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob: https:; frame-src 'self' https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+  <script id="aiui-canonical-url">(function(){var p=location.pathname.replace(/\/+$/, '')||'/';if(p!==location.pathname){history.replaceState(null,'',p+location.search+location.hash);}})();</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Normative v1alpha1 specification for Application Design Protocol (ADP) manifests covering site metadata, theming, navigation, templates, and routing." />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:locale" content="en_US" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <title>Application Design Protocol (ADP) Spec | PraisonAIUI</title>
+  <script>
+    (function(){document.documentElement.classList.add('aiui-js');try{var t=localStorage.getItem('aiui-theme-preference');var d=matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)||(!t&&d))document.documentElement.classList.add('dark');else if(t==='light')document.documentElement.classList.remove('dark');}catch(e){}})();
+  </script>
+  <link rel="stylesheet" href="/assets/theme.css">
+  <script type="module" crossorigin src="/assets/index-f192a94db2.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/preload-helper-PPVm8Dsz.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-51e2388d34.css">
+  <style>html.aiui-js [data-aiui-ssr]{display:none}</style>
+  <link rel="preload" href="/ui-config.json" as="fetch" crossorigin>
+  <link rel="canonical" href="https://ui.praison.ai/docs/protocols/adp/spec" />
+  <meta property="og:title" content="Application Design Protocol (ADP) Spec | PraisonAIUI" />
+  <meta property="og:description" content="Normative v1alpha1 specification for Application Design Protocol (ADP) manifests covering site metadata, theming, navigation, templates, and routing." />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="PraisonAIUI" />
+  <meta name="twitter:title" content="Application Design Protocol (ADP) Spec | PraisonAIUI" />
+  <meta name="twitter:description" content="Normative v1alpha1 specification for Application Design Protocol (ADP) manifests covering site metadata, theming, navigation, templates, and routing." />
+  <meta name="is-agentic-site-type" content="content" />
+  <meta property="og:image" content="https://ui.praison.ai/og/docs/protocols/adp/spec.png" />
+  <meta name="twitter:site" content="@MervinPraison" />
+  <meta property="og:url" content="https://ui.praison.ai/docs/protocols/adp/spec" />
+  <meta name="twitter:image" content="https://ui.praison.ai/og/docs/protocols/adp/spec.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="alternate" type="text/markdown" href="https://ui.praison.ai/docs/protocols/adp/spec.md" />
+  <link rel="alternate" type="text/plain" href="https://ui.praison.ai/llms.txt" title="LLMs index" />
+  <script type="application/ld+json" id="aiui-jsonld" data-page="https://ui.praison.ai/docs/protocols/adp/spec">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://ui.praison.ai/#organization", "name": "PraisonAI", "url": "https://praison.ai", "description": "Open-source Python AI agent framework and web UI ecosystem for streaming chat, artifacts canvases, dashboards, and documentation sites.", "logo": {"@type": "ImageObject", "url": "https://ui.praison.ai/og/docs/index.png"}, "email": "contact@praison.com", "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "contact@praison.com", "url": "https://github.com/MervinPraison/PraisonAIUI/issues"}, "address": {"@type": "PostalAddress", "addressCountry": "GB"}, "sameAs": ["https://github.com/MervinPraison/PraisonAIUI", "https://pypi.org/project/aiui/", "https://x.com/MervinPraison", "https://youtube.com/@MervinPraison"]}, {"@type": "WebSite", "@id": "https://ui.praison.ai/#website", "name": "PraisonAIUI", "url": "https://ui.praison.ai/", "publisher": {"@id": "https://ui.praison.ai/#organization"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://ui.praison.ai/?q={search_term_string}"}, "query-input": "required name=search_term_string"}}, {"@type": "TechArticle", "@id": "https://ui.praison.ai/docs/protocols/adp/spec#article", "headline": "Application Design Protocol (ADP) Spec", "description": "Normative v1alpha1 specification for Application Design Protocol (ADP) manifests covering site metadata, theming, navigation, templates, and routing.", "url": "https://ui.praison.ai/docs/protocols/adp/spec", "isPartOf": {"@id": "https://ui.praison.ai/#website"}, "publisher": {"@id": "https://ui.praison.ai/#organization"}, "mainEntityOfPage": "https://ui.praison.ai/docs/protocols/adp/spec", "author": {"@id": "https://ui.praison.ai/#organization"}, "dateModified": "2026-12-28", "image": "https://ui.praison.ai/og/docs/protocols/adp/spec.png"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "PraisonAIUI", "item": "https://ui.praison.ai/"}, {"@type": "ListItem", "position": 2, "name": "Application Design Protocol (ADP) Spec", "item": "https://ui.praison.ai/docs/protocols/adp/spec"}]}]}</script>
+</head>
+
+<body>
+  <div id="root"><!--aiui-ssr-start--><div data-aiui-ssr="true"><a href="#main-content">Skip to main content</a><header><nav aria-label="Site"><ul><li><a href="https://ui.praison.ai/">PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/getting-started/quickstart">Quick start</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI">GitHub</a></li></ul></nav></header><main id="main-content"><article><h1>Application Design Protocol (ADP) Spec</h1>
+<blockquote>
+<p>Normative v1alpha1 specification for Application Design Protocol (ADP) manifests covering site metadata, theming, navigation, templates, and routing.</p>
+</blockquote>
+<h2>Application Design Protocol (ADP) — Normative Specification</h2>
+<p><strong>Version:</strong> v1alpha1 (draft) <strong>Status:</strong> Draft — not yet normative <strong>Date:</strong> August 2026</p>
+<p>This document uses <a href="https://datatracker.ietf.org/doc/html/rfc2119">RFC 2119</a> keywords: MUST, MUST NOT, SHOULD, MAY.</p>
+<hr />
+<h2>1. Scope</h2>
+<p>ADP defines a declarative format for describing <strong>application UI design</strong>: site metadata, theming, navigation, reusable components, page templates, and URL routing. It does NOT define:</p>
+<ul>
+<li>Server-side APIs or data models</li>
+<li>Agent orchestration or workflow graphs</li>
+<li>Infrastructure or deployment configuration</li>
+<li>Executable code or templating logic in manifests</li>
+</ul>
+<p>Implementations MUST treat ADP manifests as <strong>data</strong>, not code.</p>
+<hr />
+<h2>2. Terminology</h2>
+<table><thead><tr><th>Term</th><th>Definition</th></tr></thead><tbody><tr><td><strong>Manifest</strong></td><td>A YAML or JSON document conforming to this spec</td></tr><tr><td><strong>Application</strong></td><td>The root <code>kind: Application</code> manifest describing a complete UI</td></tr><tr><td><strong>Component</strong></td><td>A named, reusable UI block with a <code>type</code> and <code>props</code></td></tr><tr><td><strong>Template</strong></td><td>A layout definition assigning components to slots or zones</td></tr><tr><td><strong>Slot</strong></td><td>A named region within a layout (e.g. <code>header</code>, <code>main</code>)</td></tr><tr><td><strong>Zone</strong></td><td>An ordered list of widgets in a slot (WordPress-style)</td></tr><tr><td><strong>Route</strong></td><td>A URL pattern mapping to a template</td></tr><tr><td><strong>Catalog</strong></td><td>Published JSON Schema defining allowed component types</td></tr><tr><td><strong>Compiler</strong></td><td>Tool that validates and emits runtime JSON manifests</td></tr><tr><td><strong>Renderer</strong></td><td>Runtime that consumes compiled manifests and renders UI</td></tr></tbody></table>
+<hr />
+<h2>3. Document envelope</h2>
+<p>Every ADP manifest MUST include:</p>
+<pre><code class="language-yaml">schemaVersion: 1          # Integer; ADP envelope version
+apiVersion: adp.io/v1alpha1
+kind: Application         # Application | Theme | ComponentCatalog (future)
+
+metadata:
+  name: string            # Required; unique identifier
+  version: string         # SHOULD use SemVer
+  labels: object          # MAY contain key-value pairs
+  annotations: object     # MAY contain tooling metadata
+
+spec: object              # Required; kind-specific payload</code></pre>
+<h3>3.1 Versioning policy</h3>
+<ul>
+<li><code>schemaVersion</code> — integer bumped on breaking envelope changes</li>
+<li><code>apiVersion</code> — string group/version (e.g. <code>adp.io/v1alpha1</code>, <code>adp.io/v1</code>)</li>
+<li><code>metadata.version</code> — application SemVer (independent of protocol version)</li>
+<li>Breaking changes MUST increment <code>apiVersion</code> (e.g. v1alpha1 → v1)</li>
+<li>Deprecated fields MUST include <code>deprecated: true</code> and SHOULD include <code>x-sunset</code> date</li>
+</ul>
+<h3>3.2 Authoring formats</h3>
+<p>Manifests MAY be authored as YAML (<code>.application.yaml</code>) or JSON (<code>.application.json</code>). Semantics MUST be identical. Runtimes MUST NOT consume YAML directly; compilers MUST normalise to JSON before validation.</p>
+<hr />
+<h2>4. Application spec</h2>
+<p>An <code>Application</code> spec MUST contain at minimum:</p>
+<table><thead><tr><th>Field</th><th>Required</th><th>Description</th></tr></thead><tbody><tr><td><code>site.title</code></td><td>YES</td><td>Application display name</td></tr><tr><td><code>templates</code></td><td>YES</td><td>At least one template</td></tr><tr><td><code>routes</code></td><td>YES</td><td>At least one route</td></tr></tbody></table>
+<p>All other fields are OPTIONAL.</p>
+<h3>4.1 Site (<code>spec.site</code>)</h3>
+<pre><code class="language-yaml">site:
+  title: string           # Required
+  description: string     # Optional
+  ui: shadcn              # UI framework hint; default shadcn
+  routeBaseDocs: /docs    # Base path for documentation routes</code></pre>
+<h3>4.2 Theme (<code>spec.theme</code>)</h3>
+<p>Theme MAY use preset shorthand or reference a DTCG token file:</p>
+<pre><code class="language-yaml">theme:
+  preset: zinc            # Tailwind-style preset name
+  radius: md              # none | sm | md | lg | xl
+  darkMode: true
+  # OR
+  tokens: $yaml: ./theme.tokens.json   # DTCG 2025.10 file</code></pre>
+<h3>4.3 Navigation</h3>
+<p>ADP separates <strong>top tab bar</strong> from <strong>sidebar source</strong>:</p>
+<pre><code class="language-yaml">navigation:
+  tabs:                   # Top tab bar
+    - tab: Documentation
+      groups:
+        - group: Getting Started
+          pages: [index, getting-started/installation]
+
+content:
+  docs:
+    dir: ./docs
+    nav:
+      mode: auto           # auto | manual — sidebar source
+      sort: filesystem
+      collapsible: true
+      maxDepth: 4</code></pre>
+<ul>
+<li><strong><code>navigation.tabs</code></strong> — top-level tab bar with grouped pages</li>
+<li><strong><code>content.docs.nav.mode: auto</code></strong> — sidebar generated from filesystem scan</li>
+<li><strong><code>content.docs.nav.mode: manual</code></strong> — sidebar driven by <code>navigation.tabs</code> groups</li>
+<li>Renderers MUST honour <code>content.docs.nav.mode</code> when building sidebar (R29)</li>
+</ul>
+<h3>4.4 Components (<code>spec.components</code>)</h3>
+<pre><code class="language-yaml">components:
+  header_main:
+    type: Header          # MUST exist in component catalog
+    props:
+      logoText: PraisonAIUI</code></pre>
+<p>Rules:</p>
+<ul>
+<li>Component IDs MUST be unique within the manifest</li>
+<li><code>type</code> MUST match an entry in the published component catalog</li>
+<li><code>props</code> MUST validate against the catalog JSON Schema for that type</li>
+</ul>
+<h3>4.5 Templates (<code>spec.templates</code>)</h3>
+<pre><code class="language-yaml">templates:
+  docs:
+    layout: ThreeColumnLayout
+    slots:
+      header: { ref: header_main }
+      left: { ref: sidebar_docs }
+      main: { type: DocContent }
+      right: null           # Explicitly hide slot
+
+  landing:
+    layout: FlexibleLayout
+    zones:
+      hero:
+        - type: HeroBanner
+          props: { title: "Welcome" }</code></pre>
+<p>Rules:</p>
+<ul>
+<li><code>layout</code> MUST be a known layout type in the catalog</li>
+<li>Each slot value MUST be <code>{ ref: id }</code>, <code>{ type: ComponentType }</code>, or <code>null</code></li>
+<li>Zones MUST use zone names valid for <code>FlexibleLayout</code></li>
+<li>A template MUST declare either <code>slots</code> or <code>zones</code>, not both (R13)</li>
+</ul>
+<h3>4.6 Routes (<code>spec.routes</code>)</h3>
+<pre><code class="language-yaml">routes:
+  - match: /docs/changelog
+    template: changelog
+    slots:                  # Optional per-route slot overrides
+      right: null
+  - match: /docs/**
+    template: docs</code></pre>
+<p>Rules:</p>
+<ul>
+<li>Routes MUST be ordered most-specific-first</li>
+<li><code>match</code> MUST be a glob pattern</li>
+<li><code>template</code> MUST reference a key in <code>spec.templates</code></li>
+<li>Renderers MUST resolve routes at runtime using compiled <code>route-manifest.json</code></li>
+</ul>
+<h3>4.7 Content (<code>spec.content</code>)</h3>
+<pre><code class="language-yaml">content:
+  docs:
+    dir: ./docs
+    include: ["**/*.md", "**/*.mdx"]
+    exclude: []
+    nav:
+      mode: auto
+      sort: filesystem
+      collapsible: true
+      maxDepth: 4</code></pre>
+<hr />
+<h2>5. Component catalog</h2>
+<p>Implementations MUST publish a <code>component-catalog.schema.json</code> (meta-schema) and a catalog instance such as <a href="https://ui.praison.ai/docs/protocols/adp/catalogs/default.catalog.json"><code>catalogs/default.catalog.json</code></a>:</p>
+<pre><code class="language-json">{
+  "name": "adp-default-catalog",
+  "version": "1.0.0",
+  "components": {
+    "Header": {
+      "description": "Site header with logo and navigation",
+      "props": {
+        "type": "object",
+        "properties": { "logoText": { "type": "string" } },
+        "required": ["logoText"],
+        "additionalProperties": false
+      },
+      "aria": { "role": "banner" },
+      "slots": ["header"]
+    }
+  },
+  "layouts": {
+    "ThreeColumnLayout": {
+      "description": "Header + sidebar + main + TOC + footer",
+      "slots": ["header", "left", "main", "right", "footer"]
+    }
+  }
+}</code></pre>
+<p>Custom component types MUST be registered via plugin schema layers. Unknown types MUST cause validation failure in strict mode.</p>
+<hr />
+<h2>6. Compilation pipeline</h2>
+<p>A conforming compiler MUST:</p>
+<ol>
+<li>Parse YAML or JSON manifest</li>
+<li>Normalise to JSON</li>
+<li>Validate against <code>application.schema.json</code> (JSON Schema 2020-12)</li>
+<li>Validate cross-reference rules (see <a href="https://ui.praison.ai/docs/protocols/adp/validation-rules">validation-rules.md</a>)</li>
+<li>Validate component props against catalog schema</li>
+<li>Emit runtime manifests:</li>
+</ol>
+<ul>
+<li><code>ui-config.json</code> — site, components, templates, theme, navigation</li>
+<li><code>route-manifest.json</code> — ordered routes with template refs</li>
+<li><code>docs-nav.json</code> — filesystem-derived navigation (if mode auto)</li>
+</ul>
+<hr />
+<h2>7. File composition</h2>
+<p>Manifests MAY include external files using Backstage-style placeholders:</p>
+<pre><code class="language-yaml">theme:
+  $yaml: ./theme.yaml
+
+navigation:
+  $yaml: ./navigation.yaml</code></pre>
+<p>Rules:</p>
+<ul>
+<li>Paths MUST be relative to the containing manifest</li>
+<li>Path traversal (<code>../../</code>) MUST be rejected</li>
+<li>Supported placeholders: <code>$yaml:</code>, <code>$json:</code>, <code>$text:</code></li>
+</ul>
+<hr />
+<h2>8. Extensions</h2>
+<p>Vendor extensions MUST use the <code>x-adp-</code> prefix:</p>
+<pre><code class="language-yaml">spec:
+  site:
+    x-adp-customAnalytics: true</code></pre>
+<p>Implementations MUST preserve unknown <code>x-adp-*</code> fields. Non-prefixed unknown fields MUST be rejected in strict mode.</p>
+<hr />
+<h2>9. Conformance</h2>
+<p>An implementation is <strong>ADP-conformant</strong> if and only if it:</p>
+<ol>
+<li>Accepts manifests with <code>apiVersion: adp.io/v1alpha1</code> and <code>kind: Application</code></li>
+<li>Validates all MUST-level requirements in this spec and validation-rules.md</li>
+<li>Rejects manifests with unknown fields in strict mode</li>
+<li>Emits runtime JSON manifests from valid Application specs</li>
+<li>Resolves routes to templates at render time</li>
+</ol>
+<hr />
+<h2>10. Related documents</h2>
+<ul>
+<li><a href="https://ui.praison.ai/docs/protocols/application-design-protocol-report">Research report</a></li>
+<li><a href="https://ui.praison.ai/docs/protocols/adp/implementation-status">Implementation status</a></li>
+<li><a href="https://ui.praison.ai/docs/protocols/adp/aiui-mapping">PraisonAIUI mapping</a></li>
+<li><a href="https://ui.praison.ai/docs/protocols/adp/schema/application.schema.json">JSON Schema: application</a></li>
+<li><a href="https://ui.praison.ai/docs/protocols/adp/schema/component-catalog.schema.json">JSON Schema: component catalog</a></li>
+<li><a href="https://ui.praison.ai/docs/protocols/adp/schema/theme.schema.json">JSON Schema: theme</a></li>
+<li><a href="https://github.com/MervinPraison/PraisonAIUI/tree/main/docs/protocols/adp/examples">Examples</a></li>
+</ul>
+<h2>Related pages</h2>
+<ul>
+<li><a href="https://ui.praison.ai/docs/protocols/adp/validation-rules">ADP Validation Rules</a></li>
+<li><a href="https://ui.praison.ai/docs/protocols/adp">Application Design Protocol (ADP)</a></li>
+<li><a href="https://ui.praison.ai/docs/protocols/adp/aiui-mapping">PraisonAIUI → ADP Field Mapping</a></li>
+</ul></article></main><nav aria-label="Documentation"><ul><li><a href="https://ui.praison.ai/">PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/getting-started/installation">Installation</a></li><li><a href="https://ui.praison.ai/docs/getting-started/quickstart">Quick Start</a></li><li><a href="https://ui.praison.ai/docs/features/styles">UI Styles</a></li><li><a href="https://ui.praison.ai/docs/getting-started/cli">CLI Usage</a></li><li><a href="https://ui.praison.ai/docs/tutorials/first-chat">Step 1: Your First Chat App</a></li><li><a href="https://ui.praison.ai/docs/tutorials/connect-ai">Step 2: Connect an AI Model &amp; Stream Replies</a></li><li><a href="https://ui.praison.ai/docs/tutorials/welcome-and-starters">Step 3: Welcome Screen, Starters &amp; Profiles</a></li><li><a href="https://ui.praison.ai/docs/tutorials/steps-and-tools">Step 4: Agent Reasoning, Steps &amp; Prompts</a></li><li><a href="https://ui.praison.ai/docs/tutorials/rich-ui-and-pages">Step 5: Rich UI, Notifications &amp; Custom Pages</a></li><li><a href="https://ui.praison.ai/docs/tutorials/theme-auth-deploy">Step 6: Theme, Secure &amp; Deploy Your App</a></li><li><a href="https://ui.praison.ai/docs/guides/server-pages">Server pages</a></li><li><a href="https://ui.praison.ai/docs/guides/focused-app">Build a focused app</a></li><li><a href="https://ui.praison.ai/docs/a2ui/quickstart">Step-by-Step Quickstart</a></li><li><a href="https://ui.praison.ai/docs/features/plugins">UI Plugins</a></li><li><a href="https://ui.praison.ai/docs/guides/from-streamlit">Migrating from Streamlit</a></li><li><a href="https://ui.praison.ai/docs/guides/from-gradio">Migrating from Gradio</a></li><li><a href="https://ui.praison.ai/docs/guides/from-chat-apps">Migrating from Decorator Chat Apps</a></li><li><a href="https://ui.praison.ai/docs/docs-ui/overview">Docs UI Overview</a></li><li><a href="https://ui.praison.ai/docs/features/writing-docs">Writing docs pages</a></li><li><a href="https://ui.praison.ai/docs/getting-started/github-pages">Deploy to GitHub Pages</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/overview">Agent UI Overview</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/lifecycle">Chat Lifecycle</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/messages-and-streaming">Messages, Streaming &amp; Interactions</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/starters-and-profiles">Starters, Profiles &amp; Author Names</a></li><li><a href="https://ui.praison.ai/docs/features/steps">Steps</a></li><li><a href="https://ui.praison.ai/docs/features/sessions">Session Management</a></li><li><a href="https://ui.praison.ai/docs/features/handler-context">Handler context</a></li><li><a href="https://ui.praison.ai/docs/features/a2ui-canvas">A2UI canvas — agent-driven UI</a></li><li><a href="https://ui.praison.ai/docs/features/message-elements">Message Elements</a></li><li><a href="https://ui.praison.ai/docs/features/attachments">Chat Attachments</a></li><li><a href="https://ui.praison.ai/docs/features/image-preview-chat">Image Preview in Chat</a></li><li><a href="https://ui.praison.ai/docs/features/media-analysis">Media Analysis</a></li><li><a href="https://ui.praison.ai/docs/features/gateway-chat">Gateway Chat</a></li><li><a href="https://ui.praison.ai/docs/features/approvals">Human-in-the-Loop Approvals</a></li><li><a href="https://ui.praison.ai/docs/features/hooks">Pre/Post Operation Hooks</a></li><li><a href="https://ui.praison.ai/docs/features/subagent-tree">Subagent Tree View</a></li><li><a href="https://ui.praison.ai/docs/features/code-execution">Code Execution</a></li><li><a href="https://ui.praison.ai/docs/features/model-fallback">Model Fallback</a></li><li><a href="https://ui.praison.ai/docs/features/mcp">MCP servers</a></li><li><a href="https://ui.praison.ai/docs/features/tts">Text-to-Speech (TTS)</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice-input">Voice input in the chat</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice">Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/openai">OpenAI Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/gemini">Google Gemini Live Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/xai">xAI Grok Voice Agent</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/azure">Azure OpenAI Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/elevenlabs">ElevenLabs Conversational AI Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/deepgram">Deepgram Voice Agent</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/groq">Groq Ultra-Fast Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/assemblyai">AssemblyAI Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/cartesia">Cartesia Sonic-2 Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/custom-pipeline">Custom Voice Pipeline (Any LLM / Agent)</a></li><li><a href="https://ui.praison.ai/docs/concepts/providers">Providers</a></li><li><a href="https://ui.praison.ai/docs/features/praisonai-package-integration">PraisonAI package integration</a></li><li><a href="https://ui.praison.ai/docs/features/standalone-vs-integrated">Standalone vs Integrated</a></li><li><a href="https://ui.praison.ai/docs/features/backend-integration">Backend Integration Contract</a></li><li><a href="https://ui.praison.ai/docs/features/workflows-and-openai-api">Workflows, Hooks &amp; OpenAI-Compatible API</a></li><li><a href="https://ui.praison.ai/docs/features/agui">AG-UI Protocol</a></li><li><a href="https://ui.praison.ai/docs/app-ui/overview">App &amp; Dashboard Overview</a></li><li><a href="https://ui.praison.ai/docs/features/react-shell">React App Shell (`style: app`)</a></li><li><a href="https://ui.praison.ai/docs/features/notifications">Notification Center</a></li><li><a href="https://ui.praison.ai/docs/features/layouts">Layouts</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/chat-canvas">Chat and Canvas layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/workbench">Quiet Workbench layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/command">Command Deck layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/guided">Guided Studio layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/mission">Mission Control layout</a></li><li><a href="https://ui.praison.ai/docs/features/layout-data">Layout data: run ledger and artifacts</a></li><li><a href="https://ui.praison.ai/docs/features/dashboard">Dashboard</a></li><li><a href="https://ui.praison.ai/docs/features/agents-memory-skills">Agents, Memory &amp; Skills Management</a></li><li><a href="https://ui.praison.ai/docs/features/schedules-and-jobs">Schedules, Background Jobs &amp; Kanban Boards</a></li><li><a href="https://ui.praison.ai/docs/features/work-hub-and-kanban">Work Hub, Kanban &amp; Jobs Board</a></li><li><a href="https://ui.praison.ai/docs/features/observability-and-guardrails">Guardrails, Evals, Traces, Usage &amp; Logs</a></li><li><a href="https://ui.praison.ai/docs/features/training">Training Lab</a></li><li><a href="https://ui.praison.ai/docs/features/nodes">Execution Nodes &amp; Presence</a></li><li><a href="https://ui.praison.ai/docs/features/agent-ui-host">Agent UI host — modular dashboard shell</a></li><li><a href="https://ui.praison.ai/docs/features/replay">Replay</a></li><li><a href="https://ui.praison.ai/docs/features/browser-automation">Browser Automation</a></li><li><a href="https://ui.praison.ai/docs/features/channel-chat-bridge">Channel-to-Chat Bridge</a></li><li><a href="https://ui.praison.ai/docs/features/device-pairing">Device Pairing</a></li><li><a href="https://ui.praison.ai/docs/features/knowledge-embeddings">Knowledge Embedding Model Configuration</a></li><li><a href="https://ui.praison.ai/docs/features/config-hot-reload">Config Hot-Reload</a></li><li><a href="https://ui.praison.ai/docs/features/pwa">Progressive Web App (PWA)</a></li><li><a href="https://ui.praison.ai/docs/features/theming">Theming</a></li><li><a href="https://ui.praison.ai/docs/features/theme-system">Theme System</a></li><li><a href="https://ui.praison.ai/docs/features/dark-mode">Dark Mode</a></li><li><a href="https://ui.praison.ai/docs/features/css-architecture">How the UI Looks Are Built</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/scaffolding-and-types">Plugin Scaffolding &amp; TypeScript Types</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/browser-sdk">Browser SDK (`@aiui/sdk`)</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/shell-hosting-and-csp">Shell Hosting, Lifespan &amp; Strict CSP</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/site-hosting-and-inventory">Compiled Site Hosting &amp; Docs Inventory</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/testing">Testing Plugins (`praisonaiui.testing`)</a></li><li><a href="https://ui.praison.ai/docs/features/marketplace">Plugin Marketplace</a></li><li><a href="https://ui.praison.ai/docs/features/how-to-add-a-feature">How to Add a Feature to PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/features/deployment">Deployment Guide</a></li><li><a href="https://ui.praison.ai/docs/features/connect">Connect your editor</a></li><li><a href="https://ui.praison.ai/docs/health-endpoints">Health Endpoints Guide</a></li><li><a href="https://ui.praison.ai/docs/components/overview">UI Components Overview</a></li><li><a href="https://ui.praison.ai/docs/components/layout">Layout &amp; Navigation Components</a></li><li><a href="https://ui.praison.ai/docs/components/data-display">Data Display &amp; Charts</a></li><li><a href="https://ui.praison.ai/docs/components/inputs-and-forms">Inputs, Filters &amp; Forms</a></li><li><a href="https://ui.praison.ai/docs/components/feedback-and-notifications">Feedback, Overlays &amp; Notifications</a></li><li><a href="https://ui.praison.ai/docs/components/media-and-content">Media, Markdown &amp; Content Components</a></li><li><a href="https://ui.praison.ai/docs/components/card">Card &amp; Card Grid</a></li><li><a href="https://ui.praison.ai/docs/components/columns">Columns, Container &amp; Layout</a></li><li><a href="https://ui.praison.ai/docs/components/chat-panel">Chat Panel</a></li><li><a href="https://ui.praison.ai/docs/components/tabs">Tabs</a></li><li><a href="https://ui.praison.ai/docs/components/accordion">Accordion &amp; Expander</a></li><li><a href="https://ui.praison.ai/docs/components/stepper">Stepper</a></li><li><a href="https://ui.praison.ai/docs/components/header-and-divider">Header, Divider &amp; Separator</a></li><li><a href="https://ui.praison.ai/docs/components/breadcrumb">Breadcrumb</a></li><li><a href="https://ui.praison.ai/docs/components/pagination">Pagination</a></li><li><a href="https://ui.praison.ai/docs/components/links">Links &amp; Page Navigation</a></li><li><a href="https://ui.praison.ai/docs/components/metric">Metric &amp; Stat Group</a></li><li><a href="https://ui.praison.ai/docs/components/table">Data Table</a></li><li><a href="https://ui.praison.ai/docs/components/sheet">Interactive Spreadsheet</a></li><li><a href="https://ui.praison.ai/docs/components/whiteboard">Interactive Whiteboard</a></li><li><a href="https://ui.praison.ai/docs/components/chart">Chart</a></li><li><a href="https://ui.praison.ai/docs/components/board">Board</a></li><li><a href="https://ui.praison.ai/docs/components/timeline">Timeline</a></li><li><a href="https://ui.praison.ai/docs/components/diff-viewer">Diff Viewer</a></li><li><a href="https://ui.praison.ai/docs/components/tree-view">Tree View</a></li><li><a href="https://ui.praison.ai/docs/components/list-detail">List Detail</a></li><li><a href="https://ui.praison.ai/docs/components/definition-list">Definition List</a></li><li><a href="https://ui.praison.ai/docs/components/badge">Badge &amp; Status</a></li><li><a href="https://ui.praison.ai/docs/components/avatar">Avatar</a></li><li><a href="https://ui.praison.ai/docs/components/gallery">Gallery</a></li><li><a href="https://ui.praison.ai/docs/components/form">Form</a></li><li><a href="https://ui.praison.ai/docs/components/filter-bar">Filter Bar</a></li><li><a href="https://ui.praison.ai/docs/components/text-input">Text &amp; Textarea Input</a></li><li><a href="https://ui.praison.ai/docs/components/rich-text-input">Rich Text Input</a></li><li><a href="https://ui.praison.ai/docs/components/number-input">Number Input</a></li><li><a href="https://ui.praison.ai/docs/components/select-input">Select Input</a></li><li><a href="https://ui.praison.ai/docs/components/multiselect-and-tags">Multiselect &amp; Tags Input</a></li><li><a href="https://ui.praison.ai/docs/components/slider-input">Slider Input</a></li><li><a href="https://ui.praison.ai/docs/components/checkbox-and-switch">Checkbox &amp; Switch Input</a></li><li><a href="https://ui.praison.ai/docs/components/radio-and-segmented">Radio &amp; Segmented Input</a></li><li><a href="https://ui.praison.ai/docs/components/date-and-time">Date, Time &amp; Date Range</a></li><li><a href="https://ui.praison.ai/docs/components/color-and-rating">Color Picker &amp; Rating Input</a></li><li><a href="https://ui.praison.ai/docs/components/file-upload">File Upload</a></li><li><a href="https://ui.praison.ai/docs/components/button-group">Button Group</a></li><li><a href="https://ui.praison.ai/docs/components/alert-and-callout">Alert &amp; Callout</a></li><li><a href="https://ui.praison.ai/docs/components/progress-bar">Progress Bar</a></li><li><a href="https://ui.praison.ai/docs/components/spinner-and-skeleton">Spinner &amp; Skeleton</a></li><li><a href="https://ui.praison.ai/docs/components/empty-state">Empty State</a></li><li><a href="https://ui.praison.ai/docs/components/dialog">Dialog</a></li><li><a href="https://ui.praison.ai/docs/components/popover-and-tooltip">Popover, Tooltip &amp; Toast</a></li><li><a href="https://ui.praison.ai/docs/components/text-and-markdown">Text, Caption &amp; Markdown</a></li><li><a href="https://ui.praison.ai/docs/components/doc-viewer">Doc Viewer</a></li><li><a href="https://ui.praison.ai/docs/components/code-and-json">Code Block &amp; JSON View</a></li><li><a href="https://ui.praison.ai/docs/components/copy-field">Copy Field</a></li><li><a href="https://ui.praison.ai/docs/components/media-players">Media, Downloads &amp; Sandboxed HTML</a></li><li><a href="https://ui.praison.ai/docs/components/preview-frame">Preview Frame</a></li><li><a href="https://ui.praison.ai/docs/a2ui/overview">A2UI — Agent-to-User Interface</a></li><li><a href="https://ui.praison.ai/docs/a2ui/components">Basic Catalog Components &amp; Functions</a></li><li><a href="https://ui.praison.ai/docs/a2ui/data-binding-and-actions">Data Binding, Validation &amp; Actions</a></li><li><a href="https://ui.praison.ai/docs/a2ui/settings-and-pages">Settings, Themes, Multi-Surface &amp; Pages</a></li><li><a href="https://ui.praison.ai/docs/a2ui/response-examples">Interactive Response Examples</a></li><li><a href="https://ui.praison.ai/docs/a2ui/all-in-one-playground">All-in-One A2UI Playground</a></li><li><a href="https://ui.praison.ai/docs/features/content-sources">Content Sources</a></li><li><a href="https://ui.praison.ai/docs/features/navigation">Navigation</a></li><li><a href="https://ui.praison.ai/docs/concepts/templates">Templates &amp; Layouts</a></li><li><a href="https://ui.praison.ai/docs/concepts/slots">Slots &amp; Components</a></li><li><a href="https://ui.praison.ai/docs/features/widget-zones">Widget Zones</a></li><li><a href="https://ui.praison.ai/docs/features/hot-reload">Hot Reload</a></li><li><a href="https://ui.praison.ai/docs/features/i18n">Internationalization (i18n)</a></li><li><a href="https://ui.praison.ai/docs/features/openapi">OpenAPI</a></li><li><a href="https://ui.praison.ai/docs/features/api-reference-python">Python API reference</a></li><li><a href="https://ui.praison.ai/docs/features/seo">SEO</a></li><li><a href="https://ui.praison.ai/docs/features/redirects">Redirects and the not-found page</a></li><li><a href="https://ui.praison.ai/docs/features/ai-ready-docs">AI-ready docs</a></li><li><a href="https://ui.praison.ai/docs/features/analytics">Analytics, support chat and cookie consent</a></li><li><a href="https://ui.praison.ai/docs/features/docs-auth">Docs sign-in</a></li><li><a href="https://ui.praison.ai/docs/features/content-security-policy">Content Security Policy</a></li><li><a href="https://ui.praison.ai/docs/examples/basic">Chat &amp; Agent Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/app-and-components">Apps, Components &amp; A2UI Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/yaml-and-plugins">Zero-Code YAML &amp; Plugin Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/advanced">Advanced Examples</a></li><li><a href="https://ui.praison.ai/docs/api">Reference</a></li><li><a href="https://ui.praison.ai/docs/api/cli">CLI Reference</a></li><li><a href="https://ui.praison.ai/docs/api/python">Python SDK API</a></li><li><a href="https://ui.praison.ai/docs/concepts/configuration">YAML Configuration</a></li><li><a href="https://ui.praison.ai/docs/api/components">Component API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/features-api">Features REST API Reference</a></li><li><a href="https://ui.praison.ai/docs/features/api-reference">API Reference page and OpenAPI document</a></li><li><a href="https://ui.praison.ai/docs/api/sessions">Sessions API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/health">Health API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/testing">API Testing Guide</a></li><li><a href="https://ui.praison.ai/docs/typescript">TypeScript SDK Overview</a></li><li><a href="https://ui.praison.ai/docs/typescript/runtime">Runtime</a></li><li><a href="https://ui.praison.ai/docs/typescript/nextjs">Next.js Adapter</a></li><li><a href="https://ui.praison.ai/docs/typescript/components">Components</a></li><li><a href="https://ui.praison.ai/docs/api/typescript">TypeScript SDK Reference</a></li><li><a href="https://ui.praison.ai/docs/features/protocols">Feature Protocols</a></li><li><a href="https://ui.praison.ai/docs/features/protocol-architecture">Protocol Architecture Reference</a></li><li><a href="https://ui.praison.ai/docs/features/protocol-versioning">Protocol Versioning</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp">Application Design Protocol (ADP)</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/spec">Application Design Protocol (ADP) Spec</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/validation-rules">ADP Validation Rules</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/aiui-mapping">PraisonAIUI → ADP Field Mapping</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/implementation-status">ADP Implementation Status</a></li><li><a href="https://ui.praison.ai/docs/protocols/application-design-protocol-report">Application Design Protocol (ADP) — Research Report</a></li><li><a href="https://ui.praison.ai/docs/concepts/architecture">Architecture</a></li><li><a href="https://ui.praison.ai/docs/concepts/bootstrap">Bootstrap</a></li><li><a href="https://ui.praison.ai/docs/testing">Testing</a></li><li><a href="https://ui.praison.ai/docs/about">About PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/contact">Contact PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/privacy">Privacy Policy</a></li></ul></nav><footer><section><h2>PraisonAIUI</h2><ul><li><a href="https://ui.praison.ai/docs/about">About</a></li><li><a href="https://ui.praison.ai/docs/contact">Contact</a></li><li><a href="https://ui.praison.ai/docs/privacy">Privacy Policy</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI">GitHub</a></li><li><a href="https://pypi.org/project/aiui/">PyPI</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI/blob/main/CHANGELOG.md">Changelog</a></li></ul></section><section><h2>PraisonAI</h2><ul><li><a href="https://docs.praison.ai">PraisonAI docs</a></li><li><a href="https://github.com/MervinPraison/PraisonAI">PraisonAI on GitHub</a></li></ul></section><section><h2>Community</h2><ul><li><a href="https://x.com/MervinPraison">Twitter</a></li><li><a href="https://youtube.com/@MervinPraison">YouTube</a></li></ul></section><section><ul><li><a href="https://github.com/MervinPraison/PraisonAIUI">github</a></li><li><a href="https://x.com/MervinPraison">x</a></li><li><a href="https://youtube.com/@MervinPraison">youtube</a></li></ul></section></footer></div><!--aiui-ssr-end--></div><script type="application/json" id="aiui-initial-doc">{"url": "/docs/protocols/adp/spec.source.md", "text": "---\ntitle: Application Design Protocol (ADP) Spec\nnav_title: Specification\ndescription: Normative v1alpha1 specification for Application Design Protocol (ADP) manifests covering site metadata, theming, navigation, templates, and routing.\n---\n\n# Application Design Protocol (ADP) — Normative Specification\n\n**Version:** v1alpha1 (draft)  \n**Status:** Draft — not yet normative  \n**Date:** August 2026\n\nThis document uses [RFC 2119](https://datatracker.ietf.org/doc/html/rfc2119) keywords: MUST, MUST NOT, SHOULD, MAY.\n\n---\n\n## 1. Scope\n\nADP defines a declarative format for describing **application UI design**: site metadata, theming, navigation, reusable components, page templates, and URL routing. It does NOT define:\n\n- Server-side APIs or data models\n- Agent orchestration or workflow graphs\n- Infrastructure or deployment configuration\n- Executable code or templating logic in manifests\n\nImplementations MUST treat ADP manifests as **data**, not code.\n\n---\n\n## 2. Terminology\n\n| Term | Definition |\n|------|------------|\n| **Manifest** | A YAML or JSON document conforming to this spec |\n| **Application** | The root `kind: Application` manifest describing a complete UI |\n| **Component** | A named, reusable UI block with a `type` and `props` |\n| **Template** | A layout definition assigning components to slots or zones |\n| **Slot** | A named region within a layout (e.g. `header`, `main`) |\n| **Zone** | An ordered list of widgets in a slot (WordPress-style) |\n| **Route** | A URL pattern mapping to a template |\n| **Catalog** | Published JSON Schema defining allowed component types |\n| **Compiler** | Tool that validates and emits runtime JSON manifests |\n| **Renderer** | Runtime that consumes compiled manifests and renders UI |\n\n---\n\n## 3. Document envelope\n\nEvery ADP manifest MUST include:\n\n```yaml\nschemaVersion: 1          # Integer; ADP envelope version\napiVersion: adp.io/v1alpha1\nkind: Application         # Application | Theme | ComponentCatalog (future)\n\nmetadata:\n  name: string            # Required; unique identifier\n  version: string         # SHOULD use SemVer\n  labels: object          # MAY contain key-value pairs\n  annotations: object     # MAY contain tooling metadata\n\nspec: object              # Required; kind-specific payload\n```\n\n### 3.1 Versioning policy\n\n- `schemaVersion` — integer bumped on breaking envelope changes\n- `apiVersion` — string group/version (e.g. `adp.io/v1alpha1`, `adp.io/v1`)\n- `metadata.version` — application SemVer (independent of protocol version)\n- Breaking changes MUST increment `apiVersion` (e.g. v1alpha1 → v1)\n- Deprecated fields MUST include `deprecated: true` and SHOULD include `x-sunset` date\n\n### 3.2 Authoring formats\n\nManifests MAY be authored as YAML (`.application.yaml`) or JSON (`.application.json`). Semantics MUST be identical. Runtimes MUST NOT consume YAML directly; compilers MUST normalise to JSON before validation.\n\n---\n\n## 4. Application spec\n\nAn `Application` spec MUST contain at minimum:\n\n| Field | Required | Description |\n|-------|----------|-------------|\n| `site.title` | YES | Application display name |\n| `templates` | YES | At least one template |\n| `routes` | YES | At least one route |\n\nAll other fields are OPTIONAL.\n\n### 4.1 Site (`spec.site`)\n\n```yaml\nsite:\n  title: string           # Required\n  description: string     # Optional\n  ui: shadcn              # UI framework hint; default shadcn\n  routeBaseDocs: /docs    # Base path for documentation routes\n```\n\n### 4.2 Theme (`spec.theme`)\n\nTheme MAY use preset shorthand or reference a DTCG token file:\n\n```yaml\ntheme:\n  preset: zinc            # Tailwind-style preset name\n  radius: md              # none | sm | md | lg | xl\n  darkMode: true\n  # OR\n  tokens: $yaml: ./theme.tokens.json   # DTCG 2025.10 file\n```\n\n### 4.3 Navigation\n\nADP separates **top tab bar** from **sidebar source**:\n\n```yaml\nnavigation:\n  tabs:                   # Top tab bar\n    - tab: Documentation\n      groups:\n        - group: Getting Started\n          pages: [index, getting-started/installation]\n\ncontent:\n  docs:\n    dir: ./docs\n    nav:\n      mode: auto           # auto | manual — sidebar source\n      sort: filesystem\n      collapsible: true\n      maxDepth: 4\n```\n\n- **`navigation.tabs`** — top-level tab bar with grouped pages\n- **`content.docs.nav.mode: auto`** — sidebar generated from filesystem scan\n- **`content.docs.nav.mode: manual`** — sidebar driven by `navigation.tabs` groups\n- Renderers MUST honour `content.docs.nav.mode` when building sidebar (R29)\n\n### 4.4 Components (`spec.components`)\n\n```yaml\ncomponents:\n  header_main:\n    type: Header          # MUST exist in component catalog\n    props:\n      logoText: PraisonAIUI\n```\n\nRules:\n- Component IDs MUST be unique within the manifest\n- `type` MUST match an entry in the published component catalog\n- `props` MUST validate against the catalog JSON Schema for that type\n\n### 4.5 Templates (`spec.templates`)\n\n```yaml\ntemplates:\n  docs:\n    layout: ThreeColumnLayout\n    slots:\n      header: { ref: header_main }\n      left: { ref: sidebar_docs }\n      main: { type: DocContent }\n      right: null           # Explicitly hide slot\n\n  landing:\n    layout: FlexibleLayout\n    zones:\n      hero:\n        - type: HeroBanner\n          props: { title: \"Welcome\" }\n```\n\nRules:\n- `layout` MUST be a known layout type in the catalog\n- Each slot value MUST be `{ ref: id }`, `{ type: ComponentType }`, or `null`\n- Zones MUST use zone names valid for `FlexibleLayout`\n- A template MUST declare either `slots` or `zones`, not both (R13)\n\n### 4.6 Routes (`spec.routes`)\n\n```yaml\nroutes:\n  - match: /docs/changelog\n    template: changelog\n    slots:                  # Optional per-route slot overrides\n      right: null\n  - match: /docs/**\n    template: docs\n```\n\nRules:\n- Routes MUST be ordered most-specific-first\n- `match` MUST be a glob pattern\n- `template` MUST reference a key in `spec.templates`\n- Renderers MUST resolve routes at runtime using compiled `route-manifest.json`\n\n### 4.7 Content (`spec.content`)\n\n```yaml\ncontent:\n  docs:\n    dir: ./docs\n    include: [\"**/*.md\", \"**/*.mdx\"]\n    exclude: []\n    nav:\n      mode: auto\n      sort: filesystem\n      collapsible: true\n      maxDepth: 4\n```\n\n---\n\n## 5. Component catalog\n\nImplementations MUST publish a `component-catalog.schema.json` (meta-schema) and a catalog instance such as [`catalogs/default.catalog.json`](./catalogs/default.catalog.json):\n\n```json\n{\n  \"name\": \"adp-default-catalog\",\n  \"version\": \"1.0.0\",\n  \"components\": {\n    \"Header\": {\n      \"description\": \"Site header with logo and navigation\",\n      \"props\": {\n        \"type\": \"object\",\n        \"properties\": { \"logoText\": { \"type\": \"string\" } },\n        \"required\": [\"logoText\"],\n        \"additionalProperties\": false\n      },\n      \"aria\": { \"role\": \"banner\" },\n      \"slots\": [\"header\"]\n    }\n  },\n  \"layouts\": {\n    \"ThreeColumnLayout\": {\n      \"description\": \"Header + sidebar + main + TOC + footer\",\n      \"slots\": [\"header\", \"left\", \"main\", \"right\", \"footer\"]\n    }\n  }\n}\n```\n\nCustom component types MUST be registered via plugin schema layers. Unknown types MUST cause validation failure in strict mode.\n\n---\n\n## 6. Compilation pipeline\n\nA conforming compiler MUST:\n\n1. Parse YAML or JSON manifest\n2. Normalise to JSON\n3. Validate against `application.schema.json` (JSON Schema 2020-12)\n4. Validate cross-reference rules (see [validation-rules.md](./validation-rules.md))\n5. Validate component props against catalog schema\n6. Emit runtime manifests:\n   - `ui-config.json` — site, components, templates, theme, navigation\n   - `route-manifest.json` — ordered routes with template refs\n   - `docs-nav.json` — filesystem-derived navigation (if mode auto)\n\n---\n\n## 7. File composition\n\nManifests MAY include external files using Backstage-style placeholders:\n\n```yaml\ntheme:\n  $yaml: ./theme.yaml\n\nnavigation:\n  $yaml: ./navigation.yaml\n```\n\nRules:\n- Paths MUST be relative to the containing manifest\n- Path traversal (`../../`) MUST be rejected\n- Supported placeholders: `$yaml:`, `$json:`, `$text:`\n\n---\n\n## 8. Extensions\n\nVendor extensions MUST use the `x-adp-` prefix:\n\n```yaml\nspec:\n  site:\n    x-adp-customAnalytics: true\n```\n\nImplementations MUST preserve unknown `x-adp-*` fields. Non-prefixed unknown fields MUST be rejected in strict mode.\n\n---\n\n## 9. Conformance\n\nAn implementation is **ADP-conformant** if and only if it:\n\n1. Accepts manifests with `apiVersion: adp.io/v1alpha1` and `kind: Application`\n2. Validates all MUST-level requirements in this spec and validation-rules.md\n3. Rejects manifests with unknown fields in strict mode\n4. Emits runtime JSON manifests from valid Application specs\n5. Resolves routes to templates at render time\n\n---\n\n## 10. Related documents\n\n- [Research report](../application-design-protocol-report.md)\n- [Implementation status](./implementation-status.md)\n- [PraisonAIUI mapping](./aiui-mapping.md)\n- [JSON Schema: application](./schema/application.schema.json)\n- [JSON Schema: component catalog](./schema/component-catalog.schema.json)\n- [JSON Schema: theme](./schema/theme.schema.json)\n- [Examples](https://github.com/MervinPraison/PraisonAIUI/tree/main/docs/protocols/adp/examples)\n"}</script>
+  <script type="application/json" id="aiui-boot-data">{"/route-manifest.json":{"routes":[{"pattern":"/docs/**","template":"docs","priority":1}]}}</script>
+  <script src="/plugins/plugin-loader.js?v=ea2405364f" data-plugins="nav-intercept"></script>
+</body>
+
+</html>

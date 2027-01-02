@@ -1,0 +1,1 @@
+["Use spinner() for active wait states with a label and skeleton() to reserve space cleanly while async content loads.","Component Parameter Description spinner text Animated spinner with accessible status label. skeleton width, height, variant Placeholder dimensions (width, height) and shape (text, rect, circle)."]

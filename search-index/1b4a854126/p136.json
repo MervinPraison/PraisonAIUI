@@ -1,0 +1,1 @@
+["Use checkbox_input() for form confirmations and multi-option flags, and switch_input() for instant on/off feature toggles.","Component Parameter Description checkbox_input label, checked, name, auto_submit Boolean checkbox control. switch_input label, checked, name, auto_submit Accessible toggle switch (role=\"switch\")."]

@@ -1,0 +1,1 @@
+["definition_list() (alias key_value_list()) formats structured key-value metadata cleanly across desktop and mobile widths.","Parameter Type Description items list[dict] Ordered {label, value} pairs. title str Optional heading above the list."]

@@ -1,0 +1,1 @@
+["copy_field() displays a monospace command, endpoint, or API token with a one-click copy button and optional secret masking toggle (secret=True).","Parameter Type Description value str Exact text copied to the clipboard on click. label str Optional label shown above the copy field. secret bool Mask the value by default with an accessible show/hide toggle (default False)."]

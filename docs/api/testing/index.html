@@ -1,0 +1,302 @@
+<!doctype html>
+<html data-aiui-look="paper" lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/7Ek57ZLML9deIrcY4HdfCR4y42dj4HUHVIpSP5gzmU=' 'sha256-1Mn/MgKSY4urEzxbH+dvW9IfJsEy6YSLz/ilMUTb1+0=' 'sha256-5VheH5RrdlP86Nlb6L8u3xVeFW6gzEgP3UGXUllMM1A=' 'sha256-8Xyoc8ViircHkTTr9r2muJt5cKZujhYulh4Z9kW/Rgc=' 'sha256-AzdOojKi6rO81LNif4x1aTHBz/axtXRelp7aMbVpiO0=' 'sha256-DKeuG1WwxgOpbA91FyYv5sx9XItuR137MlEMGrfrsRA=' 'sha256-IWHRGpklzvvDkSTo5sxsH6Jp/j7DeQjL4/d29X9mNqU=' 'sha256-IlrxVU7UsCSlCqLaN6LfUbi7+D8gu74OK0zTFq6VW4o=' 'sha256-LdRJ7GP+F5EzsKCPUjZbDszFNZKiwmYi9voL97pYSJU=' 'sha256-PjJDhSastfF/LtK7kC1cCI5Dkl5NvC2sv5SpEdu7q60=' 'sha256-RO1HIYd1oesdhqSGrb6MWpDdWnFPhLYGdTAhMEGaujg=' 'sha256-VsQCU4CB19zYdz5OmH3RKPfMSiuij0yY/oM4fRRH4WA=' 'sha256-WV0klNEXDZzsbECQZlp3vS3k52pfUAjHhTA9QQwn2ps=' 'sha256-frQsTQrslMp9b3uWPrQdujCacJflj18D2BGXsfkaIxU=' 'sha256-gJoMuYDLnmueBeg5JJkRx0SmK7pUcVCtkv5Oy8jUXXE=' 'sha256-gzL5nZCqVXkuwC8oJMYMZXXyF2gPDOAx00PQIhtCAoE=' 'sha256-l6bRNz7XGLnDN8Ukah23/OqV9JY/eLAWZrFiAt0xLLQ=' 'sha256-wtG5e6HNC8tBI8zGNlopcggZ/8Xv0H1sJ2g9Cf8th/M=' 'sha256-z1XNIjzsoiqBqPVHigyt0P1FDnJ3bubcB0AnPXz0fR4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob: https:; frame-src 'self' https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+  <script id="aiui-canonical-url">(function(){var p=location.pathname.replace(/\/+$/, '')||'/';if(p!==location.pathname){history.replaceState(null,'',p+location.search+location.hash);}})();</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Exercise the feature APIs with curl. Each example creates real data on a running server." />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:locale" content="en_US" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <title>API Testing Guide | PraisonAIUI</title>
+  <script>
+    (function(){document.documentElement.classList.add('aiui-js');try{var t=localStorage.getItem('aiui-theme-preference');var d=matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)||(!t&&d))document.documentElement.classList.add('dark');else if(t==='light')document.documentElement.classList.remove('dark');}catch(e){}})();
+  </script>
+  <link rel="stylesheet" href="/assets/theme.css">
+  <script type="module" crossorigin src="/assets/index-f192a94db2.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/preload-helper-PPVm8Dsz.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-51e2388d34.css">
+  <style>html.aiui-js [data-aiui-ssr]{display:none}</style>
+  <link rel="preload" href="/ui-config.json" as="fetch" crossorigin>
+  <link rel="canonical" href="https://ui.praison.ai/docs/api/testing" />
+  <meta property="og:title" content="API Testing Guide | PraisonAIUI" />
+  <meta property="og:description" content="Exercise the feature APIs with curl. Each example creates real data on a running server." />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="PraisonAIUI" />
+  <meta name="twitter:title" content="API Testing Guide | PraisonAIUI" />
+  <meta name="twitter:description" content="Exercise the feature APIs with curl. Each example creates real data on a running server." />
+  <meta name="is-agentic-site-type" content="content" />
+  <meta property="og:image" content="https://ui.praison.ai/og/docs/api/testing.png" />
+  <meta name="twitter:site" content="@MervinPraison" />
+  <meta property="og:url" content="https://ui.praison.ai/docs/api/testing" />
+  <meta name="twitter:image" content="https://ui.praison.ai/og/docs/api/testing.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="alternate" type="text/markdown" href="https://ui.praison.ai/docs/api/testing.md" />
+  <link rel="alternate" type="text/plain" href="https://ui.praison.ai/llms.txt" title="LLMs index" />
+  <script type="application/ld+json" id="aiui-jsonld" data-page="https://ui.praison.ai/docs/api/testing">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://ui.praison.ai/#organization", "name": "PraisonAI", "url": "https://praison.ai", "description": "Open-source Python AI agent framework and web UI ecosystem for streaming chat, artifacts canvases, dashboards, and documentation sites.", "logo": {"@type": "ImageObject", "url": "https://ui.praison.ai/og/docs/index.png"}, "email": "contact@praison.com", "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "contact@praison.com", "url": "https://github.com/MervinPraison/PraisonAIUI/issues"}, "address": {"@type": "PostalAddress", "addressCountry": "GB"}, "sameAs": ["https://github.com/MervinPraison/PraisonAIUI", "https://pypi.org/project/aiui/", "https://x.com/MervinPraison", "https://youtube.com/@MervinPraison"]}, {"@type": "WebSite", "@id": "https://ui.praison.ai/#website", "name": "PraisonAIUI", "url": "https://ui.praison.ai/", "publisher": {"@id": "https://ui.praison.ai/#organization"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://ui.praison.ai/?q={search_term_string}"}, "query-input": "required name=search_term_string"}}, {"@type": "TechArticle", "@id": "https://ui.praison.ai/docs/api/testing#article", "headline": "API Testing Guide", "description": "Exercise the feature APIs with curl. Each example creates real data on a running server.", "url": "https://ui.praison.ai/docs/api/testing", "isPartOf": {"@id": "https://ui.praison.ai/#website"}, "publisher": {"@id": "https://ui.praison.ai/#organization"}, "mainEntityOfPage": "https://ui.praison.ai/docs/api/testing", "author": {"@id": "https://ui.praison.ai/#organization"}, "dateModified": "2026-12-16", "image": "https://ui.praison.ai/og/docs/api/testing.png"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "PraisonAIUI", "item": "https://ui.praison.ai/"}, {"@type": "ListItem", "position": 2, "name": "API Testing Guide", "item": "https://ui.praison.ai/docs/api/testing"}]}]}</script>
+</head>
+
+<body>
+  <div id="root"><!--aiui-ssr-start--><div data-aiui-ssr="true"><a href="#main-content">Skip to main content</a><header><nav aria-label="Site"><ul><li><a href="https://ui.praison.ai/">PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/getting-started/quickstart">Quick start</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI">GitHub</a></li></ul></nav></header><main id="main-content"><article><h1>API Testing Guide</h1>
+<p>Exercise the feature APIs with curl. Each example creates real data on a running server.</p>
+<h2>Quick Start</h2>
+<p>Start any app on port 8082 (the port <code>aiui test</code> uses by default), for example <a href="https://github.com/MervinPraison/PraisonAIUI/blob/main/examples/python/01-chat/app.py"><code>examples/python/01-chat</code></a>:</p>
+<pre><code class="language-bash">aiui run app.py --port 8082</code></pre>
+<p>Replace <code>{id}</code>-style placeholders with an id returned by the create call. The server binds to <code>127.0.0.1</code>; see <a href="https://ui.praison.ai/docs/features/deployment">Deployment</a> before exposing it.</p>
+<hr />
+<h2>1. Channels</h2>
+<pre><code class="language-bash"># Create a channel
+curl -X POST http://localhost:8082/api/channels \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Discord #general","platform":"discord","config":{"guild":"123"}}'
+# → 201 Created, returns {"id":"...","name":"Discord #general",...}
+
+# List channels
+curl http://localhost:8082/api/channels
+# → 200 OK, returns {"channels":[...],"count":1}
+
+# Get single channel
+curl http://localhost:8082/api/channels/{id}
+
+# Update channel
+curl -X PUT http://localhost:8082/api/channels/{id} \
+  -H "Content-Type: application/json" \
+  -d '{"enabled":false}'</code></pre>
+<h2>2. Agents</h2>
+<pre><code class="language-bash"># Define an agent
+curl -X POST http://localhost:8082/api/agents/definitions \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Research Agent","instructions":"You research topics","model":"gpt-4o-mini"}'
+# → 201 Created
+
+# List agents
+curl http://localhost:8082/api/agents/definitions
+
+# List available models
+curl http://localhost:8082/api/agents/models
+# → 200 OK, returns {"models":[...],"default":"gpt-4o-mini"}
+
+# Run an agent (requires praisonaiagents installed)
+curl -X POST http://localhost:8082/api/agents/run/{agent_id} \
+  -H "Content-Type: application/json" \
+  -d '{"prompt":"Say hello in 3 words"}'</code></pre>
+<h2>3. Approvals</h2>
+<pre><code class="language-bash"># Create a high-risk approval request
+curl -X POST http://localhost:8082/api/approvals \
+  -H "Content-Type: application/json" \
+  -d '{"tool_name":"execute_command","arguments":{"cmd":"ls"},"risk_level":"high","agent_name":"SysAgent"}'
+# → 201 Created, status: "pending"
+
+# Create a low-risk request (auto-approved)
+curl -X POST http://localhost:8082/api/approvals \
+  -H "Content-Type: application/json" \
+  -d '{"tool_name":"web_search","arguments":{"q":"AI"},"risk_level":"low","agent_name":"SearchBot"}'
+# → 201 Created, status: "approved" (auto)
+
+# Check pending approvals
+curl http://localhost:8082/api/approvals/pending
+
+# Approve a request
+curl -X POST http://localhost:8082/api/approvals/{id}/approve \
+  -H "Content-Type: application/json" \
+  -d '{"reason":"Reviewed safe"}'
+
+# View approval policies and history
+curl http://localhost:8082/api/approvals/policies
+curl http://localhost:8082/api/approvals/history</code></pre>
+<h2>4. Jobs</h2>
+<pre><code class="language-bash"># Submit a job
+curl -X POST http://localhost:8082/api/jobs \
+  -H "Content-Type: application/json" \
+  -d '{"prompt":"Analyze AI trends","config":{"model":"gpt-4o-mini"}}'
+# → 202 Accepted, returns {"job_id":"run_...","status":"queued","poll_url":...,"stream_url":...}
+
+# List jobs
+curl http://localhost:8082/api/jobs
+
+# Get job statistics
+curl http://localhost:8082/api/jobs/stats
+# → {"total_jobs":1,"status_counts":{"running":1},...}</code></pre>
+<h2>5. Schedules</h2>
+<pre><code class="language-bash"># Create a schedule
+curl -X POST http://localhost:8082/api/schedules \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Daily Report","schedule":{"kind":"every","every_seconds":86400},"message":"Generate report"}'
+# → 201 Created
+
+# List schedules
+curl http://localhost:8082/api/schedules</code></pre>
+<h2>6. Usage</h2>
+<pre><code class="language-bash"># Track usage
+curl -X POST http://localhost:8082/api/usage/track \
+  -H "Content-Type: application/json" \
+  -d '{"model":"gpt-4o-mini","input_tokens":500,"output_tokens":200}'
+# → 201 Created
+
+# Get summary (includes by_model breakdown)
+curl http://localhost:8082/api/usage
+# → {"total_requests":1,"total_tokens":700,"total_cost_usd":...,...}
+
+# Cost table
+curl http://localhost:8082/api/usage/costs
+# → {"cost_table":{...},"currency":"USD","unit":"per 1K tokens"}
+
+# Additional endpoints
+curl http://localhost:8082/api/usage/models     # Per-model breakdown
+curl http://localhost:8082/api/usage/sessions   # Per-session breakdown
+curl http://localhost:8082/api/usage/timeseries  # Time-series chart data</code></pre>
+<h2>7. Skills</h2>
+<pre><code class="language-bash"># List all skills
+curl http://localhost:8082/api/skills
+# → {"skills":[...],"count":N}  (N depends on the installed PraisonAI tools)
+
+# List by category
+curl http://localhost:8082/api/skills/categories
+# → {"categories":[{"name":"code","count":...},...]}</code></pre>
+<h2>8. Config</h2>
+<pre><code class="language-bash"># Get schema
+curl http://localhost:8082/api/config/schema
+
+# Get defaults
+curl http://localhost:8082/api/config/defaults
+# → {"defaults":{"provider":{"name":"openai"},"model":{"name":"gpt-4o-mini"},...}}
+
+# Validate config
+curl -X POST http://localhost:8082/api/config/validate \
+  -H "Content-Type: application/json" \
+  -d '{"provider":"openai","model":"gpt-4o"}'
+# → {"valid":true,...}
+
+# Set runtime config
+curl -X PATCH http://localhost:8082/api/config/runtime \
+  -H "Content-Type: application/json" \
+  -d '{"model":"gpt-4o-mini","temperature":"0.9"}'
+
+# Get runtime config
+curl http://localhost:8082/api/config/runtime
+
+# Runtime config is saved to config.yaml in the data directory
+# (~/.praisonaiui, or AIUI_DATA_DIR) and survives restarts.</code></pre>
+<h2>9. Auth</h2>
+<pre><code class="language-bash"># Check auth status
+curl http://localhost:8082/api/auth/status
+# → {"authenticated":true,"mode":"none","user":null}
+
+# Get auth config
+curl http://localhost:8082/api/auth/config
+
+# Create API key
+curl -X POST http://localhost:8082/api/auth/keys \
+  -H "Content-Type: application/json" \
+  -d '{"name":"CI/CD Pipeline","expires_days":90}'
+# → {"key":"pk_...","name":"CI/CD Pipeline",...}
+
+# List API keys
+curl http://localhost:8082/api/auth/keys</code></pre>
+<h2>10. OpenAI-Compatible API</h2>
+<pre><code class="language-bash"># API info
+curl http://localhost:8082/v1
+# → {"endpoints":[...],"version":"..."}
+
+# List models
+curl http://localhost:8082/v1/models
+# → {"data":[{"id":"gpt-4o","object":"model",...},...],"object":"list"}</code></pre>
+<h2>11. Logs</h2>
+<pre><code class="language-bash"># Get log levels
+curl http://localhost:8082/api/logs/levels
+# → {"levels":[{"name":"DEBUG"},{"name":"INFO"},...]}
+
+# Get log stats
+curl http://localhost:8082/api/logs/stats</code></pre>
+<h2>12. Sessions</h2>
+<pre><code class="language-bash"># Save session state
+curl -X POST http://localhost:8082/api/sessions/test-session/state \
+  -H "Content-Type: application/json" \
+  -d '{"state":{"mood":"productive","topic":"AI","level":7}}'
+
+# Retrieve session state
+curl http://localhost:8082/api/sessions/test-session/state
+# → {"state":{"mood":"productive","topic":"AI","level":7}}
+
+# Preview session
+curl http://localhost:8082/api/sessions/test-session/preview</code></pre>
+<h2>13. Memory</h2>
+<pre><code class="language-bash"># List all memories
+curl http://localhost:8082/api/memory
+# → {"memories":[],"count":0}
+
+# Add a memory (the first call can take a few seconds while the backend starts)
+curl -X POST http://localhost:8082/api/memory \
+  -H "Content-Type: application/json" \
+  -d '{"text":"User prefers dark mode","memory_type":"preference"}'
+
+# Search memories
+curl -X POST http://localhost:8082/api/memory/search \
+  -H "Content-Type: application/json" \
+  -d '{"query":"dark mode"}'
+
+# Get memory context for a prompt
+curl -X POST http://localhost:8082/api/memory/context \
+  -H "Content-Type: application/json" \
+  -d '{"query":"what theme does user prefer?"}'
+
+# List memories for a specific session
+curl http://localhost:8082/api/memory/session/{session_id}
+# → {"memories":[...],"count":0,"session_id":"..."}
+
+# Memory backend status and health
+curl http://localhost:8082/api/memory/status
+# → {"total":0,"by_type":{},"backend":"...","status":"ok"}
+
+# Get a specific memory
+curl http://localhost:8082/api/memory/{memory_id}
+
+# Delete a specific memory
+curl -X DELETE http://localhost:8082/api/memory/{memory_id}
+
+# Clear all memories
+curl -X DELETE http://localhost:8082/api/memory</code></pre>
+<h2>14–15. Hooks, Workflows</h2>
+<pre><code class="language-bash"># These return empty lists until data is created through agent execution
+curl http://localhost:8082/api/hooks
+curl http://localhost:8082/api/workflows</code></pre>
+<h2>16. Features (Meta)</h2>
+<pre><code class="language-bash"># List all registered features
+curl http://localhost:8082/api/features
+# → {"features":[...],"count":N}</code></pre>
+<hr />
+<h2>CLI Integration Tests (<code>aiui test</code>)</h2>
+<p>PraisonAIUI includes built-in integration tests via <code>aiui test</code>. These run against a live server and verify chat, memory, sessions, and API endpoint health.</p>
+<h3>Quick Start</h3>
+<pre><code class="language-bash"># Start the server
+aiui run app.py --port 8082
+
+# In another terminal, run all tests
+aiui test all --server http://127.0.0.1:8082</code></pre>
+<h3>Available Subcommands</h3>
+<table><thead><tr><th>Command</th><th>What it tests</th></tr></thead><tbody><tr><td><code>aiui test endpoints</code></td><td>That the feature endpoints answer: health, features, sessions, chat, provider, channels, agents, config, skills, memory, schedules, approvals, auth, knowledge, guardrails, i18n, telemetry, security, logs, usage and more</td></tr><tr><td><code>aiui test features</code></td><td>Create, read, update and delete for guardrails, knowledge, memory, workflows, channels and eval</td></tr><tr><td><code>aiui test chat</code></td><td>Sends messages to the default agent, checks the reply lands in the session history (polling up to 90 s per reply, since <code>/api/chat/send</code> returns before the run ends) and that two sessions stay separate. It does not check agent tools such as <code>send_a2ui_messages</code> or that a chat turn fills <code>/api/surfaces</code></td></tr><tr><td><code>aiui test memory</code></td><td>Stores a fact in one session and recalls it in another (recall is skipped, not failed, when the fact is stored but the model does not use it)</td></tr><tr><td><code>aiui test sessions</code></td><td>The session is persisted in the server&#x27;s datastore (<code>GET /sessions/{id}</code>, any backend or <code>AIUI_DATA_DIR</code>)</td></tr><tr><td><code>aiui test canvas</code></td><td>The chat-canvas REST features round-trip: pushes an A2UI message to a throwaway surface, reads it back and clears it (<code>/api/surfaces</code>), then stores a code artifact in a throwaway session, lists it and deletes it (<code>/api/artifacts</code>). Each part is skipped, not failed, when its feature is not mounted; artifacts mount with the <code>chat-canvas</code> layout. It does not call a model unless you pass <code>--agent NAME</code>: then it asks that agent through <code>POST /api/chat/send</code> to update a surface, and fails if no surface changes after the reply</td></tr><tr><td><code>aiui test all</code></td><td>All of the above in sequence</td></tr></tbody></table>
+<p>Every subcommand takes <code>--server</code> / <code>-s</code> (default <code>http://127.0.0.1:8082</code>); <code>canvas</code> also takes <code>--agent</code>, for example <code>aiui test canvas --agent assistant</code> against <code>examples/python/30-a2ui-canvas</code>. <code>aiui test all</code> also takes <code>--agent</code> and passes it to <code>canvas</code>; without it, <code>all</code> runs <code>canvas</code> without the chat → surface check. <code>chat</code> and <code>memory</code> need an app that replies with a model.</p>
+<p>A green <code>aiui test all</code> does not prove that an agent&#x27;s A2UI tool calls reach the canvas: <code>chat</code> uses plain-text prompts and, unless you pass <code>--agent NAME</code>, <code>all</code> runs <code>canvas</code> without the chat → surface check. The chat → surface path is covered in CI by <code>tests/integration/test_a2ui_integration.py</code> (stub provider, no API key), and against a live model with <code>aiui test canvas --agent &lt;name&gt;</code>. No <code>aiui test</code> suite opens a browser: <code>canvas</code> checks the surface JSON, not how <code>/canvas</code> draws it, so a rendering fault on the page can pass.</p>
+<p>Each suite prints one line per check and a summary box, for example <code>34 passed, 0 failed, 1 skipped</code> for <code>endpoints</code>; optional checks such as <code>GET /api/provider/agents</code> are skipped when the provider does not offer them.</p>
+<hr />
+<h2>Running the Full API Test Suite</h2>
+<p><a href="https://github.com/MervinPraison/PraisonAIUI/blob/main/examples/python/14-all-features/app.py"><code>examples/python/14-all-features/app.py</code></a> calls 16 feature APIs in-process with Starlette&#x27;s <code>TestClient</code> (no server needed), then runs one real agent call, which needs <code>OPENAI_API_KEY</code>:</p>
+<pre><code class="language-bash">cd examples/python/14-all-features
+pip install httpx  # if not installed
+python app.py</code></pre>
+<h2>Expected Results</h2>
+<table><thead><tr><th>Feature</th><th>Expected</th></tr></thead><tbody><tr><td>Channels</td><td>201 create, 200 list, get and update</td></tr><tr><td>Agents</td><td>201 create, 200 list and models; run needs <code>praisonaiagents</code></td></tr><tr><td>Approvals</td><td>Low-risk requests are approved automatically, high-risk ones stay pending</td></tr><tr><td>Jobs</td><td>202 submit, 200 list and stats</td></tr><tr><td>Schedules</td><td>201 create, 200 list</td></tr><tr><td>Usage</td><td>201 track, 200 summary, costs, models, sessions, timeseries</td></tr><tr><td>Skills</td><td>200 list and categories</td></tr><tr><td>Config</td><td>Schema, defaults, validate, runtime set and get</td></tr><tr><td>Auth</td><td>Status, config, API key create and list</td></tr><tr><td>OpenAI-compatible API</td><td><code>/v1</code> lists its endpoints, <code>/v1/models</code> the models</td></tr><tr><td>Logs</td><td>Levels and stats</td></tr><tr><td>Sessions</td><td>State save, get and preview</td></tr><tr><td>Memory</td><td>List, add, search, context, session-scoped, status</td></tr><tr><td>Hooks, Workflows</td><td>200 with empty lists until something is registered</td></tr><tr><td>Features</td><td>The registered features with their health</td></tr></tbody></table>
+<h2>Related pages</h2>
+<ul>
+<li><a href="https://ui.praison.ai/docs/features/protocols">Feature Protocols</a></li>
+<li><a href="https://ui.praison.ai/docs/testing">Testing</a></li>
+<li><a href="https://ui.praison.ai/docs/api/features-api">Features REST API Reference</a></li>
+</ul></article></main><nav aria-label="Documentation"><ul><li><a href="https://ui.praison.ai/">PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/getting-started/installation">Installation</a></li><li><a href="https://ui.praison.ai/docs/getting-started/quickstart">Quick Start</a></li><li><a href="https://ui.praison.ai/docs/features/styles">UI Styles</a></li><li><a href="https://ui.praison.ai/docs/getting-started/cli">CLI Usage</a></li><li><a href="https://ui.praison.ai/docs/tutorials/first-chat">Step 1: Your First Chat App</a></li><li><a href="https://ui.praison.ai/docs/tutorials/connect-ai">Step 2: Connect an AI Model &amp; Stream Replies</a></li><li><a href="https://ui.praison.ai/docs/tutorials/welcome-and-starters">Step 3: Welcome Screen, Starters &amp; Profiles</a></li><li><a href="https://ui.praison.ai/docs/tutorials/steps-and-tools">Step 4: Agent Reasoning, Steps &amp; Prompts</a></li><li><a href="https://ui.praison.ai/docs/tutorials/rich-ui-and-pages">Step 5: Rich UI, Notifications &amp; Custom Pages</a></li><li><a href="https://ui.praison.ai/docs/tutorials/theme-auth-deploy">Step 6: Theme, Secure &amp; Deploy Your App</a></li><li><a href="https://ui.praison.ai/docs/guides/server-pages">Server pages</a></li><li><a href="https://ui.praison.ai/docs/guides/focused-app">Build a focused app</a></li><li><a href="https://ui.praison.ai/docs/a2ui/quickstart">Step-by-Step Quickstart</a></li><li><a href="https://ui.praison.ai/docs/features/plugins">UI Plugins</a></li><li><a href="https://ui.praison.ai/docs/guides/from-streamlit">Migrating from Streamlit</a></li><li><a href="https://ui.praison.ai/docs/guides/from-gradio">Migrating from Gradio</a></li><li><a href="https://ui.praison.ai/docs/guides/from-chat-apps">Migrating from Decorator Chat Apps</a></li><li><a href="https://ui.praison.ai/docs/docs-ui/overview">Docs UI Overview</a></li><li><a href="https://ui.praison.ai/docs/features/writing-docs">Writing docs pages</a></li><li><a href="https://ui.praison.ai/docs/getting-started/github-pages">Deploy to GitHub Pages</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/overview">Agent UI Overview</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/lifecycle">Chat Lifecycle</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/messages-and-streaming">Messages, Streaming &amp; Interactions</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/starters-and-profiles">Starters, Profiles &amp; Author Names</a></li><li><a href="https://ui.praison.ai/docs/features/steps">Steps</a></li><li><a href="https://ui.praison.ai/docs/features/sessions">Session Management</a></li><li><a href="https://ui.praison.ai/docs/features/handler-context">Handler context</a></li><li><a href="https://ui.praison.ai/docs/features/a2ui-canvas">A2UI canvas — agent-driven UI</a></li><li><a href="https://ui.praison.ai/docs/features/message-elements">Message Elements</a></li><li><a href="https://ui.praison.ai/docs/features/attachments">Chat Attachments</a></li><li><a href="https://ui.praison.ai/docs/features/image-preview-chat">Image Preview in Chat</a></li><li><a href="https://ui.praison.ai/docs/features/media-analysis">Media Analysis</a></li><li><a href="https://ui.praison.ai/docs/features/gateway-chat">Gateway Chat</a></li><li><a href="https://ui.praison.ai/docs/features/approvals">Human-in-the-Loop Approvals</a></li><li><a href="https://ui.praison.ai/docs/features/hooks">Pre/Post Operation Hooks</a></li><li><a href="https://ui.praison.ai/docs/features/subagent-tree">Subagent Tree View</a></li><li><a href="https://ui.praison.ai/docs/features/code-execution">Code Execution</a></li><li><a href="https://ui.praison.ai/docs/features/model-fallback">Model Fallback</a></li><li><a href="https://ui.praison.ai/docs/features/mcp">MCP servers</a></li><li><a href="https://ui.praison.ai/docs/features/tts">Text-to-Speech (TTS)</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice-input">Voice input in the chat</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice">Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/openai">OpenAI Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/gemini">Google Gemini Live Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/xai">xAI Grok Voice Agent</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/azure">Azure OpenAI Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/elevenlabs">ElevenLabs Conversational AI Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/deepgram">Deepgram Voice Agent</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/groq">Groq Ultra-Fast Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/assemblyai">AssemblyAI Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/cartesia">Cartesia Sonic-2 Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/custom-pipeline">Custom Voice Pipeline (Any LLM / Agent)</a></li><li><a href="https://ui.praison.ai/docs/concepts/providers">Providers</a></li><li><a href="https://ui.praison.ai/docs/features/praisonai-package-integration">PraisonAI package integration</a></li><li><a href="https://ui.praison.ai/docs/features/standalone-vs-integrated">Standalone vs Integrated</a></li><li><a href="https://ui.praison.ai/docs/features/backend-integration">Backend Integration Contract</a></li><li><a href="https://ui.praison.ai/docs/features/workflows-and-openai-api">Workflows, Hooks &amp; OpenAI-Compatible API</a></li><li><a href="https://ui.praison.ai/docs/features/agui">AG-UI Protocol</a></li><li><a href="https://ui.praison.ai/docs/app-ui/overview">App &amp; Dashboard Overview</a></li><li><a href="https://ui.praison.ai/docs/features/react-shell">React App Shell (`style: app`)</a></li><li><a href="https://ui.praison.ai/docs/features/notifications">Notification Center</a></li><li><a href="https://ui.praison.ai/docs/features/layouts">Layouts</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/chat-canvas">Chat and Canvas layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/workbench">Quiet Workbench layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/command">Command Deck layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/guided">Guided Studio layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/mission">Mission Control layout</a></li><li><a href="https://ui.praison.ai/docs/features/layout-data">Layout data: run ledger and artifacts</a></li><li><a href="https://ui.praison.ai/docs/features/dashboard">Dashboard</a></li><li><a href="https://ui.praison.ai/docs/features/agents-memory-skills">Agents, Memory &amp; Skills Management</a></li><li><a href="https://ui.praison.ai/docs/features/schedules-and-jobs">Schedules, Background Jobs &amp; Kanban Boards</a></li><li><a href="https://ui.praison.ai/docs/features/work-hub-and-kanban">Work Hub, Kanban &amp; Jobs Board</a></li><li><a href="https://ui.praison.ai/docs/features/observability-and-guardrails">Guardrails, Evals, Traces, Usage &amp; Logs</a></li><li><a href="https://ui.praison.ai/docs/features/training">Training Lab</a></li><li><a href="https://ui.praison.ai/docs/features/nodes">Execution Nodes &amp; Presence</a></li><li><a href="https://ui.praison.ai/docs/features/agent-ui-host">Agent UI host — modular dashboard shell</a></li><li><a href="https://ui.praison.ai/docs/features/replay">Replay</a></li><li><a href="https://ui.praison.ai/docs/features/browser-automation">Browser Automation</a></li><li><a href="https://ui.praison.ai/docs/features/channel-chat-bridge">Channel-to-Chat Bridge</a></li><li><a href="https://ui.praison.ai/docs/features/device-pairing">Device Pairing</a></li><li><a href="https://ui.praison.ai/docs/features/knowledge-embeddings">Knowledge Embedding Model Configuration</a></li><li><a href="https://ui.praison.ai/docs/features/config-hot-reload">Config Hot-Reload</a></li><li><a href="https://ui.praison.ai/docs/features/pwa">Progressive Web App (PWA)</a></li><li><a href="https://ui.praison.ai/docs/features/theming">Theming</a></li><li><a href="https://ui.praison.ai/docs/features/theme-system">Theme System</a></li><li><a href="https://ui.praison.ai/docs/features/dark-mode">Dark Mode</a></li><li><a href="https://ui.praison.ai/docs/features/css-architecture">How the UI Looks Are Built</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/scaffolding-and-types">Plugin Scaffolding &amp; TypeScript Types</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/browser-sdk">Browser SDK (`@aiui/sdk`)</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/shell-hosting-and-csp">Shell Hosting, Lifespan &amp; Strict CSP</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/site-hosting-and-inventory">Compiled Site Hosting &amp; Docs Inventory</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/testing">Testing Plugins (`praisonaiui.testing`)</a></li><li><a href="https://ui.praison.ai/docs/features/marketplace">Plugin Marketplace</a></li><li><a href="https://ui.praison.ai/docs/features/how-to-add-a-feature">How to Add a Feature to PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/features/deployment">Deployment Guide</a></li><li><a href="https://ui.praison.ai/docs/features/connect">Connect your editor</a></li><li><a href="https://ui.praison.ai/docs/health-endpoints">Health Endpoints Guide</a></li><li><a href="https://ui.praison.ai/docs/components/overview">UI Components Overview</a></li><li><a href="https://ui.praison.ai/docs/components/layout">Layout &amp; Navigation Components</a></li><li><a href="https://ui.praison.ai/docs/components/data-display">Data Display &amp; Charts</a></li><li><a href="https://ui.praison.ai/docs/components/inputs-and-forms">Inputs, Filters &amp; Forms</a></li><li><a href="https://ui.praison.ai/docs/components/feedback-and-notifications">Feedback, Overlays &amp; Notifications</a></li><li><a href="https://ui.praison.ai/docs/components/media-and-content">Media, Markdown &amp; Content Components</a></li><li><a href="https://ui.praison.ai/docs/components/card">Card &amp; Card Grid</a></li><li><a href="https://ui.praison.ai/docs/components/columns">Columns, Container &amp; Layout</a></li><li><a href="https://ui.praison.ai/docs/components/chat-panel">Chat Panel</a></li><li><a href="https://ui.praison.ai/docs/components/tabs">Tabs</a></li><li><a href="https://ui.praison.ai/docs/components/accordion">Accordion &amp; Expander</a></li><li><a href="https://ui.praison.ai/docs/components/stepper">Stepper</a></li><li><a href="https://ui.praison.ai/docs/components/header-and-divider">Header, Divider &amp; Separator</a></li><li><a href="https://ui.praison.ai/docs/components/breadcrumb">Breadcrumb</a></li><li><a href="https://ui.praison.ai/docs/components/pagination">Pagination</a></li><li><a href="https://ui.praison.ai/docs/components/links">Links &amp; Page Navigation</a></li><li><a href="https://ui.praison.ai/docs/components/metric">Metric &amp; Stat Group</a></li><li><a href="https://ui.praison.ai/docs/components/table">Data Table</a></li><li><a href="https://ui.praison.ai/docs/components/sheet">Interactive Spreadsheet</a></li><li><a href="https://ui.praison.ai/docs/components/whiteboard">Interactive Whiteboard</a></li><li><a href="https://ui.praison.ai/docs/components/chart">Chart</a></li><li><a href="https://ui.praison.ai/docs/components/board">Board</a></li><li><a href="https://ui.praison.ai/docs/components/timeline">Timeline</a></li><li><a href="https://ui.praison.ai/docs/components/diff-viewer">Diff Viewer</a></li><li><a href="https://ui.praison.ai/docs/components/tree-view">Tree View</a></li><li><a href="https://ui.praison.ai/docs/components/list-detail">List Detail</a></li><li><a href="https://ui.praison.ai/docs/components/definition-list">Definition List</a></li><li><a href="https://ui.praison.ai/docs/components/badge">Badge &amp; Status</a></li><li><a href="https://ui.praison.ai/docs/components/avatar">Avatar</a></li><li><a href="https://ui.praison.ai/docs/components/gallery">Gallery</a></li><li><a href="https://ui.praison.ai/docs/components/form">Form</a></li><li><a href="https://ui.praison.ai/docs/components/filter-bar">Filter Bar</a></li><li><a href="https://ui.praison.ai/docs/components/text-input">Text &amp; Textarea Input</a></li><li><a href="https://ui.praison.ai/docs/components/rich-text-input">Rich Text Input</a></li><li><a href="https://ui.praison.ai/docs/components/number-input">Number Input</a></li><li><a href="https://ui.praison.ai/docs/components/select-input">Select Input</a></li><li><a href="https://ui.praison.ai/docs/components/multiselect-and-tags">Multiselect &amp; Tags Input</a></li><li><a href="https://ui.praison.ai/docs/components/slider-input">Slider Input</a></li><li><a href="https://ui.praison.ai/docs/components/checkbox-and-switch">Checkbox &amp; Switch Input</a></li><li><a href="https://ui.praison.ai/docs/components/radio-and-segmented">Radio &amp; Segmented Input</a></li><li><a href="https://ui.praison.ai/docs/components/date-and-time">Date, Time &amp; Date Range</a></li><li><a href="https://ui.praison.ai/docs/components/color-and-rating">Color Picker &amp; Rating Input</a></li><li><a href="https://ui.praison.ai/docs/components/file-upload">File Upload</a></li><li><a href="https://ui.praison.ai/docs/components/button-group">Button Group</a></li><li><a href="https://ui.praison.ai/docs/components/alert-and-callout">Alert &amp; Callout</a></li><li><a href="https://ui.praison.ai/docs/components/progress-bar">Progress Bar</a></li><li><a href="https://ui.praison.ai/docs/components/spinner-and-skeleton">Spinner &amp; Skeleton</a></li><li><a href="https://ui.praison.ai/docs/components/empty-state">Empty State</a></li><li><a href="https://ui.praison.ai/docs/components/dialog">Dialog</a></li><li><a href="https://ui.praison.ai/docs/components/popover-and-tooltip">Popover, Tooltip &amp; Toast</a></li><li><a href="https://ui.praison.ai/docs/components/text-and-markdown">Text, Caption &amp; Markdown</a></li><li><a href="https://ui.praison.ai/docs/components/doc-viewer">Doc Viewer</a></li><li><a href="https://ui.praison.ai/docs/components/code-and-json">Code Block &amp; JSON View</a></li><li><a href="https://ui.praison.ai/docs/components/copy-field">Copy Field</a></li><li><a href="https://ui.praison.ai/docs/components/media-players">Media, Downloads &amp; Sandboxed HTML</a></li><li><a href="https://ui.praison.ai/docs/components/preview-frame">Preview Frame</a></li><li><a href="https://ui.praison.ai/docs/a2ui/overview">A2UI — Agent-to-User Interface</a></li><li><a href="https://ui.praison.ai/docs/a2ui/components">Basic Catalog Components &amp; Functions</a></li><li><a href="https://ui.praison.ai/docs/a2ui/data-binding-and-actions">Data Binding, Validation &amp; Actions</a></li><li><a href="https://ui.praison.ai/docs/a2ui/settings-and-pages">Settings, Themes, Multi-Surface &amp; Pages</a></li><li><a href="https://ui.praison.ai/docs/a2ui/response-examples">Interactive Response Examples</a></li><li><a href="https://ui.praison.ai/docs/a2ui/all-in-one-playground">All-in-One A2UI Playground</a></li><li><a href="https://ui.praison.ai/docs/features/content-sources">Content Sources</a></li><li><a href="https://ui.praison.ai/docs/features/navigation">Navigation</a></li><li><a href="https://ui.praison.ai/docs/concepts/templates">Templates &amp; Layouts</a></li><li><a href="https://ui.praison.ai/docs/concepts/slots">Slots &amp; Components</a></li><li><a href="https://ui.praison.ai/docs/features/widget-zones">Widget Zones</a></li><li><a href="https://ui.praison.ai/docs/features/hot-reload">Hot Reload</a></li><li><a href="https://ui.praison.ai/docs/features/i18n">Internationalization (i18n)</a></li><li><a href="https://ui.praison.ai/docs/features/openapi">OpenAPI</a></li><li><a href="https://ui.praison.ai/docs/features/api-reference-python">Python API reference</a></li><li><a href="https://ui.praison.ai/docs/features/seo">SEO</a></li><li><a href="https://ui.praison.ai/docs/features/redirects">Redirects and the not-found page</a></li><li><a href="https://ui.praison.ai/docs/features/ai-ready-docs">AI-ready docs</a></li><li><a href="https://ui.praison.ai/docs/features/analytics">Analytics, support chat and cookie consent</a></li><li><a href="https://ui.praison.ai/docs/features/docs-auth">Docs sign-in</a></li><li><a href="https://ui.praison.ai/docs/features/content-security-policy">Content Security Policy</a></li><li><a href="https://ui.praison.ai/docs/examples/basic">Chat &amp; Agent Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/app-and-components">Apps, Components &amp; A2UI Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/yaml-and-plugins">Zero-Code YAML &amp; Plugin Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/advanced">Advanced Examples</a></li><li><a href="https://ui.praison.ai/docs/api">Reference</a></li><li><a href="https://ui.praison.ai/docs/api/cli">CLI Reference</a></li><li><a href="https://ui.praison.ai/docs/api/python">Python SDK API</a></li><li><a href="https://ui.praison.ai/docs/concepts/configuration">YAML Configuration</a></li><li><a href="https://ui.praison.ai/docs/api/components">Component API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/features-api">Features REST API Reference</a></li><li><a href="https://ui.praison.ai/docs/features/api-reference">API Reference page and OpenAPI document</a></li><li><a href="https://ui.praison.ai/docs/api/sessions">Sessions API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/health">Health API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/testing">API Testing Guide</a></li><li><a href="https://ui.praison.ai/docs/typescript">TypeScript SDK Overview</a></li><li><a href="https://ui.praison.ai/docs/typescript/runtime">Runtime</a></li><li><a href="https://ui.praison.ai/docs/typescript/nextjs">Next.js Adapter</a></li><li><a href="https://ui.praison.ai/docs/typescript/components">Components</a></li><li><a href="https://ui.praison.ai/docs/api/typescript">TypeScript SDK Reference</a></li><li><a href="https://ui.praison.ai/docs/features/protocols">Feature Protocols</a></li><li><a href="https://ui.praison.ai/docs/features/protocol-architecture">Protocol Architecture Reference</a></li><li><a href="https://ui.praison.ai/docs/features/protocol-versioning">Protocol Versioning</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp">Application Design Protocol (ADP)</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/spec">Application Design Protocol (ADP) Spec</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/validation-rules">ADP Validation Rules</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/aiui-mapping">PraisonAIUI → ADP Field Mapping</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/implementation-status">ADP Implementation Status</a></li><li><a href="https://ui.praison.ai/docs/protocols/application-design-protocol-report">Application Design Protocol (ADP) — Research Report</a></li><li><a href="https://ui.praison.ai/docs/concepts/architecture">Architecture</a></li><li><a href="https://ui.praison.ai/docs/concepts/bootstrap">Bootstrap</a></li><li><a href="https://ui.praison.ai/docs/testing">Testing</a></li><li><a href="https://ui.praison.ai/docs/about">About PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/contact">Contact PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/privacy">Privacy Policy</a></li></ul></nav><footer><section><h2>PraisonAIUI</h2><ul><li><a href="https://ui.praison.ai/docs/about">About</a></li><li><a href="https://ui.praison.ai/docs/contact">Contact</a></li><li><a href="https://ui.praison.ai/docs/privacy">Privacy Policy</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI">GitHub</a></li><li><a href="https://pypi.org/project/aiui/">PyPI</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI/blob/main/CHANGELOG.md">Changelog</a></li></ul></section><section><h2>PraisonAI</h2><ul><li><a href="https://docs.praison.ai">PraisonAI docs</a></li><li><a href="https://github.com/MervinPraison/PraisonAI">PraisonAI on GitHub</a></li></ul></section><section><h2>Community</h2><ul><li><a href="https://x.com/MervinPraison">Twitter</a></li><li><a href="https://youtube.com/@MervinPraison">YouTube</a></li></ul></section><section><ul><li><a href="https://github.com/MervinPraison/PraisonAIUI">github</a></li><li><a href="https://x.com/MervinPraison">x</a></li><li><a href="https://youtube.com/@MervinPraison">youtube</a></li></ul></section></footer></div><!--aiui-ssr-end--></div><script type="application/json" id="aiui-initial-doc">{"url": "/docs/api/testing.source.md", "text": "---\nnav_title: API testing\n---\n\n# API Testing Guide\n\nExercise the feature APIs with curl. Each example creates real data on a\nrunning server.\n\n## Quick Start\n\nStart any app on port 8082 (the port `aiui test` uses by default), for example\n[`examples/python/01-chat`](https://github.com/MervinPraison/PraisonAIUI/blob/main/examples/python/01-chat/app.py):\n\n```bash\naiui run app.py --port 8082\n```\n\nReplace `{id}`-style placeholders with an id returned by the create call. The\nserver binds to `127.0.0.1`; see [Deployment](../features/deployment.md)\nbefore exposing it.\n\n---\n\n## 1. Channels\n\n```bash\n# Create a channel\ncurl -X POST http://localhost:8082/api/channels \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"name\":\"Discord #general\",\"platform\":\"discord\",\"config\":{\"guild\":\"123\"}}'\n# → 201 Created, returns {\"id\":\"...\",\"name\":\"Discord #general\",...}\n\n# List channels\ncurl http://localhost:8082/api/channels\n# → 200 OK, returns {\"channels\":[...],\"count\":1}\n\n# Get single channel\ncurl http://localhost:8082/api/channels/{id}\n\n# Update channel\ncurl -X PUT http://localhost:8082/api/channels/{id} \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"enabled\":false}'\n```\n\n## 2. Agents\n\n```bash\n# Define an agent\ncurl -X POST http://localhost:8082/api/agents/definitions \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"name\":\"Research Agent\",\"instructions\":\"You research topics\",\"model\":\"gpt-4o-mini\"}'\n# → 201 Created\n\n# List agents\ncurl http://localhost:8082/api/agents/definitions\n\n# List available models\ncurl http://localhost:8082/api/agents/models\n# → 200 OK, returns {\"models\":[...],\"default\":\"gpt-4o-mini\"}\n\n# Run an agent (requires praisonaiagents installed)\ncurl -X POST http://localhost:8082/api/agents/run/{agent_id} \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"prompt\":\"Say hello in 3 words\"}'\n```\n\n## 3. Approvals\n\n```bash\n# Create a high-risk approval request\ncurl -X POST http://localhost:8082/api/approvals \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"tool_name\":\"execute_command\",\"arguments\":{\"cmd\":\"ls\"},\"risk_level\":\"high\",\"agent_name\":\"SysAgent\"}'\n# → 201 Created, status: \"pending\"\n\n# Create a low-risk request (auto-approved)\ncurl -X POST http://localhost:8082/api/approvals \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"tool_name\":\"web_search\",\"arguments\":{\"q\":\"AI\"},\"risk_level\":\"low\",\"agent_name\":\"SearchBot\"}'\n# → 201 Created, status: \"approved\" (auto)\n\n# Check pending approvals\ncurl http://localhost:8082/api/approvals/pending\n\n# Approve a request\ncurl -X POST http://localhost:8082/api/approvals/{id}/approve \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"reason\":\"Reviewed safe\"}'\n\n# View approval policies and history\ncurl http://localhost:8082/api/approvals/policies\ncurl http://localhost:8082/api/approvals/history\n```\n\n## 4. Jobs\n\n```bash\n# Submit a job\ncurl -X POST http://localhost:8082/api/jobs \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"prompt\":\"Analyze AI trends\",\"config\":{\"model\":\"gpt-4o-mini\"}}'\n# → 202 Accepted, returns {\"job_id\":\"run_...\",\"status\":\"queued\",\"poll_url\":...,\"stream_url\":...}\n\n# List jobs\ncurl http://localhost:8082/api/jobs\n\n# Get job statistics\ncurl http://localhost:8082/api/jobs/stats\n# → {\"total_jobs\":1,\"status_counts\":{\"running\":1},...}\n```\n\n## 5. Schedules\n\n```bash\n# Create a schedule\ncurl -X POST http://localhost:8082/api/schedules \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"name\":\"Daily Report\",\"schedule\":{\"kind\":\"every\",\"every_seconds\":86400},\"message\":\"Generate report\"}'\n# → 201 Created\n\n# List schedules\ncurl http://localhost:8082/api/schedules\n```\n\n## 6. Usage\n\n```bash\n# Track usage\ncurl -X POST http://localhost:8082/api/usage/track \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"gpt-4o-mini\",\"input_tokens\":500,\"output_tokens\":200}'\n# → 201 Created\n\n# Get summary (includes by_model breakdown)\ncurl http://localhost:8082/api/usage\n# → {\"total_requests\":1,\"total_tokens\":700,\"total_cost_usd\":...,...}\n\n# Cost table\ncurl http://localhost:8082/api/usage/costs\n# → {\"cost_table\":{...},\"currency\":\"USD\",\"unit\":\"per 1K tokens\"}\n\n# Additional endpoints\ncurl http://localhost:8082/api/usage/models     # Per-model breakdown\ncurl http://localhost:8082/api/usage/sessions   # Per-session breakdown\ncurl http://localhost:8082/api/usage/timeseries  # Time-series chart data\n```\n\n## 7. Skills\n\n```bash\n# List all skills\ncurl http://localhost:8082/api/skills\n# → {\"skills\":[...],\"count\":N}  (N depends on the installed PraisonAI tools)\n\n# List by category\ncurl http://localhost:8082/api/skills/categories\n# → {\"categories\":[{\"name\":\"code\",\"count\":...},...]}\n```\n\n## 8. Config\n\n```bash\n# Get schema\ncurl http://localhost:8082/api/config/schema\n\n# Get defaults\ncurl http://localhost:8082/api/config/defaults\n# → {\"defaults\":{\"provider\":{\"name\":\"openai\"},\"model\":{\"name\":\"gpt-4o-mini\"},...}}\n\n# Validate config\ncurl -X POST http://localhost:8082/api/config/validate \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"provider\":\"openai\",\"model\":\"gpt-4o\"}'\n# → {\"valid\":true,...}\n\n# Set runtime config\ncurl -X PATCH http://localhost:8082/api/config/runtime \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\":\"gpt-4o-mini\",\"temperature\":\"0.9\"}'\n\n# Get runtime config\ncurl http://localhost:8082/api/config/runtime\n\n# Runtime config is saved to config.yaml in the data directory\n# (~/.praisonaiui, or AIUI_DATA_DIR) and survives restarts.\n```\n\n## 9. Auth\n\n```bash\n# Check auth status\ncurl http://localhost:8082/api/auth/status\n# → {\"authenticated\":true,\"mode\":\"none\",\"user\":null}\n\n# Get auth config\ncurl http://localhost:8082/api/auth/config\n\n# Create API key\ncurl -X POST http://localhost:8082/api/auth/keys \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"name\":\"CI/CD Pipeline\",\"expires_days\":90}'\n# → {\"key\":\"pk_...\",\"name\":\"CI/CD Pipeline\",...}\n\n# List API keys\ncurl http://localhost:8082/api/auth/keys\n```\n\n## 10. OpenAI-Compatible API\n\n```bash\n# API info\ncurl http://localhost:8082/v1\n# → {\"endpoints\":[...],\"version\":\"...\"}\n\n# List models\ncurl http://localhost:8082/v1/models\n# → {\"data\":[{\"id\":\"gpt-4o\",\"object\":\"model\",...},...],\"object\":\"list\"}\n```\n\n## 11. Logs\n\n```bash\n# Get log levels\ncurl http://localhost:8082/api/logs/levels\n# → {\"levels\":[{\"name\":\"DEBUG\"},{\"name\":\"INFO\"},...]}\n\n# Get log stats\ncurl http://localhost:8082/api/logs/stats\n```\n\n## 12. Sessions\n\n```bash\n# Save session state\ncurl -X POST http://localhost:8082/api/sessions/test-session/state \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"state\":{\"mood\":\"productive\",\"topic\":\"AI\",\"level\":7}}'\n\n# Retrieve session state\ncurl http://localhost:8082/api/sessions/test-session/state\n# → {\"state\":{\"mood\":\"productive\",\"topic\":\"AI\",\"level\":7}}\n\n# Preview session\ncurl http://localhost:8082/api/sessions/test-session/preview\n```\n\n## 13. Memory\n\n```bash\n# List all memories\ncurl http://localhost:8082/api/memory\n# → {\"memories\":[],\"count\":0}\n\n# Add a memory (the first call can take a few seconds while the backend starts)\ncurl -X POST http://localhost:8082/api/memory \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"text\":\"User prefers dark mode\",\"memory_type\":\"preference\"}'\n\n# Search memories\ncurl -X POST http://localhost:8082/api/memory/search \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"query\":\"dark mode\"}'\n\n# Get memory context for a prompt\ncurl -X POST http://localhost:8082/api/memory/context \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"query\":\"what theme does user prefer?\"}'\n\n# List memories for a specific session\ncurl http://localhost:8082/api/memory/session/{session_id}\n# → {\"memories\":[...],\"count\":0,\"session_id\":\"...\"}\n\n# Memory backend status and health\ncurl http://localhost:8082/api/memory/status\n# → {\"total\":0,\"by_type\":{},\"backend\":\"...\",\"status\":\"ok\"}\n\n# Get a specific memory\ncurl http://localhost:8082/api/memory/{memory_id}\n\n# Delete a specific memory\ncurl -X DELETE http://localhost:8082/api/memory/{memory_id}\n\n# Clear all memories\ncurl -X DELETE http://localhost:8082/api/memory\n```\n\n## 14–15. Hooks, Workflows\n\n```bash\n# These return empty lists until data is created through agent execution\ncurl http://localhost:8082/api/hooks\ncurl http://localhost:8082/api/workflows\n```\n\n## 16. Features (Meta)\n\n```bash\n# List all registered features\ncurl http://localhost:8082/api/features\n# → {\"features\":[...],\"count\":N}\n```\n\n---\n\n## CLI Integration Tests (`aiui test`)\n\nPraisonAIUI includes built-in integration tests via\n`aiui test`. These run against a live server and verify chat, memory, sessions,\nand API endpoint health.\n\n### Quick Start\n\n```bash\n# Start the server\naiui run app.py --port 8082\n\n# In another terminal, run all tests\naiui test all --server http://127.0.0.1:8082\n```\n\n### Available Subcommands\n\n| Command | What it tests |\n|---------|---------------|\n| `aiui test endpoints` | That the feature endpoints answer: health, features, sessions, chat, provider, channels, agents, config, skills, memory, schedules, approvals, auth, knowledge, guardrails, i18n, telemetry, security, logs, usage and more |\n| `aiui test features` | Create, read, update and delete for guardrails, knowledge, memory, workflows, channels and eval |\n| `aiui test chat` | Sends messages to the default agent, checks the reply lands in the session history (polling up to 90 s per reply, since `/api/chat/send` returns before the run ends) and that two sessions stay separate. It does not check agent tools such as `send_a2ui_messages` or that a chat turn fills `/api/surfaces` |\n| `aiui test memory` | Stores a fact in one session and recalls it in another (recall is skipped, not failed, when the fact is stored but the model does not use it) |\n| `aiui test sessions` | The session is persisted in the server's datastore (`GET /sessions/{id}`, any backend or `AIUI_DATA_DIR`) |\n| `aiui test canvas` | The chat-canvas REST features round-trip: pushes an A2UI message to a throwaway surface, reads it back and clears it (`/api/surfaces`), then stores a code artifact in a throwaway session, lists it and deletes it (`/api/artifacts`). Each part is skipped, not failed, when its feature is not mounted; artifacts mount with the `chat-canvas` layout. It does not call a model unless you pass `--agent NAME`: then it asks that agent through `POST /api/chat/send` to update a surface, and fails if no surface changes after the reply |\n| `aiui test all` | All of the above in sequence |\n\nEvery subcommand takes `--server` / `-s` (default `http://127.0.0.1:8082`);\n`canvas` also takes `--agent`, for example\n`aiui test canvas --agent assistant` against `examples/python/30-a2ui-canvas`.\n`aiui test all` also takes `--agent` and passes it to `canvas`; without it,\n`all` runs `canvas` without the chat → surface check.\n`chat` and `memory` need an app that replies with a model.\n\nA green `aiui test all` does not prove that an agent's A2UI tool calls reach the\ncanvas: `chat` uses plain-text prompts and, unless you pass `--agent NAME`, `all`\nruns `canvas` without the chat → surface check.\nThe chat → surface path is covered in CI by\n`tests/integration/test_a2ui_integration.py` (stub provider, no API key), and\nagainst a live model with `aiui test canvas --agent \u003cname\u003e`.\nNo `aiui test` suite opens a browser: `canvas` checks the surface JSON, not\nhow `/canvas` draws it, so a rendering fault on the page can pass.\n\nEach suite prints one line per check and a summary box, for example\n`34 passed, 0 failed, 1 skipped` for `endpoints`; optional checks such as\n`GET /api/provider/agents` are skipped when the provider does not offer them.\n\n---\n\n## Running the Full API Test Suite\n\n[`examples/python/14-all-features/app.py`](https://github.com/MervinPraison/PraisonAIUI/blob/main/examples/python/14-all-features/app.py)\ncalls 16 feature APIs in-process with Starlette's `TestClient` (no server\nneeded), then runs one real agent call, which needs `OPENAI_API_KEY`:\n\n```bash\ncd examples/python/14-all-features\npip install httpx  # if not installed\npython app.py\n```\n\n## Expected Results\n\n| Feature | Expected |\n|---------|----------|\n| Channels | 201 create, 200 list, get and update |\n| Agents | 201 create, 200 list and models; run needs `praisonaiagents` |\n| Approvals | Low-risk requests are approved automatically, high-risk ones stay pending |\n| Jobs | 202 submit, 200 list and stats |\n| Schedules | 201 create, 200 list |\n| Usage | 201 track, 200 summary, costs, models, sessions, timeseries |\n| Skills | 200 list and categories |\n| Config | Schema, defaults, validate, runtime set and get |\n| Auth | Status, config, API key create and list |\n| OpenAI-compatible API | `/v1` lists its endpoints, `/v1/models` the models |\n| Logs | Levels and stats |\n| Sessions | State save, get and preview |\n| Memory | List, add, search, context, session-scoped, status |\n| Hooks, Workflows | 200 with empty lists until something is registered |\n| Features | The registered features with their health |\n"}</script>
+  <script type="application/json" id="aiui-boot-data">{"/route-manifest.json":{"routes":[{"pattern":"/docs/**","template":"docs","priority":1}]}}</script>
+  <script src="/plugins/plugin-loader.js?v=ea2405364f" data-plugins="nav-intercept"></script>
+</body>
+
+</html>

@@ -1,0 +1,1 @@
+["Add semantic section headings with header() and visual horizontal breaks with divider() (with optional centered text) or separator().","Component Parameter Description header text, level Heading text and HTML level (1–6, default 2). divider text Horizontal rule with optional centered label. separator — Clean hairline horizontal separator."]

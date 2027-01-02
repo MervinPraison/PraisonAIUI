@@ -1,0 +1,1 @@
+["Display source snippets with code_block() and formatted API payloads or agent tool outputs with json_view().","Component Parameter Description code_block code, language Code string and syntax language identifier (python, yaml, json, bash, etc.). json_view data Any JSON-serializable dict or list formatted with indentation."]

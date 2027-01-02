@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Sitemap: https://ui.praison.ai/sitemap.xml
+# LLM index: https://ui.praison.ai/llms.txt

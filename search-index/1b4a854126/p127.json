@@ -1,0 +1,1 @@
+["gallery() displays a responsive tile grid for generated images, screenshots, videos, or clickable artifacts.","Parameter Type Description items list[dict] Gallery tiles supporting title, caption, subtitle, description, tag, src/image, video, href, and page."]

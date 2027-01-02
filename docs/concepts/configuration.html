@@ -1,0 +1,317 @@
+<!doctype html>
+<html data-aiui-look="paper" lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/7Ek57ZLML9deIrcY4HdfCR4y42dj4HUHVIpSP5gzmU=' 'sha256-1Mn/MgKSY4urEzxbH+dvW9IfJsEy6YSLz/ilMUTb1+0=' 'sha256-5VheH5RrdlP86Nlb6L8u3xVeFW6gzEgP3UGXUllMM1A=' 'sha256-8Xyoc8ViircHkTTr9r2muJt5cKZujhYulh4Z9kW/Rgc=' 'sha256-AzdOojKi6rO81LNif4x1aTHBz/axtXRelp7aMbVpiO0=' 'sha256-DKeuG1WwxgOpbA91FyYv5sx9XItuR137MlEMGrfrsRA=' 'sha256-IWHRGpklzvvDkSTo5sxsH6Jp/j7DeQjL4/d29X9mNqU=' 'sha256-IlrxVU7UsCSlCqLaN6LfUbi7+D8gu74OK0zTFq6VW4o=' 'sha256-LdRJ7GP+F5EzsKCPUjZbDszFNZKiwmYi9voL97pYSJU=' 'sha256-PjJDhSastfF/LtK7kC1cCI5Dkl5NvC2sv5SpEdu7q60=' 'sha256-RO1HIYd1oesdhqSGrb6MWpDdWnFPhLYGdTAhMEGaujg=' 'sha256-VsQCU4CB19zYdz5OmH3RKPfMSiuij0yY/oM4fRRH4WA=' 'sha256-WV0klNEXDZzsbECQZlp3vS3k52pfUAjHhTA9QQwn2ps=' 'sha256-frQsTQrslMp9b3uWPrQdujCacJflj18D2BGXsfkaIxU=' 'sha256-gJoMuYDLnmueBeg5JJkRx0SmK7pUcVCtkv5Oy8jUXXE=' 'sha256-gzL5nZCqVXkuwC8oJMYMZXXyF2gPDOAx00PQIhtCAoE=' 'sha256-l6bRNz7XGLnDN8Ukah23/OqV9JY/eLAWZrFiAt0xLLQ=' 'sha256-wtG5e6HNC8tBI8zGNlopcggZ/8Xv0H1sJ2g9Cf8th/M=' 'sha256-z1XNIjzsoiqBqPVHigyt0P1FDnJ3bubcB0AnPXz0fR4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob: https:; frame-src 'self' https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+  <script id="aiui-canonical-url">(function(){var p=location.pathname.replace(/\/+$/, '')||'/';if(p!==location.pathname){history.replaceState(null,'',p+location.search+location.hash);}})();</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="The aiui.yaml schema: what aiui validate checks and aiui build compiles. The source of truth is schema/models.py (Config)." />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:locale" content="en_US" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <title>YAML Configuration | PraisonAIUI</title>
+  <script>
+    (function(){document.documentElement.classList.add('aiui-js');try{var t=localStorage.getItem('aiui-theme-preference');var d=matchMedia('(prefers-color-scheme: dark)').matches;if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)||(!t&&d))document.documentElement.classList.add('dark');else if(t==='light')document.documentElement.classList.remove('dark');}catch(e){}})();
+  </script>
+  <link rel="stylesheet" href="/assets/theme.css">
+  <script type="module" crossorigin src="/assets/index-f192a94db2.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/preload-helper-PPVm8Dsz.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-51e2388d34.css">
+  <style>html.aiui-js [data-aiui-ssr]{display:none}</style>
+  <link rel="preload" href="/ui-config.json" as="fetch" crossorigin>
+  <link rel="canonical" href="https://ui.praison.ai/docs/concepts/configuration" />
+  <meta property="og:title" content="YAML Configuration | PraisonAIUI" />
+  <meta property="og:description" content="The aiui.yaml schema: what aiui validate checks and aiui build compiles. The source of truth is schema/models.py (Config)." />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="PraisonAIUI" />
+  <meta name="twitter:title" content="YAML Configuration | PraisonAIUI" />
+  <meta name="twitter:description" content="The aiui.yaml schema: what aiui validate checks and aiui build compiles. The source of truth is schema/models.py (Config)." />
+  <meta name="is-agentic-site-type" content="content" />
+  <meta property="og:image" content="https://ui.praison.ai/og/docs/concepts/configuration.png" />
+  <meta name="twitter:site" content="@MervinPraison" />
+  <meta property="og:url" content="https://ui.praison.ai/docs/concepts/configuration" />
+  <meta name="twitter:image" content="https://ui.praison.ai/og/docs/concepts/configuration.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="alternate" type="text/markdown" href="https://ui.praison.ai/docs/concepts/configuration.md" />
+  <link rel="alternate" type="text/plain" href="https://ui.praison.ai/llms.txt" title="LLMs index" />
+  <script type="application/ld+json" id="aiui-jsonld" data-page="https://ui.praison.ai/docs/concepts/configuration">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://ui.praison.ai/#organization", "name": "PraisonAI", "url": "https://praison.ai", "description": "Open-source Python AI agent framework and web UI ecosystem for streaming chat, artifacts canvases, dashboards, and documentation sites.", "logo": {"@type": "ImageObject", "url": "https://ui.praison.ai/og/docs/index.png"}, "email": "contact@praison.com", "contactPoint": {"@type": "ContactPoint", "contactType": "customer support", "email": "contact@praison.com", "url": "https://github.com/MervinPraison/PraisonAIUI/issues"}, "address": {"@type": "PostalAddress", "addressCountry": "GB"}, "sameAs": ["https://github.com/MervinPraison/PraisonAIUI", "https://pypi.org/project/aiui/", "https://x.com/MervinPraison", "https://youtube.com/@MervinPraison"]}, {"@type": "WebSite", "@id": "https://ui.praison.ai/#website", "name": "PraisonAIUI", "url": "https://ui.praison.ai/", "publisher": {"@id": "https://ui.praison.ai/#organization"}, "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": "https://ui.praison.ai/?q={search_term_string}"}, "query-input": "required name=search_term_string"}}, {"@type": "TechArticle", "@id": "https://ui.praison.ai/docs/concepts/configuration#article", "headline": "YAML Configuration", "description": "The aiui.yaml schema: what aiui validate checks and aiui build compiles. The source of truth is schema/models.py (Config).", "url": "https://ui.praison.ai/docs/concepts/configuration", "isPartOf": {"@id": "https://ui.praison.ai/#website"}, "publisher": {"@id": "https://ui.praison.ai/#organization"}, "mainEntityOfPage": "https://ui.praison.ai/docs/concepts/configuration", "author": {"@id": "https://ui.praison.ai/#organization"}, "dateModified": "2026-11-19", "image": "https://ui.praison.ai/og/docs/concepts/configuration.png"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "PraisonAIUI", "item": "https://ui.praison.ai/"}, {"@type": "ListItem", "position": 2, "name": "YAML Configuration", "item": "https://ui.praison.ai/docs/concepts/configuration"}]}]}</script>
+</head>
+
+<body>
+  <div id="root"><!--aiui-ssr-start--><div data-aiui-ssr="true"><a href="#main-content">Skip to main content</a><header><nav aria-label="Site"><ul><li><a href="https://ui.praison.ai/">PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/getting-started/quickstart">Quick start</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI">GitHub</a></li></ul></nav></header><main id="main-content"><article><h1>YAML Configuration</h1>
+<p>The <code>aiui.yaml</code> schema: what <code>aiui validate</code> checks and <code>aiui build</code> compiles. The source of truth is <a href="https://github.com/MervinPraison/PraisonAIUI/blob/main/src/praisonaiui/schema/models.py"><code>schema/models.py</code></a> (<code>Config</code>). The runtime state file of a running server is a different file; see Runtime Persistence below.</p>
+<h2>Config file name</h2>
+<p><code>aiui validate</code>, <code>aiui build</code> and <code>aiui serve</code> find the file in this order:</p>
+<ol>
+<li><code>--config &lt;path&gt;</code>, when given. It always wins and prints nothing extra.</li>
+<li><code>./aiui.yaml</code>.</li>
+<li><code>./aiui.template.yaml</code>, the old name. It still works; the command prints one dim line on stderr and its exit code does not change: <code>Using aiui.template.yaml; rename it to aiui.yaml (the old name keeps working).</code></li>
+</ol>
+<p>When both files exist, <code>aiui.yaml</code> is used and the command says so in one line (<code>Using aiui.yaml; aiui.template.yaml is also here and is ignored.</code>). With neither, the command stops with <code>Configuration file not found: aiui.yaml</code>. <code>aiui init</code> writes <code>aiui.yaml</code> and refuses to overwrite either name without <code>--force</code>. <code>aiui dev</code> reads either name, and <code>aiui dev --examples</code> accepts either name in each example folder. <code>aiui.yml</code> is not looked up; pass it with <code>--config</code>.</p>
+<h2>Split the config with <code>$ref</code></h2>
+<p>Any mapping can live in its own file. <code>$ref</code> names a YAML (or JSON) file, relative to the file that holds the <code>$ref</code>:</p>
+<pre><code class="language-yaml"># aiui.yaml
+site:
+  title: My Docs
+navigation:
+  $ref: ./config/nav.yaml</code></pre>
+<pre><code class="language-yaml"># config/nav.yaml
+tabs:
+  - tab: Guides
+    groups:
+      - $ref: ./groups/guides.yaml</code></pre>
+<ul>
+<li>Included files can include others; keys written next to <code>$ref</code> override the</li>
+</ul>
+<p>included ones.</p>
+<ul>
+<li>Paths stay inside the folder of <code>aiui.yaml</code>; a file that includes itself,</li>
+</ul>
+<p>directly or through others, is an error (<code>$ref cycle: aiui.yaml -&gt; config/nav.yaml -&gt; aiui.yaml</code>).</p>
+<ul>
+<li>Errors name the file and line of the <code>$ref</code> (`aiui.yaml:6: $ref</li>
+</ul>
+<p>&#x27;./config/nav.yaml&#x27; not found<code>); a YAML error or an unknown key inside an included file names that file. </code>validate<code>, </code>build<code>, </code>serve<code>, </code>docs check-links` and the server all read includes.</p>
+<h2>Editor setup</h2>
+<p><code>aiui init</code> starts <code>aiui.yaml</code> with this line:</p>
+<pre><code class="language-yaml"># yaml-language-server: $schema=https://ui.praison.ai/aiui.schema.json</code></pre>
+<p>Editors that run the YAML language server (VS Code with the Red Hat YAML extension, JetBrains IDEs, Neovim, Zed) then complete keys, show each key&#x27;s description on hover and underline wrong values as you type; add the line to an existing <code>aiui.yaml</code> for the same. The schema is generated from the <code>Config</code> model, so it never drifts from <code>aiui validate</code>. For the exact installed version (offline, or pinned), run <code>aiui schema -o aiui.schema.json</code> and use <code>$schema=./aiui.schema.json</code>.</p>
+<h2>Overview</h2>
+<table><thead><tr><th>Key</th><th>What it sets</th><th>Page</th></tr></thead><tbody><tr><td><code>schemaVersion</code></td><td>Schema version (<code>1</code>)</td><td>below</td></tr><tr><td><code>site</code></td><td>Title, description, theme, logo, custom CSS</td><td>below, <a href="https://ui.praison.ai/docs/features/theming">Theming</a></td></tr><tr><td><code>style</code></td><td>UI style (<code>docs</code> by default for a site)</td><td><a href="https://ui.praison.ai/docs/features/styles">UI Styles</a></td></tr><tr><td><code>content</code></td><td>Where the Markdown lives</td><td><a href="https://ui.praison.ai/docs/features/content-sources">Content Sources</a></td></tr><tr><td><code>components</code>, <code>templates</code>, <code>routes</code></td><td>Layout of each page</td><td>below, <a href="https://ui.praison.ai/docs/concepts/templates">Templates</a>, <a href="https://ui.praison.ai/docs/concepts/slots">Slots</a></td></tr><tr><td><code>navigation</code>, <code>navbar</code>, <code>footer</code>, <code>logo</code>, <code>search</code></td><td>Docs site chrome</td><td><a href="https://ui.praison.ai/docs/features/navigation">Navigation</a></td></tr><tr><td><code>seo</code>, <code>i18n</code>, <code>a11y</code></td><td>Meta tags, locales, accessibility switches</td><td><a href="https://ui.praison.ai/docs/features/seo">SEO</a>, <a href="https://ui.praison.ai/docs/features/i18n">i18n</a></td></tr><tr><td><code>layout</code></td><td>Chat position, and the app shell&#x27;s layouts</td><td><a href="https://ui.praison.ai/docs/features/layouts">Layouts</a></td></tr><tr><td><code>chat</code>, <code>auth</code>, <code>dashboard</code>, <code>widgets</code>, <code>extensions</code></td><td>Chat, sign-in, dashboard and plugin settings</td><td><a href="https://ui.praison.ai/docs/features/deployment">Deployment</a>, <a href="https://ui.praison.ai/docs/features/plugins">Plugins</a></td></tr><tr><td><code>dependencies</code></td><td>shadcn components to install at build time</td><td>below</td></tr></tbody></table>
+<p><code>aiui validate --strict</code> turns unknown keys into errors.</p>
+<h2>Schema Version</h2>
+<p>Always specify the schema version:</p>
+<pre><code class="language-yaml">schemaVersion: 1</code></pre>
+<h2>Site Configuration</h2>
+<pre><code class="language-yaml">site:
+  title: "My Documentation"          # Required
+  description: "Site description"    # Optional
+  routeBaseDocs: "/docs"             # Default: /docs
+  ui: "shadcn"                       # Theming hint (shadcn | mui | chakra)
+  theme:
+    preset: "zinc"                   # Any Tailwind color (22 options)
+    radius: "md"                     # none | sm | md | lg | xl
+    darkMode: true</code></pre>
+<blockquote>
+<p><strong>Note</strong>: The <code>ui</code> field is a theming hint. Components are UI-agnostic and use CSS classes you can style with any framework.</p>
+</blockquote>
+<h2>Component Dependencies</h2>
+<p>Auto-install shadcn components at build time:</p>
+<pre><code class="language-yaml">dependencies:
+  shadcn:
+    - accordion
+    - tabs
+    - dialog</code></pre>
+<p>When you run <code>aiui build</code>, missing components are installed with <code>npx shadcn@latest add &lt;name&gt;</code> into the frontend source (<code>src/frontend</code> in a repository checkout). This only matters when you build the frontend yourself; the bundled React app does not change.</p>
+<h2>Content Sources</h2>
+<pre><code class="language-yaml">content:
+  docs:
+    dir: "./docs"                    # Path to docs folder
+    include:                         # Glob patterns
+      - "**/*.md"
+      - "**/*.mdx"
+    exclude:                         # Excluded patterns
+      - "**/drafts/**"
+    editLink:                        # "Edit this page" under each page
+      pattern: "https://github.com/acme/site/edit/main/docs/:path"
+      text: "Edit this page"         # optional
+    lastUpdated: true                # the date of the page's last commit
+    feedback:                        # "Was this page helpful?" (on by default; false: off)
+      issues: "https://github.com/acme/site/issues/new"  # optional
+      code: true                     # optional: a flag on each code block
+      endpoint: "https://hooks.example.com/votes"  # optional: static hosting
+    related: 5                       # related pages under each page (default 3; false: none)
+    mcp: false                       # no MCP server on aiui serve (default: on)
+    assistant:                       # Ask AI on aiui serve (default: on; false: off)
+      starters: ["How do I install it?"]
+      instructions: "Call the product Acme."</code></pre>
+<p><code>editLink</code>, <code>lastUpdated</code> and <code>feedback</code> draw the page footer; see <a href="https://ui.praison.ai/docs/features/writing-docs#page-footer">Writing docs pages → Page footer</a>. <code>related</code> is the <a href="https://ui.praison.ai/docs/features/writing-docs#related-pages">related pages</a> list. <code>mcp</code> is the <a href="https://ui.praison.ai/docs/features/ai-ready-docs#mcp-server">docs MCP server</a> and <code>assistant</code> is <a href="https://ui.praison.ai/docs/features/ai-ready-docs#ask-ai">Ask AI</a>.</p>
+<p><code>indexFiles</code> and <code>nav</code> (<code>mode</code>, <code>sort</code>, <code>collapsible</code>, <code>maxDepth</code>) are accepted but not read by the build yet; see <a href="https://ui.praison.ai/docs/features/navigation">Navigation</a>.</p>
+<h2>Components</h2>
+<p>Define reusable components:</p>
+<pre><code class="language-yaml">components:
+  my_header:
+    type: "Header"
+    props:
+      logoText: "My Site"
+      cta:
+        label: "Get Started"
+        href: "/docs"
+
+  my_footer:
+    type: "Footer"
+    props:
+      text: "© 2024"</code></pre>
+<h3>Built-in Component Types</h3>
+<table><thead><tr><th>Type</th><th>Description</th></tr></thead><tbody><tr><td><code>Header</code></td><td>Site header with logo, nav, CTA</td></tr><tr><td><code>Footer</code></td><td>Site footer</td></tr><tr><td><code>DocsSidebar</code></td><td>Documentation sidebar navigation</td></tr><tr><td><code>Toc</code></td><td>Table of contents</td></tr><tr><td><code>DocContent</code></td><td>Rendered markdown content</td></tr></tbody></table>
+<h2>Templates</h2>
+<p>Templates combine a layout with slot assignments:</p>
+<pre><code class="language-yaml">templates:
+  docs:
+    layout: "ThreeColumnLayout"
+    slots:
+      header: { ref: "my_header" }     # Reference a component
+      left: { ref: "sidebar_docs" }
+      main: { type: "DocContent" }     # Direct type assignment
+      right: { type: "Toc" }
+      footer: { ref: "my_footer" }</code></pre>
+<h3>Layouts</h3>
+<table><thead><tr><th>Layout</th><th>Description</th></tr></thead><tbody><tr><td><code>ThreeColumnLayout</code></td><td>Sidebar + Content + TOC</td></tr><tr><td><code>TwoColumnLayout</code></td><td>Sidebar + Content</td></tr><tr><td><code>CenteredLayout</code></td><td>Centered content, no sidebar</td></tr><tr><td><code>FullWidthLayout</code></td><td>Full width content</td></tr><tr><td><code>FlexibleLayout</code></td><td>WordPress-style widget zones</td></tr></tbody></table>
+<h2>Widget Zones</h2>
+<p>Place widgets in layout zones without modifying markdown:</p>
+<pre><code class="language-yaml">templates:
+  docs:
+    layout: "FlexibleLayout"
+    zones:
+      rightSidebar:
+        - type: "StatsCard"
+          props:
+            title: "Users"
+            value: "15,231"
+            change: "+20%"
+      footer:
+        - type: "Newsletter"
+        - type: "Copyright"
+          props:
+            text: "© 2024"</code></pre>
+<p>Zones, the widgets and which layouts render them: <a href="https://ui.praison.ai/docs/features/widget-zones">Widget Zones</a>.</p>
+<h2>Routes</h2>
+<p>Map URL patterns to templates:</p>
+<pre><code class="language-yaml">routes:
+  - match: "/docs/changelog"
+    template: "docs"
+    slots:
+      right: null                      # Override: hide TOC
+
+  - match: "/docs/**"
+    template: "docs"</code></pre>
+<p>Route matching uses glob patterns:</p>
+<ul>
+<li><code>*</code> - one path segment</li>
+<li><code>**</code> - any number of segments</li>
+</ul>
+<p>The first matching route wins, so list specific routes before broad ones. A route&#x27;s <code>slots</code> can override only the <code>right</code> slot in the docs site (<code>right: null</code> hides the table of contents); header and footer are read from the template, so per-route overrides of them have no effect.</p>
+<h2>Complete Example</h2>
+<pre><code class="language-yaml">schemaVersion: 1
+
+site:
+  title: "PraisonAI Docs"
+  ui: "shadcn"
+  theme:
+    darkMode: true
+
+content:
+  docs:
+    dir: "./docs"
+
+components:
+  header:
+    type: "Header"
+    props:
+      logoText: "PraisonAI"
+
+  footer:
+    type: "Footer"
+    props:
+      text: "© 2024 Praison Limited"
+
+  sidebar:
+    type: "DocsSidebar"
+    props:
+      source: "docs-nav"
+
+templates:
+  docs:
+    layout: "ThreeColumnLayout"
+    slots:
+      header: { ref: "header" }
+      left: { ref: "sidebar" }
+      main: { type: "DocContent" }
+      right: { type: "Toc" }
+      footer: { ref: "footer" }
+
+routes:
+  - match: "/docs/**"
+    template: "docs"</code></pre>
+<hr />
+<h2>Runtime Persistence (<code>config.yaml</code>)</h2>
+<blockquote>
+<p><strong>Single source of truth</strong> for all runtime feature state.</p>
+</blockquote>
+<p>In addition to <code>aiui.yaml</code> (which drives static site generation), PraisonAIUI uses a <strong>unified runtime config file</strong>, <code>config.yaml</code> in the data directory (<code>AIUI_DATA_DIR</code>, default <code>~/.praisonaiui/</code>). This file stores all feature state — agents, channels, guardrails, schedules, and runtime settings — in a single YAML file that persists across server restarts.</p>
+<p>This is compatible with the <code>gateway.yaml</code> schema used by <code>praisonai gateway start --config</code>.</p>
+<h3>Schema</h3>
+<pre><code class="language-yaml"># ~/.praisonaiui/config.yaml (auto-generated)
+schemaVersion: 2
+
+server:
+  host: "127.0.0.1"
+  port: 8003
+
+provider:
+  name: "openai"
+  model: "gpt-4o-mini"
+
+gateway:
+  host: "127.0.0.1"
+  port: 8765
+
+# Agent definitions (same schema as gateway.yaml)
+agents:
+  personal:
+    name: "Personal Assistant"
+    instructions: "You are a friendly personal assistant."
+    model: "gpt-4o-mini"
+    tools: ["internet_search"]
+
+# Messaging channels
+channels:
+  telegram_bot:
+    name: "My Bot"
+    platform: "telegram"
+    config:
+      bot_token: "env:TELEGRAM_BOT_TOKEN"
+
+# Runtime configuration (set via /api/config/runtime)
+runtime_config:
+  model: "gpt-4o"
+  temperature: 0.7
+
+# Guardrail definitions
+guardrails:
+  registry:
+    polite_check:
+      description: "Output must be polite"
+
+# Scheduled jobs
+schedules:
+  jobs:
+    daily_report:
+      name: "Daily Report"
+      schedule:
+        kind: every
+        every_seconds: 86400</code></pre>
+<h3>How It Works</h3>
+<p>All CRUD operations (dashboard, REST API, CLI) <strong>automatically write back</strong> to this file:</p>
+<table><thead><tr><th>Feature</th><th>Section</th><th>Written On</th></tr></thead><tbody><tr><td>Config Runtime</td><td><code>runtime_config</code></td><td>PATCH, PUT, DELETE, apply</td></tr><tr><td>Guardrails</td><td><code>guardrails</code></td><td>Register</td></tr><tr><td>Channels</td><td><code>channels</code></td><td>Add, update, delete</td></tr><tr><td>Schedules</td><td><code>schedules</code></td><td>Add, remove, update</td></tr><tr><td>Agents</td><td><code>agents</code></td><td>Create, update, delete</td></tr></tbody></table>
+<ul>
+<li><strong>Atomic writes</strong>: a temp file and <code>os.replace()</code> prevent corruption.</li>
+<li><strong>Hot reload</strong>: the <a href="https://ui.praison.ai/docs/features/config-hot-reload">Config Hot-Reload</a> watcher, once started, reloads this file after external edits.</li>
+<li><strong>Secrets</strong>: channel secrets are written as <code>env:VAR_NAME</code> references (a <code>&lt;key&gt;_ref</code> key works too); the server refuses an inline token that looks like a secret and redacts secrets in API responses.</li>
+</ul>
+<p>Rule of thumb: secrets (API keys, tokens) go in environment variables; preferences (model, theme, branding) in the config file.</p>
+<h3>Relationship to <code>aiui.yaml</code></h3>
+<table><thead><tr><th>File</th><th>Purpose</th><th>Used By</th></tr></thead><tbody><tr><td><code>aiui.yaml</code></td><td>Static site layout, components, routes</td><td><code>aiui build</code>, <code>aiui serve</code>, <code>aiui validate</code></td></tr><tr><td><code>$AIUI_DATA_DIR/config.yaml</code></td><td>Runtime feature state (agents, channels, config)</td><td><code>aiui run</code>, dashboard API</td></tr><tr><td><code>gateway.yaml</code></td><td>Subset of <code>config.yaml</code> (legacy compatibility)</td><td><code>praisonai gateway start</code></td></tr></tbody></table>
+<h2>Related pages</h2>
+<ul>
+<li><a href="https://ui.praison.ai/docs/concepts/templates">Templates &amp; Layouts</a></li>
+<li><a href="https://ui.praison.ai/docs/examples/advanced">Advanced Examples</a></li>
+<li><a href="https://ui.praison.ai/docs/features/widget-zones">Widget Zones</a></li>
+</ul></article></main><nav aria-label="Documentation"><ul><li><a href="https://ui.praison.ai/">PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/getting-started/installation">Installation</a></li><li><a href="https://ui.praison.ai/docs/getting-started/quickstart">Quick Start</a></li><li><a href="https://ui.praison.ai/docs/features/styles">UI Styles</a></li><li><a href="https://ui.praison.ai/docs/getting-started/cli">CLI Usage</a></li><li><a href="https://ui.praison.ai/docs/tutorials/first-chat">Step 1: Your First Chat App</a></li><li><a href="https://ui.praison.ai/docs/tutorials/connect-ai">Step 2: Connect an AI Model &amp; Stream Replies</a></li><li><a href="https://ui.praison.ai/docs/tutorials/welcome-and-starters">Step 3: Welcome Screen, Starters &amp; Profiles</a></li><li><a href="https://ui.praison.ai/docs/tutorials/steps-and-tools">Step 4: Agent Reasoning, Steps &amp; Prompts</a></li><li><a href="https://ui.praison.ai/docs/tutorials/rich-ui-and-pages">Step 5: Rich UI, Notifications &amp; Custom Pages</a></li><li><a href="https://ui.praison.ai/docs/tutorials/theme-auth-deploy">Step 6: Theme, Secure &amp; Deploy Your App</a></li><li><a href="https://ui.praison.ai/docs/guides/server-pages">Server pages</a></li><li><a href="https://ui.praison.ai/docs/guides/focused-app">Build a focused app</a></li><li><a href="https://ui.praison.ai/docs/a2ui/quickstart">Step-by-Step Quickstart</a></li><li><a href="https://ui.praison.ai/docs/features/plugins">UI Plugins</a></li><li><a href="https://ui.praison.ai/docs/guides/from-streamlit">Migrating from Streamlit</a></li><li><a href="https://ui.praison.ai/docs/guides/from-gradio">Migrating from Gradio</a></li><li><a href="https://ui.praison.ai/docs/guides/from-chat-apps">Migrating from Decorator Chat Apps</a></li><li><a href="https://ui.praison.ai/docs/docs-ui/overview">Docs UI Overview</a></li><li><a href="https://ui.praison.ai/docs/features/writing-docs">Writing docs pages</a></li><li><a href="https://ui.praison.ai/docs/getting-started/github-pages">Deploy to GitHub Pages</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/overview">Agent UI Overview</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/lifecycle">Chat Lifecycle</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/messages-and-streaming">Messages, Streaming &amp; Interactions</a></li><li><a href="https://ui.praison.ai/docs/chat-ui/starters-and-profiles">Starters, Profiles &amp; Author Names</a></li><li><a href="https://ui.praison.ai/docs/features/steps">Steps</a></li><li><a href="https://ui.praison.ai/docs/features/sessions">Session Management</a></li><li><a href="https://ui.praison.ai/docs/features/handler-context">Handler context</a></li><li><a href="https://ui.praison.ai/docs/features/a2ui-canvas">A2UI canvas — agent-driven UI</a></li><li><a href="https://ui.praison.ai/docs/features/message-elements">Message Elements</a></li><li><a href="https://ui.praison.ai/docs/features/attachments">Chat Attachments</a></li><li><a href="https://ui.praison.ai/docs/features/image-preview-chat">Image Preview in Chat</a></li><li><a href="https://ui.praison.ai/docs/features/media-analysis">Media Analysis</a></li><li><a href="https://ui.praison.ai/docs/features/gateway-chat">Gateway Chat</a></li><li><a href="https://ui.praison.ai/docs/features/approvals">Human-in-the-Loop Approvals</a></li><li><a href="https://ui.praison.ai/docs/features/hooks">Pre/Post Operation Hooks</a></li><li><a href="https://ui.praison.ai/docs/features/subagent-tree">Subagent Tree View</a></li><li><a href="https://ui.praison.ai/docs/features/code-execution">Code Execution</a></li><li><a href="https://ui.praison.ai/docs/features/model-fallback">Model Fallback</a></li><li><a href="https://ui.praison.ai/docs/features/mcp">MCP servers</a></li><li><a href="https://ui.praison.ai/docs/features/tts">Text-to-Speech (TTS)</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice-input">Voice input in the chat</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice">Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/openai">OpenAI Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/gemini">Google Gemini Live Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/xai">xAI Grok Voice Agent</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/azure">Azure OpenAI Realtime Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/elevenlabs">ElevenLabs Conversational AI Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/deepgram">Deepgram Voice Agent</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/groq">Groq Ultra-Fast Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/assemblyai">AssemblyAI Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/cartesia">Cartesia Sonic-2 Voice</a></li><li><a href="https://ui.praison.ai/docs/features/realtime-voice/custom-pipeline">Custom Voice Pipeline (Any LLM / Agent)</a></li><li><a href="https://ui.praison.ai/docs/concepts/providers">Providers</a></li><li><a href="https://ui.praison.ai/docs/features/praisonai-package-integration">PraisonAI package integration</a></li><li><a href="https://ui.praison.ai/docs/features/standalone-vs-integrated">Standalone vs Integrated</a></li><li><a href="https://ui.praison.ai/docs/features/backend-integration">Backend Integration Contract</a></li><li><a href="https://ui.praison.ai/docs/features/workflows-and-openai-api">Workflows, Hooks &amp; OpenAI-Compatible API</a></li><li><a href="https://ui.praison.ai/docs/features/agui">AG-UI Protocol</a></li><li><a href="https://ui.praison.ai/docs/app-ui/overview">App &amp; Dashboard Overview</a></li><li><a href="https://ui.praison.ai/docs/features/react-shell">React App Shell (`style: app`)</a></li><li><a href="https://ui.praison.ai/docs/features/notifications">Notification Center</a></li><li><a href="https://ui.praison.ai/docs/features/layouts">Layouts</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/chat-canvas">Chat and Canvas layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/workbench">Quiet Workbench layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/command">Command Deck layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/guided">Guided Studio layout</a></li><li><a href="https://ui.praison.ai/docs/features/layouts/mission">Mission Control layout</a></li><li><a href="https://ui.praison.ai/docs/features/layout-data">Layout data: run ledger and artifacts</a></li><li><a href="https://ui.praison.ai/docs/features/dashboard">Dashboard</a></li><li><a href="https://ui.praison.ai/docs/features/agents-memory-skills">Agents, Memory &amp; Skills Management</a></li><li><a href="https://ui.praison.ai/docs/features/schedules-and-jobs">Schedules, Background Jobs &amp; Kanban Boards</a></li><li><a href="https://ui.praison.ai/docs/features/work-hub-and-kanban">Work Hub, Kanban &amp; Jobs Board</a></li><li><a href="https://ui.praison.ai/docs/features/observability-and-guardrails">Guardrails, Evals, Traces, Usage &amp; Logs</a></li><li><a href="https://ui.praison.ai/docs/features/training">Training Lab</a></li><li><a href="https://ui.praison.ai/docs/features/nodes">Execution Nodes &amp; Presence</a></li><li><a href="https://ui.praison.ai/docs/features/agent-ui-host">Agent UI host — modular dashboard shell</a></li><li><a href="https://ui.praison.ai/docs/features/replay">Replay</a></li><li><a href="https://ui.praison.ai/docs/features/browser-automation">Browser Automation</a></li><li><a href="https://ui.praison.ai/docs/features/channel-chat-bridge">Channel-to-Chat Bridge</a></li><li><a href="https://ui.praison.ai/docs/features/device-pairing">Device Pairing</a></li><li><a href="https://ui.praison.ai/docs/features/knowledge-embeddings">Knowledge Embedding Model Configuration</a></li><li><a href="https://ui.praison.ai/docs/features/config-hot-reload">Config Hot-Reload</a></li><li><a href="https://ui.praison.ai/docs/features/pwa">Progressive Web App (PWA)</a></li><li><a href="https://ui.praison.ai/docs/features/theming">Theming</a></li><li><a href="https://ui.praison.ai/docs/features/theme-system">Theme System</a></li><li><a href="https://ui.praison.ai/docs/features/dark-mode">Dark Mode</a></li><li><a href="https://ui.praison.ai/docs/features/css-architecture">How the UI Looks Are Built</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/scaffolding-and-types">Plugin Scaffolding &amp; TypeScript Types</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/browser-sdk">Browser SDK (`@aiui/sdk`)</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/shell-hosting-and-csp">Shell Hosting, Lifespan &amp; Strict CSP</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/site-hosting-and-inventory">Compiled Site Hosting &amp; Docs Inventory</a></li><li><a href="https://ui.praison.ai/docs/features/plugins/testing">Testing Plugins (`praisonaiui.testing`)</a></li><li><a href="https://ui.praison.ai/docs/features/marketplace">Plugin Marketplace</a></li><li><a href="https://ui.praison.ai/docs/features/how-to-add-a-feature">How to Add a Feature to PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/features/deployment">Deployment Guide</a></li><li><a href="https://ui.praison.ai/docs/features/connect">Connect your editor</a></li><li><a href="https://ui.praison.ai/docs/health-endpoints">Health Endpoints Guide</a></li><li><a href="https://ui.praison.ai/docs/components/overview">UI Components Overview</a></li><li><a href="https://ui.praison.ai/docs/components/layout">Layout &amp; Navigation Components</a></li><li><a href="https://ui.praison.ai/docs/components/data-display">Data Display &amp; Charts</a></li><li><a href="https://ui.praison.ai/docs/components/inputs-and-forms">Inputs, Filters &amp; Forms</a></li><li><a href="https://ui.praison.ai/docs/components/feedback-and-notifications">Feedback, Overlays &amp; Notifications</a></li><li><a href="https://ui.praison.ai/docs/components/media-and-content">Media, Markdown &amp; Content Components</a></li><li><a href="https://ui.praison.ai/docs/components/card">Card &amp; Card Grid</a></li><li><a href="https://ui.praison.ai/docs/components/columns">Columns, Container &amp; Layout</a></li><li><a href="https://ui.praison.ai/docs/components/chat-panel">Chat Panel</a></li><li><a href="https://ui.praison.ai/docs/components/tabs">Tabs</a></li><li><a href="https://ui.praison.ai/docs/components/accordion">Accordion &amp; Expander</a></li><li><a href="https://ui.praison.ai/docs/components/stepper">Stepper</a></li><li><a href="https://ui.praison.ai/docs/components/header-and-divider">Header, Divider &amp; Separator</a></li><li><a href="https://ui.praison.ai/docs/components/breadcrumb">Breadcrumb</a></li><li><a href="https://ui.praison.ai/docs/components/pagination">Pagination</a></li><li><a href="https://ui.praison.ai/docs/components/links">Links &amp; Page Navigation</a></li><li><a href="https://ui.praison.ai/docs/components/metric">Metric &amp; Stat Group</a></li><li><a href="https://ui.praison.ai/docs/components/table">Data Table</a></li><li><a href="https://ui.praison.ai/docs/components/sheet">Interactive Spreadsheet</a></li><li><a href="https://ui.praison.ai/docs/components/whiteboard">Interactive Whiteboard</a></li><li><a href="https://ui.praison.ai/docs/components/chart">Chart</a></li><li><a href="https://ui.praison.ai/docs/components/board">Board</a></li><li><a href="https://ui.praison.ai/docs/components/timeline">Timeline</a></li><li><a href="https://ui.praison.ai/docs/components/diff-viewer">Diff Viewer</a></li><li><a href="https://ui.praison.ai/docs/components/tree-view">Tree View</a></li><li><a href="https://ui.praison.ai/docs/components/list-detail">List Detail</a></li><li><a href="https://ui.praison.ai/docs/components/definition-list">Definition List</a></li><li><a href="https://ui.praison.ai/docs/components/badge">Badge &amp; Status</a></li><li><a href="https://ui.praison.ai/docs/components/avatar">Avatar</a></li><li><a href="https://ui.praison.ai/docs/components/gallery">Gallery</a></li><li><a href="https://ui.praison.ai/docs/components/form">Form</a></li><li><a href="https://ui.praison.ai/docs/components/filter-bar">Filter Bar</a></li><li><a href="https://ui.praison.ai/docs/components/text-input">Text &amp; Textarea Input</a></li><li><a href="https://ui.praison.ai/docs/components/rich-text-input">Rich Text Input</a></li><li><a href="https://ui.praison.ai/docs/components/number-input">Number Input</a></li><li><a href="https://ui.praison.ai/docs/components/select-input">Select Input</a></li><li><a href="https://ui.praison.ai/docs/components/multiselect-and-tags">Multiselect &amp; Tags Input</a></li><li><a href="https://ui.praison.ai/docs/components/slider-input">Slider Input</a></li><li><a href="https://ui.praison.ai/docs/components/checkbox-and-switch">Checkbox &amp; Switch Input</a></li><li><a href="https://ui.praison.ai/docs/components/radio-and-segmented">Radio &amp; Segmented Input</a></li><li><a href="https://ui.praison.ai/docs/components/date-and-time">Date, Time &amp; Date Range</a></li><li><a href="https://ui.praison.ai/docs/components/color-and-rating">Color Picker &amp; Rating Input</a></li><li><a href="https://ui.praison.ai/docs/components/file-upload">File Upload</a></li><li><a href="https://ui.praison.ai/docs/components/button-group">Button Group</a></li><li><a href="https://ui.praison.ai/docs/components/alert-and-callout">Alert &amp; Callout</a></li><li><a href="https://ui.praison.ai/docs/components/progress-bar">Progress Bar</a></li><li><a href="https://ui.praison.ai/docs/components/spinner-and-skeleton">Spinner &amp; Skeleton</a></li><li><a href="https://ui.praison.ai/docs/components/empty-state">Empty State</a></li><li><a href="https://ui.praison.ai/docs/components/dialog">Dialog</a></li><li><a href="https://ui.praison.ai/docs/components/popover-and-tooltip">Popover, Tooltip &amp; Toast</a></li><li><a href="https://ui.praison.ai/docs/components/text-and-markdown">Text, Caption &amp; Markdown</a></li><li><a href="https://ui.praison.ai/docs/components/doc-viewer">Doc Viewer</a></li><li><a href="https://ui.praison.ai/docs/components/code-and-json">Code Block &amp; JSON View</a></li><li><a href="https://ui.praison.ai/docs/components/copy-field">Copy Field</a></li><li><a href="https://ui.praison.ai/docs/components/media-players">Media, Downloads &amp; Sandboxed HTML</a></li><li><a href="https://ui.praison.ai/docs/components/preview-frame">Preview Frame</a></li><li><a href="https://ui.praison.ai/docs/a2ui/overview">A2UI — Agent-to-User Interface</a></li><li><a href="https://ui.praison.ai/docs/a2ui/components">Basic Catalog Components &amp; Functions</a></li><li><a href="https://ui.praison.ai/docs/a2ui/data-binding-and-actions">Data Binding, Validation &amp; Actions</a></li><li><a href="https://ui.praison.ai/docs/a2ui/settings-and-pages">Settings, Themes, Multi-Surface &amp; Pages</a></li><li><a href="https://ui.praison.ai/docs/a2ui/response-examples">Interactive Response Examples</a></li><li><a href="https://ui.praison.ai/docs/a2ui/all-in-one-playground">All-in-One A2UI Playground</a></li><li><a href="https://ui.praison.ai/docs/features/content-sources">Content Sources</a></li><li><a href="https://ui.praison.ai/docs/features/navigation">Navigation</a></li><li><a href="https://ui.praison.ai/docs/concepts/templates">Templates &amp; Layouts</a></li><li><a href="https://ui.praison.ai/docs/concepts/slots">Slots &amp; Components</a></li><li><a href="https://ui.praison.ai/docs/features/widget-zones">Widget Zones</a></li><li><a href="https://ui.praison.ai/docs/features/hot-reload">Hot Reload</a></li><li><a href="https://ui.praison.ai/docs/features/i18n">Internationalization (i18n)</a></li><li><a href="https://ui.praison.ai/docs/features/openapi">OpenAPI</a></li><li><a href="https://ui.praison.ai/docs/features/api-reference-python">Python API reference</a></li><li><a href="https://ui.praison.ai/docs/features/seo">SEO</a></li><li><a href="https://ui.praison.ai/docs/features/redirects">Redirects and the not-found page</a></li><li><a href="https://ui.praison.ai/docs/features/ai-ready-docs">AI-ready docs</a></li><li><a href="https://ui.praison.ai/docs/features/analytics">Analytics, support chat and cookie consent</a></li><li><a href="https://ui.praison.ai/docs/features/docs-auth">Docs sign-in</a></li><li><a href="https://ui.praison.ai/docs/features/content-security-policy">Content Security Policy</a></li><li><a href="https://ui.praison.ai/docs/examples/basic">Chat &amp; Agent Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/app-and-components">Apps, Components &amp; A2UI Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/yaml-and-plugins">Zero-Code YAML &amp; Plugin Examples</a></li><li><a href="https://ui.praison.ai/docs/examples/advanced">Advanced Examples</a></li><li><a href="https://ui.praison.ai/docs/api">Reference</a></li><li><a href="https://ui.praison.ai/docs/api/cli">CLI Reference</a></li><li><a href="https://ui.praison.ai/docs/api/python">Python SDK API</a></li><li><a href="https://ui.praison.ai/docs/concepts/configuration">YAML Configuration</a></li><li><a href="https://ui.praison.ai/docs/api/components">Component API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/features-api">Features REST API Reference</a></li><li><a href="https://ui.praison.ai/docs/features/api-reference">API Reference page and OpenAPI document</a></li><li><a href="https://ui.praison.ai/docs/api/sessions">Sessions API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/health">Health API Reference</a></li><li><a href="https://ui.praison.ai/docs/api/testing">API Testing Guide</a></li><li><a href="https://ui.praison.ai/docs/typescript">TypeScript SDK Overview</a></li><li><a href="https://ui.praison.ai/docs/typescript/runtime">Runtime</a></li><li><a href="https://ui.praison.ai/docs/typescript/nextjs">Next.js Adapter</a></li><li><a href="https://ui.praison.ai/docs/typescript/components">Components</a></li><li><a href="https://ui.praison.ai/docs/api/typescript">TypeScript SDK Reference</a></li><li><a href="https://ui.praison.ai/docs/features/protocols">Feature Protocols</a></li><li><a href="https://ui.praison.ai/docs/features/protocol-architecture">Protocol Architecture Reference</a></li><li><a href="https://ui.praison.ai/docs/features/protocol-versioning">Protocol Versioning</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp">Application Design Protocol (ADP)</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/spec">Application Design Protocol (ADP) Spec</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/validation-rules">ADP Validation Rules</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/aiui-mapping">PraisonAIUI → ADP Field Mapping</a></li><li><a href="https://ui.praison.ai/docs/protocols/adp/implementation-status">ADP Implementation Status</a></li><li><a href="https://ui.praison.ai/docs/protocols/application-design-protocol-report">Application Design Protocol (ADP) — Research Report</a></li><li><a href="https://ui.praison.ai/docs/concepts/architecture">Architecture</a></li><li><a href="https://ui.praison.ai/docs/concepts/bootstrap">Bootstrap</a></li><li><a href="https://ui.praison.ai/docs/testing">Testing</a></li><li><a href="https://ui.praison.ai/docs/about">About PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/contact">Contact PraisonAIUI</a></li><li><a href="https://ui.praison.ai/docs/privacy">Privacy Policy</a></li></ul></nav><footer><section><h2>PraisonAIUI</h2><ul><li><a href="https://ui.praison.ai/docs/about">About</a></li><li><a href="https://ui.praison.ai/docs/contact">Contact</a></li><li><a href="https://ui.praison.ai/docs/privacy">Privacy Policy</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI">GitHub</a></li><li><a href="https://pypi.org/project/aiui/">PyPI</a></li><li><a href="https://github.com/MervinPraison/PraisonAIUI/blob/main/CHANGELOG.md">Changelog</a></li></ul></section><section><h2>PraisonAI</h2><ul><li><a href="https://docs.praison.ai">PraisonAI docs</a></li><li><a href="https://github.com/MervinPraison/PraisonAI">PraisonAI on GitHub</a></li></ul></section><section><h2>Community</h2><ul><li><a href="https://x.com/MervinPraison">Twitter</a></li><li><a href="https://youtube.com/@MervinPraison">YouTube</a></li></ul></section><section><ul><li><a href="https://github.com/MervinPraison/PraisonAIUI">github</a></li><li><a href="https://x.com/MervinPraison">x</a></li><li><a href="https://youtube.com/@MervinPraison">youtube</a></li></ul></section></footer></div><!--aiui-ssr-end--></div><script type="application/json" id="aiui-initial-doc">{"url": "/docs/concepts/configuration.source.md", "text": "---\nnav_title: YAML configuration\n---\n\n# YAML Configuration\n\nThe `aiui.yaml` schema: what `aiui validate` checks and `aiui build`\ncompiles. The source of truth is\n[`schema/models.py`](https://github.com/MervinPraison/PraisonAIUI/blob/main/src/praisonaiui/schema/models.py)\n(`Config`). The runtime state file of a running server is a different file; see\n[Runtime Persistence](#runtime-persistence-configyaml) below.\n\n## Config file name\n\n`aiui validate`, `aiui build` and `aiui serve` find the file in this order:\n\n1. `--config \u003cpath\u003e`, when given. It always wins and prints nothing extra.\n2. `./aiui.yaml`.\n3. `./aiui.template.yaml`, the old name. It still works; the command prints one\n   dim line on stderr and its exit code does not change:\n   `Using aiui.template.yaml; rename it to aiui.yaml (the old name keeps working).`\n\nWhen both files exist, `aiui.yaml` is used and the command says so in one line\n(`Using aiui.yaml; aiui.template.yaml is also here and is ignored.`). With\nneither, the command stops with `Configuration file not found: aiui.yaml`.\n`aiui init` writes `aiui.yaml` and refuses to overwrite either name without\n`--force`. `aiui dev` reads either name, and `aiui dev --examples` accepts either name in each example folder. `aiui.yml`\nis not looked up; pass it with `--config`.\n\n## Split the config with `$ref`\n\nAny mapping can live in its own file. `$ref` names a YAML (or JSON) file,\nrelative to the file that holds the `$ref`:\n\n```yaml\n# aiui.yaml\nsite:\n  title: My Docs\nnavigation:\n  $ref: ./config/nav.yaml\n```\n\n```yaml\n# config/nav.yaml\ntabs:\n  - tab: Guides\n    groups:\n      - $ref: ./groups/guides.yaml\n```\n\n- Included files can include others; keys written next to `$ref` override the\n  included ones.\n- Paths stay inside the folder of `aiui.yaml`; a file that includes itself,\n  directly or through others, is an error (`$ref cycle: aiui.yaml -\u003e\n  config/nav.yaml -\u003e aiui.yaml`).\n- Errors name the file and line of the `$ref` (`aiui.yaml:6: $ref\n  './config/nav.yaml' not found`); a YAML error or an unknown key inside an\n  included file names that file. `validate`, `build`, `serve`, `docs\n  check-links` and the server all read includes.\n\n## Editor setup\n\n`aiui init` starts `aiui.yaml` with this line:\n\n```yaml\n# yaml-language-server: $schema=https://ui.praison.ai/aiui.schema.json\n```\n\nEditors that run the YAML language server (VS Code with the Red Hat YAML\nextension, JetBrains IDEs, Neovim, Zed) then complete keys, show each key's\ndescription on hover and underline wrong values as you type; add the line to\nan existing `aiui.yaml` for the same. The schema is generated from the\n`Config` model, so it never drifts from `aiui validate`. For the exact\ninstalled version (offline, or pinned), run `aiui schema -o aiui.schema.json`\nand use `$schema=./aiui.schema.json`.\n\n## Overview\n\n| Key | What it sets | Page |\n|-----|--------------|------|\n| `schemaVersion` | Schema version (`1`) | below |\n| `site` | Title, description, theme, logo, custom CSS | below, [Theming](../features/theming.md) |\n| `style` | UI style (`docs` by default for a site) | [UI Styles](../features/styles.md) |\n| `content` | Where the Markdown lives | [Content Sources](../features/content-sources.md) |\n| `components`, `templates`, `routes` | Layout of each page | below, [Templates](templates.md), [Slots](slots.md) |\n| `navigation`, `navbar`, `footer`, `logo`, `search` | Docs site chrome | [Navigation](../features/navigation.md) |\n| `seo`, `i18n`, `a11y` | Meta tags, locales, accessibility switches | [SEO](../features/seo.md), [i18n](../features/i18n.md) |\n| `layout` | Chat position, and the app shell's layouts | [Layouts](../features/layouts.md) |\n| `chat`, `auth`, `dashboard`, `widgets`, `extensions` | Chat, sign-in, dashboard and plugin settings | [Deployment](../features/deployment.md), [Plugins](../features/plugins.md) |\n| `dependencies` | shadcn components to install at build time | below |\n\n`aiui validate --strict` turns unknown keys into errors.\n\n## Schema Version\n\nAlways specify the schema version:\n\n```yaml\nschemaVersion: 1\n```\n\n## Site Configuration\n\n```yaml\nsite:\n  title: \"My Documentation\"          # Required\n  description: \"Site description\"    # Optional\n  routeBaseDocs: \"/docs\"             # Default: /docs\n  ui: \"shadcn\"                       # Theming hint (shadcn | mui | chakra)\n  theme:\n    preset: \"zinc\"                   # Any Tailwind color (22 options)\n    radius: \"md\"                     # none | sm | md | lg | xl\n    darkMode: true\n```\n\n\u003e **Note**: The `ui` field is a theming hint. Components are UI-agnostic and use CSS classes you can style with any framework.\n\n## Component Dependencies\n\nAuto-install shadcn components at build time:\n\n```yaml\ndependencies:\n  shadcn:\n    - accordion\n    - tabs\n    - dialog\n```\n\nWhen you run `aiui build`, missing components are installed with\n`npx shadcn@latest add \u003cname\u003e` into the frontend source (`src/frontend` in a\nrepository checkout). This only matters when you build the frontend yourself;\nthe bundled React app does not change.\n\n## Content Sources\n\n```yaml\ncontent:\n  docs:\n    dir: \"./docs\"                    # Path to docs folder\n    include:                         # Glob patterns\n      - \"**/*.md\"\n      - \"**/*.mdx\"\n    exclude:                         # Excluded patterns\n      - \"**/drafts/**\"\n    editLink:                        # \"Edit this page\" under each page\n      pattern: \"https://github.com/acme/site/edit/main/docs/:path\"\n      text: \"Edit this page\"         # optional\n    lastUpdated: true                # the date of the page's last commit\n    feedback:                        # \"Was this page helpful?\" (on by default; false: off)\n      issues: \"https://github.com/acme/site/issues/new\"  # optional\n      code: true                     # optional: a flag on each code block\n      endpoint: \"https://hooks.example.com/votes\"  # optional: static hosting\n    related: 5                       # related pages under each page (default 3; false: none)\n    mcp: false                       # no MCP server on aiui serve (default: on)\n    assistant:                       # Ask AI on aiui serve (default: on; false: off)\n      starters: [\"How do I install it?\"]\n      instructions: \"Call the product Acme.\"\n```\n\n`editLink`, `lastUpdated` and `feedback` draw the page footer; see\n[Writing docs pages → Page footer](../features/writing-docs.md#page-footer).\n`related` is the [related pages](../features/writing-docs.md#related-pages) list.\n`mcp` is the [docs MCP server](../features/ai-ready-docs.md#mcp-server) and\n`assistant` is [Ask AI](../features/ai-ready-docs.md#ask-ai).\n\n`indexFiles` and `nav` (`mode`, `sort`, `collapsible`, `maxDepth`) are accepted\nbut not read by the build yet; see [Navigation](../features/navigation.md).\n\n## Components\n\nDefine reusable components:\n\n```yaml\ncomponents:\n  my_header:\n    type: \"Header\"\n    props:\n      logoText: \"My Site\"\n      cta:\n        label: \"Get Started\"\n        href: \"/docs\"\n\n  my_footer:\n    type: \"Footer\"\n    props:\n      text: \"© 2024\"\n```\n\n### Built-in Component Types\n\n| Type | Description |\n|------|-------------|\n| `Header` | Site header with logo, nav, CTA |\n| `Footer` | Site footer |\n| `DocsSidebar` | Documentation sidebar navigation |\n| `Toc` | Table of contents |\n| `DocContent` | Rendered markdown content |\n\n## Templates\n\nTemplates combine a layout with slot assignments:\n\n```yaml\ntemplates:\n  docs:\n    layout: \"ThreeColumnLayout\"\n    slots:\n      header: { ref: \"my_header\" }     # Reference a component\n      left: { ref: \"sidebar_docs\" }\n      main: { type: \"DocContent\" }     # Direct type assignment\n      right: { type: \"Toc\" }\n      footer: { ref: \"my_footer\" }\n```\n\n### Layouts\n\n| Layout | Description |\n|--------|-------------|\n| `ThreeColumnLayout` | Sidebar + Content + TOC |\n| `TwoColumnLayout` | Sidebar + Content |\n| `CenteredLayout` | Centered content, no sidebar |\n| `FullWidthLayout` | Full width content |\n| `FlexibleLayout` | WordPress-style widget zones |\n\n## Widget Zones\n\nPlace widgets in layout zones without modifying markdown:\n\n```yaml\ntemplates:\n  docs:\n    layout: \"FlexibleLayout\"\n    zones:\n      rightSidebar:\n        - type: \"StatsCard\"\n          props:\n            title: \"Users\"\n            value: \"15,231\"\n            change: \"+20%\"\n      footer:\n        - type: \"Newsletter\"\n        - type: \"Copyright\"\n          props:\n            text: \"© 2024\"\n```\n\nZones, the widgets and which layouts render them:\n[Widget Zones](../features/widget-zones.md).\n\n## Routes\n\nMap URL patterns to templates:\n\n```yaml\nroutes:\n  - match: \"/docs/changelog\"\n    template: \"docs\"\n    slots:\n      right: null                      # Override: hide TOC\n\n  - match: \"/docs/**\"\n    template: \"docs\"\n```\n\nRoute matching uses glob patterns:\n- `*` - one path segment\n- `**` - any number of segments\n\nThe first matching route wins, so list specific routes before broad ones.\nA route's `slots` can override only the `right` slot in the docs site\n(`right: null` hides the table of contents); header and footer are read from\nthe template, so per-route overrides of them have no effect.\n\n## Complete Example\n\n```yaml\nschemaVersion: 1\n\nsite:\n  title: \"PraisonAI Docs\"\n  ui: \"shadcn\"\n  theme:\n    darkMode: true\n\ncontent:\n  docs:\n    dir: \"./docs\"\n\ncomponents:\n  header:\n    type: \"Header\"\n    props:\n      logoText: \"PraisonAI\"\n\n  footer:\n    type: \"Footer\"\n    props:\n      text: \"© 2024 Praison Limited\"\n\n  sidebar:\n    type: \"DocsSidebar\"\n    props:\n      source: \"docs-nav\"\n\ntemplates:\n  docs:\n    layout: \"ThreeColumnLayout\"\n    slots:\n      header: { ref: \"header\" }\n      left: { ref: \"sidebar\" }\n      main: { type: \"DocContent\" }\n      right: { type: \"Toc\" }\n      footer: { ref: \"footer\" }\n\nroutes:\n  - match: \"/docs/**\"\n    template: \"docs\"\n```\n\n---\n\n## Runtime Persistence (`config.yaml`)\n\n\u003e **Single source of truth** for all runtime feature state.\n\nIn addition to `aiui.yaml` (which drives static site generation), PraisonAIUI uses a **unified runtime config file**, `config.yaml` in the data directory (`AIUI_DATA_DIR`, default `~/.praisonaiui/`). This file stores all feature state — agents, channels, guardrails, schedules, and runtime settings — in a single YAML file that persists across server restarts.\n\nThis is compatible with the `gateway.yaml` schema used by `praisonai gateway start --config`.\n\n### Schema\n\n```yaml\n# ~/.praisonaiui/config.yaml (auto-generated)\nschemaVersion: 2\n\nserver:\n  host: \"127.0.0.1\"\n  port: 8003\n\nprovider:\n  name: \"openai\"\n  model: \"gpt-4o-mini\"\n\ngateway:\n  host: \"127.0.0.1\"\n  port: 8765\n\n# Agent definitions (same schema as gateway.yaml)\nagents:\n  personal:\n    name: \"Personal Assistant\"\n    instructions: \"You are a friendly personal assistant.\"\n    model: \"gpt-4o-mini\"\n    tools: [\"internet_search\"]\n\n# Messaging channels\nchannels:\n  telegram_bot:\n    name: \"My Bot\"\n    platform: \"telegram\"\n    config:\n      bot_token: \"env:TELEGRAM_BOT_TOKEN\"\n\n# Runtime configuration (set via /api/config/runtime)\nruntime_config:\n  model: \"gpt-4o\"\n  temperature: 0.7\n\n# Guardrail definitions\nguardrails:\n  registry:\n    polite_check:\n      description: \"Output must be polite\"\n\n# Scheduled jobs\nschedules:\n  jobs:\n    daily_report:\n      name: \"Daily Report\"\n      schedule:\n        kind: every\n        every_seconds: 86400\n```\n\n### How It Works\n\nAll CRUD operations (dashboard, REST API, CLI) **automatically write back** to this file:\n\n| Feature | Section | Written On |\n|---------|---------|------------|\n| Config Runtime | `runtime_config` | PATCH, PUT, DELETE, apply |\n| Guardrails | `guardrails` | Register |\n| Channels | `channels` | Add, update, delete |\n| Schedules | `schedules` | Add, remove, update |\n| Agents | `agents` | Create, update, delete |\n\n- **Atomic writes**: a temp file and `os.replace()` prevent corruption.\n- **Hot reload**: the [Config Hot-Reload](../features/config-hot-reload.md) watcher, once started, reloads this file after external edits.\n- **Secrets**: channel secrets are written as `env:VAR_NAME` references (a `\u003ckey\u003e_ref` key works too); the server refuses an inline token that looks like a secret and redacts secrets in API responses.\n\nRule of thumb: secrets (API keys, tokens) go in environment variables;\npreferences (model, theme, branding) in the config file.\n\n### Relationship to `aiui.yaml`\n\n| File | Purpose | Used By |\n|------|---------|---------|\n| `aiui.yaml` | Static site layout, components, routes | `aiui build`, `aiui serve`, `aiui validate` |\n| `$AIUI_DATA_DIR/config.yaml` | Runtime feature state (agents, channels, config) | `aiui run`, dashboard API |\n| `gateway.yaml` | Subset of `config.yaml` (legacy compatibility) | `praisonai gateway start` |\n"}</script>
+  <script type="application/json" id="aiui-boot-data">{"/route-manifest.json":{"routes":[{"pattern":"/docs/**","template":"docs","priority":1}]}}</script>
+  <script src="/plugins/plugin-loader.js?v=ea2405364f" data-plugins="nav-intercept"></script>
+</body>
+
+</html>

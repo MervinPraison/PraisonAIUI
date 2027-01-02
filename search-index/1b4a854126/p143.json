@@ -1,0 +1,1 @@
+["progress_bar() visualizes determinate completion against max_value (default 100) with an accessible role=\"progressbar\".","Parameter Type Description label str Descriptive caption above the bar. value, max_value number Current value and maximum scale (default 100)."]

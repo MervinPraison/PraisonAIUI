@@ -1,0 +1,1 @@
+["Organize parallel views on one page with tabs(). Supports arrow-key navigation and optional lazy=True per-tab loading.","Parameter Type Description items list[dict] Each tab item has label and children (or load URL for lazy fetching). lazy bool Defer mounting hidden tab bodies until first opened."]
