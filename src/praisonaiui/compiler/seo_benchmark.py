@@ -321,7 +321,7 @@ def evaluate_site_build(
     max_entry_bytes = 0
     if boot_m:
         try:
-            boot_payload = json.loads(boot_m.group(1).replace("\\u003c", "<"))
+            boot_payload = json.loads(boot_m.group(1))
             if isinstance(boot_payload, dict):
                 for val in boot_payload.values():
                     entry_len = len(json.dumps(val).encode("utf-8"))
