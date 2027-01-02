@@ -488,9 +488,10 @@ export default function App() {
         const rawInitial = appPathname()
         const initialPath = canonicalDocPath(rawInitial)
         setCurrentPath(initialPath)
-        const expectedBrowserPath = configData.seo?.trailingSlash && initialPath !== '/' ? `${initialPath}/` : initialPath
-        if (expectedBrowserPath !== rawInitial) {
-          window.history.replaceState(null, '', withBase(expectedBrowserPath) + window.location.search + window.location.hash)
+        if (!configData.seo?.trailingSlash && initialPath !== rawInitial) {
+          window.history.replaceState(null, '', withBase(initialPath) + window.location.search + window.location.hash)
+        } else if (configData.seo?.trailingSlash && initialPath !== '/' && !rawInitial.endsWith('/')) {
+          window.history.replaceState(null, '', withBase(`${initialPath}/`) + window.location.search + window.location.hash)
         }
         if (initialPath !== '/') {
           const found = findNavItemByPath(navData, initialPath)
