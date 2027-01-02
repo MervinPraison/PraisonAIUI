@@ -554,3 +554,63 @@ def test_worker_canonical_headers_diagram_ssr_lede_dedup_and_git_lastmod(
     assert "<loc>https://sub.praison.ai/docs/custom</loc></url>" in sitemap
     guide_graph = _graph(guide_html)
     assert guide_graph["TechArticle"]["dateModified"] == "2026-04-15"
+
+
+def test_mkdocs_blocks_yaml_question_worker_search_key_and_site_app_noindex(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "index.md").write_text("# Home\n\nWelcome to docs.\n", encoding="utf-8")
+    (docs / "guide.md").write_text(
+        "---\ntitle: Install\n---\n\n# Install\n\n## Steps {#steps-top}\n\n"
+        '!!! note "Important"\n    Remember to install first.\n\n'
+        '=== "pip"\n    ```bash\n    pip install pkg\n    ```\n\n'
+        "```diagram\n"
+        "title: Identity\n"
+        "nodes:\n"
+        "  - {id: role, title: Who publishes this site?, description: Owner}\n"
+        "```\n",
+        encoding="utf-8",
+    )
+    (docs / "secret.md").write_text("---\ntitle: Secret\nnoindex: true\n---\n# Secret\n\nHidden.\n", encoding="utf-8")
+    (docs / "alias.md").write_text(
+        "---\ntitle: Alias\ncanonical: /docs/guide\n---\n# Alias\n\nPoints elsewhere.\n",
+        encoding="utf-8",
+    )
+    cfg = Config.model_validate({
+        "site": {"title": "Acme", "routeBaseDocs": "/guide"},
+        "seo": {"siteUrl": "https://sub.praison.ai", "titleTemplate": "%s — Acme Docs"},
+        "content": {"docs": {"dir": "docs"}},
+        "templates": {"docs": {"layout": "Default", "slots": {}}},
+        "routes": [{"match": "/guide/**", "template": "docs"}],
+    })
+    out = tmp_path / "site"
+    res = Compiler(cfg, base_path=tmp_path).compile(out)
+    assert res.success, res.error
+
+    # Worker searches section body under `s.x`, blocks internal control files, and uses custom routeBaseDocs.
+    worker = (out / "_worker.js").read_text(encoding="utf-8")
+    assert "s.x || s.b" in worker
+    assert 'const ROUTE_BASE_DOCS = "/guide";' in worker
+    assert "BLOCKED_INTERNAL_PATHS" in worker
+
+    # MkDocs admonitions/tabs, {#id}, and unquoted '?' YAML flow mappings render cleanly in SSR.
+    guide_html = (out / "guide" / "guide.html").read_text(encoding="utf-8")
+    ssr = guide_html.split("<!--aiui-ssr-start-->", 1)[1].split("<!--aiui-ssr-end-->", 1)[0]
+    assert "<title>Install — Acme Docs</title>" in guide_html
+    assert 'id="steps-top"' in ssr and "{#steps-top}" not in ssr
+    assert "!!! note" not in ssr and '=== "pip"' not in ssr
+    assert "Who publishes this site?" in ssr and "language-diagram" not in ssr
+    # noindex pages are omitted from crawl nav; non-canonical alias pages are omitted from sitemap.xml.
+    assert "/guide/secret" not in ssr
+    sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
+    assert "/guide/alias" not in sitemap
+
+    # site_app parity: blocks /_worker.js and /_headers (404), adds X-Robots-Tag on .md and internal JSONs.
+    client = TestClient(create_site_app(out, mode="full"))
+    assert client.get("/_worker.js").status_code == 404
+    assert client.get("/_headers").status_code == 404
+    r_md = client.get("/guide/guide.md")
+    assert r_md.status_code == 200 and "noindex" in r_md.headers.get("x-robots-tag", "")
+    assert 'rel="canonical"' in r_md.headers.get("link", "")
+    r_rm = client.get("/route-manifest.json")
+    assert r_rm.status_code == 200 and "noindex" in r_rm.headers.get("x-robots-tag", "")

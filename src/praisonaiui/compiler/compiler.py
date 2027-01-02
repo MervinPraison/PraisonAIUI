@@ -299,7 +299,7 @@ class Compiler:
             files.extend(route_files)
             files.extend(self._generate_sitemap(output_dir, nav))
             files.extend(self._generate_robots(output_dir))
-            files.extend(docs_api.write_docs_api_files(self, output_dir, indent))
+            files.extend(docs_api.write_docs_api_files(self, output_dir, indent, nav=nav))
             skill_files = agent_skills.write_agent_skills(self, output_dir, nav)
             self._has_agent_skills = bool(skill_files)
             files.extend(skill_files)
@@ -658,6 +658,8 @@ class Compiler:
                 "trailingSlash": self.config.seo.trailing_slash,
                 **({"metatags": head.clean(self.config.seo.metatags)} if self.config.seo.metatags else {}),
             }
+        elif self._site_url():
+            result["seo"] = {"siteUrl": self._site_url()}
 
         # A11y configuration - basic implementation for frontend
         if self.config.a11y:
@@ -1264,6 +1266,12 @@ class Compiler:
                 f"\n{prefix}/.well-known/mcp/server-card.json\n"
                 "  Content-Type: application/mcp-server-card+json; charset=utf-8\n"
             )
+        if self._site_url():
+            for noindex_path in (
+                "/route-manifest.json", "/docs-nav.json", "/ui-config.json",
+                "/search-index.json", "/search-index/*", "/plugins/plugins.json", "/aiui-manifest.json",
+            ):
+                headers_text += f"\n{prefix}{noindex_path}\n  X-Robots-Tag: noindex, nofollow\n"
         (output_dir / csp.HEADERS_FILE).write_text(headers_text, encoding="utf-8")
         return [csp.HEADERS_FILE]
 
@@ -1478,10 +1486,13 @@ class Compiler:
             page_desc = page.get("description") or f"{title} - {site_desc}"
             html = self._with_lang(template_html, page.get("lang"))
 
-            # Replace <title>
+            # Add canonical URL, OG tags, and semantic no-JS SSR HTML before </head>
+            tags = self._page_tags(path, page_title, page_desc, page)
+            rendered_title = tags.get("og:title") or page_title
+            # Replace <title> (honor seo.titleTemplate consistently with og:title)
             html = html.replace(
                 "<title>Documentation</title>",
-                f"<title>{self._escape_html(page_title)}</title>",
+                f"<title>{self._escape_html(rendered_title)}</title>",
             )
 
             # Replace meta description
@@ -1489,9 +1500,6 @@ class Compiler:
                 'content="Documentation built with PraisonAIUI"',
                 f'content="{self._escape_html(page_desc)}"',
             )
-
-            # Add canonical URL, OG tags, and semantic no-JS SSR HTML before </head>
-            tags = self._page_tags(path, page_title, page_desc, page)
             strip_keys = list(tags) + (["og:locale"] if page.get("lang") and "og:locale" not in tags else [])
             html = set_robots_meta(head.strip_meta(html, strip_keys), tags["robots"])
             seo_tags = head.render(tags)
@@ -1686,8 +1694,9 @@ class Compiler:
         home = self._docs_home_path(nav)
         if docs_access.is_public(rules, "/") and not any(p["noindex"] and p["path"].rstrip("/") == home for p in pages):
             home_page = next((p for p in pages if p["path"].rstrip("/") == home), {})
+            docs_dir = self.config.content.docs.dir if self.config.content and self.config.content.docs else "docs"
             root_lastmod = self._resolve_lastmod(
-                self._resolve_md_source(home) or (self.base_path / "docs" / "index.md"),
+                self._resolve_md_source(home) or (self.base_path / docs_dir / "index.md"),
                 home_page,
             )
             alternates = self._alternates(home_page) if home_page else {}
@@ -1699,6 +1708,11 @@ class Compiler:
             if self._public_path(path) == "/":
                 continue  # the docs home is the site root, listed above
             loc = self._page_url(path)
+            canon_override = (page.get("seo") or {}).get("canonical")
+            if canon_override:
+                resolved_canon = self._page_url(canon_override) if canon_override.startswith("/") else canon_override
+                if resolved_canon != loc:
+                    continue  # non-canonical page pointing elsewhere: keep out of sitemap.xml
             lastmod = self._resolve_lastmod(self._resolve_md_source(path), page)
             urls.append(self._sitemap_url_entry(loc, lastmod, self._alternates(page)))
         xhtml = ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' if "<xhtml:link" in "".join(urls) else ""
@@ -2007,7 +2021,7 @@ class Compiler:
         rules = docs_access.page_rules(self)
         links: list[str] = []
         for page in self._collect_nav_pages(nav):
-            if page["hidden"] or not docs_access.is_public(rules, page["path"]):
+            if page["hidden"] or page.get("noindex") or not docs_access.is_public(rules, page["path"]):
                 continue
             path = page["path"].rstrip("/") or "/"
             title = self._escape_html(page["title"])
@@ -2067,6 +2081,10 @@ class Compiler:
             tags["twitter:site"] = seo.twitter["handle"]
         overrides = {**head.clean(seo.metatags if seo else None), **page.get("seo", {})}
         tags = head.merge(tags, overrides, self._absolute_url)
+        for key in ("canonical", "og:url"):
+            ov = overrides.get(key)
+            if isinstance(ov, str) and ov.startswith("/"):
+                tags[key] = self._page_url(ov)
         for key, value in page.get("seo", {}).items():  # translations: URLs as the canonical writes them
             if key.startswith(lang.HREFLANG) and value.startswith("/"):
                 tags[key] = self._page_url(value)
@@ -2167,6 +2185,7 @@ class Compiler:
             "isHome": is_home,
             "crumbs": crumbs,
             "dateModified": self._resolve_lastmod(self._resolve_md_source(path), page),
+            "inLanguage": (page or {}).get("lang") or (self.config.i18n.default_locale if self.config.i18n else None),
             "keywords": tags.get("keywords"),
             "image": tags.get("og:image"),
         }, site)

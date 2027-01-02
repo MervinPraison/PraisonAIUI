@@ -32,23 +32,24 @@ const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const ERROR_TTL_MS = 15 * 1000;
 const STRIP_TRAILING_SLASH = __AIUI_STRIP_TRAILING_SLASH__;
+const ROUTE_BASE_DOCS = __AIUI_ROUTE_BASE_DOCS__;
 const HSTS_HEADER = "max-age=31536000; includeSubDomains";
 const ROOT_ALIASES = new Set([
-  "/docs",
-  "/docs/",
-  "/docs/index",
-  "/docs/index/",
-  "/docs/index.html",
+  ROUTE_BASE_DOCS,
+  `${ROUTE_BASE_DOCS}/`,
+  `${ROUTE_BASE_DOCS}/index`,
+  `${ROUTE_BASE_DOCS}/index/`,
+  `${ROUTE_BASE_DOCS}/index.html`,
   "/index.html",
 ]);
+const BLOCKED_INTERNAL_PATHS = new Set(["/_worker.js", "/_redirects", "/_headers"]);
 const NOINDEX_STATIC_PATHS = new Set([
   "/route-manifest.json",
   "/docs-nav.json",
   "/ui-config.json",
   "/search-index.json",
   "/plugins/plugins.json",
-  "/_redirects",
-  "/_headers",
+  "/aiui-manifest.json",
 ]);
 const SKIP_CANONICAL_PREFIXES = [
   "/api/",
@@ -215,6 +216,23 @@ async function getHostCapabilities(request, env, host) {
   return caps;
 }
 
+function formatCanonicalPath(path) {
+  const clean = (path || "/").replace(/\/+$/, "") || "/";
+  if (clean === "/" || clean === ROUTE_BASE_DOCS || clean === `${ROUTE_BASE_DOCS}/index`) return "/";
+  return STRIP_TRAILING_SLASH ? clean : `${clean}/`;
+}
+
+function mergeRedirectTarget(target, search) {
+  if (!search) return target;
+  try {
+    const dest = new URL(target);
+    if (!dest.search) dest.search = search;
+    return dest.toString();
+  } catch {
+    return target;
+  }
+}
+
 function matchRedirect(rules, pathname) {
   const norm = pathname.replace(/\/+$/, "") || "/";
   for (const r of rules) {
@@ -223,7 +241,26 @@ function matchRedirect(rules, pathname) {
       const prefix = r.src.slice(0, -2);
       if (norm === prefix || norm.startsWith(prefix + "/")) {
         const splat = norm.slice(prefix.length).replace(/^\/+/, "");
-        return { dest: r.dest.replace(":splat", splat).replace(/\/+$/, "") || "/", code: r.code };
+        const rawDest = r.dest.replace(":splat", splat);
+        const dest = rawDest.startsWith("http") ? rawDest : formatCanonicalPath(rawDest);
+        return { dest, code: r.code };
+      }
+    }
+    if (r.src.includes(":")) {
+      const srcSegs = r.src.split("/");
+      const pathSegs = norm.split("/");
+      if (srcSegs.length === pathSegs.length) {
+        const params = {};
+        let ok = true;
+        for (let i = 0; i < srcSegs.length; i++) {
+          if (srcSegs[i].startsWith(":")) params[srcSegs[i].slice(1)] = pathSegs[i];
+          else if (srcSegs[i] !== pathSegs[i]) { ok = false; break; }
+        }
+        if (ok) {
+          const rawDest = r.dest.replace(/:([A-Za-z0-9_]+)/g, (_, k) => params[k] ?? `:${k}`);
+          const dest = rawDest.startsWith("http") ? rawDest : formatCanonicalPath(rawDest);
+          return { dest, code: r.code };
+        }
       }
     }
   }
@@ -231,8 +268,9 @@ function matchRedirect(rules, pathname) {
 }
 
 async function fetchMarkdownTwin(request, env, cleanPath) {
-  const isHome = cleanPath === "/" || cleanPath === "/docs" || cleanPath === "/docs/index";
-  const candidates = isHome ? ["/docs/index.md", "/index.md"] : [`${cleanPath}.md`];
+  const clean = cleanPath.split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
+  const isHome = clean === "/" || clean === ROUTE_BASE_DOCS || clean === `${ROUTE_BASE_DOCS}/index`;
+  const candidates = isHome ? [`${ROUTE_BASE_DOCS}/index.md`, "/index.md"] : [`${clean}.md`, `${clean}/index.md`];
   for (const mdPath of candidates) {
     const res = await fetchStatic(request, env, mdPath);
     if (res.ok) return { mdPath, text: await res.text() };
@@ -246,7 +284,7 @@ function searchIndexPages(indexData, query, limit) {
   const scored = [];
   for (const page of indexData.pages || []) {
     const hayTitle = (page.t || "").toLowerCase();
-    const hayBody = `${page.d || ""} ${(page.s || []).map((s) => `${s.h || ""} ${s.b || ""}`).join(" ")}`.toLowerCase();
+    const hayBody = `${page.d || ""} ${(page.s || []).map((s) => `${s.h || ""} ${s.x || s.b || ""}`).join(" ")}`.toLowerCase();
     let score = 0;
     for (const term of terms) {
       if (hayTitle.includes(term)) score += 6;
@@ -283,11 +321,12 @@ async function handleDocsApi(request, env, url) {
     const idx = await idxRes.json();
     const hits = searchIndexPages(idx, q, limit).map((p) => {
       const route = p.p || "/";
-      const mdPath = route === "/" || route === "/docs/index" ? "/docs/index.md" : `${route}.md`;
+      const isHome = route === "/" || route === `${ROUTE_BASE_DOCS}/index`;
+      const mdPath = isHome ? `${ROUTE_BASE_DOCS}/index.md` : `${route}.md`;
       return {
         title: p.t || route,
         path: route,
-        url: `${origin}${route === "/docs/index" ? "/" : route}`,
+        url: `${origin}${formatCanonicalPath(route)}`,
         markdownUrl: `${origin}${mdPath}`,
         snippet: p.d || "",
       };
@@ -305,12 +344,13 @@ async function handleDocsApi(request, env, url) {
     const idx = await idxRes.json();
     const pages = (idx.pages || []).map((p) => {
       const route = p.p || "/";
-      const mdPath = route === "/" || route === "/docs/index" ? "/docs/index.md" : `${route}.md`;
+      const isHome = route === "/" || route === `${ROUTE_BASE_DOCS}/index`;
+      const mdPath = isHome ? `${ROUTE_BASE_DOCS}/index.md` : `${route}.md`;
       return {
         title: p.t || route,
         path: route,
         description: p.d || "",
-        url: `${origin}${route === "/docs/index" ? "/" : route}`,
+        url: `${origin}${formatCanonicalPath(route)}`,
         markdownUrl: `${origin}${mdPath}`,
       };
     });
@@ -324,7 +364,7 @@ async function handleDocsApi(request, env, url) {
     if (!rawPath) {
       return problemJson(400, "missing_path", "Bad Request", "Query parameter 'path' is required.", "Pass ?path=/docs/getting-started/quickstart or ?path=/.");
     }
-    const clean = rawPath.replace(/^https?:\/\/[^/]+/, "").replace(/\.md$/, "").replace(/\/+$/, "") || "/";
+    const clean = rawPath.replace(/^https?:\/\/[^/]+/, "").split(/[?#]/, 1)[0].replace(/\.md$/i, "").replace(/\/+$/, "") || "/";
     if (clean.includes("..")) {
       return problemJson(400, "invalid_path", "Bad Request", "Path must not contain traversal segments.", "Use a canonical route from /api/v1/pages.");
     }
@@ -337,7 +377,7 @@ async function handleDocsApi(request, env, url) {
         ? null
         : JSON.stringify({
             path: clean,
-            url: `${origin}${clean === "/docs/index" ? "/" : clean}`,
+            url: `${origin}${formatCanonicalPath(clean)}`,
             markdownUrl: `${origin}${found.mdPath}`,
             markdown: found.text,
           }),
@@ -404,7 +444,7 @@ async function handleMcp(request, env, url) {
       return jsonRpc({ content: [{ type: "text", text }], isError: !res.ok });
     }
     if (name === "read_page") {
-      const p = String(args.path || "").trim().replace(/^https?:\/\/[^/]+/, "").replace(/\.md$/, "").replace(/\/+$/, "") || "/";
+      const p = String(args.path || "").trim().replace(/^https?:\/\/[^/]+/, "").split(/[?#]/, 1)[0].replace(/\.md$/i, "").replace(/\/+$/, "") || "/";
       if (!p || p.includes("..")) return jsonRpc({ content: [{ type: "text", text: "Invalid path." }], isError: true });
       const found = await fetchMarkdownTwin(request, env, p);
       if (!found) return jsonRpc({ content: [{ type: "text", text: `No page at ${p}.` }], isError: true });
@@ -442,9 +482,19 @@ function withHsts(res, isLocal) {
 }
 
 async function handleRequest(request, env, url, isLocal, canonicalOrigin) {
-  const pathname = url.pathname;
+  const rawPathname = url.pathname;
+  const pathname = rawPathname.replace(/\/{2,}/g, "/");
+  const lowerPath = pathname.toLowerCase();
   const host = url.host;
   const isGetOrHead = request.method === "GET" || request.method === "HEAD";
+
+  // Never serve internal Cloudflare / edge control files publicly
+  if (BLOCKED_INTERNAL_PATHS.has(lowerPath)) {
+    return new Response("Not Found", {
+      status: 404,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" },
+    });
+  }
 
   // Upgrade non-GET/HEAD plain HTTP immediately (308 preserves POST method for /mcp)
   if (!isLocal && url.protocol === "http:" && !isGetOrHead) {
@@ -460,14 +510,14 @@ async function handleRequest(request, env, url, isLocal, canonicalOrigin) {
   if (pathname === "/mcp") return handleMcp(request, env, url);
 
   // Alias /.well-known/mcp and /.well-known/mcp.json to server-card.json
-  if (isGetOrHead && (pathname === "/.well-known/mcp" || pathname === "/.well-known/mcp.json")) {
+  if (isGetOrHead && (lowerPath === "/.well-known/mcp" || lowerPath === "/.well-known/mcp.json")) {
     if (!isLocal && url.protocol === "http:") {
       return canonicalRedirect(`${canonicalOrigin}${pathname}${url.search}`, 301, isLocal);
     }
     const res = await fetchStatic(request, env, "/.well-known/mcp/server-card.json");
     const headers = new Headers(res.headers);
-    if (res.ok) headers.set("Content-Type", "application/mcp-server-card+json; charset=utf-8");
-    return new Response(res.body, { status: res.status, headers });
+    if (res.ok || res.status === 304) headers.set("Content-Type", "application/mcp-server-card+json; charset=utf-8");
+    return new Response(res.status === 304 ? null : res.body, { status: res.status, headers });
   }
 
   // 1. Real HTTP 301/302 redirects from per-host _redirects (before trailing-slash strip for 1-hop)
@@ -475,31 +525,39 @@ async function handleRequest(request, env, url, isLocal, canonicalOrigin) {
     const rules = await getRedirects(request, env, host);
     const hit = matchRedirect(rules, pathname);
     if (hit) {
-      const target = hit.dest.startsWith("http") ? hit.dest : `${canonicalOrigin}${hit.dest}${url.search}`;
-      return canonicalRedirect(target, hit.code, isLocal);
+      const baseTarget = hit.dest.startsWith("http") ? hit.dest : `${canonicalOrigin}${hit.dest}`;
+      return canonicalRedirect(mergeRedirectTarget(baseTarget, url.search), hit.code, isLocal);
     }
   }
 
   // 1b. Canonicalize root aliases (/docs, /docs/, /index.html, /docs/index*) -> / in 1 hop
-  if (isGetOrHead && ROOT_ALIASES.has(pathname)) {
+  if (isGetOrHead && ROOT_ALIASES.has(lowerPath)) {
     return canonicalRedirect(`${canonicalOrigin}/${url.search}`, 301, isLocal);
   }
 
-  // 1c. Canonicalize /x/index.html, /x.html, and (when configured) trailing /x/ -> /x in 1 hop
-  if (isGetOrHead && pathname !== "/404.html" && !SKIP_CANONICAL_PREFIXES.some((p) => pathname.startsWith(p))) {
-    if (pathname.endsWith("/index.html")) {
+  // 1c. Canonicalize double slashes, /x/index.html, /x.html, and trailing slash in 1 hop
+  const lastSeg = pathname.replace(/\/+$/, "").split("/").pop() || "";
+  const isPageRoute = !lastSeg.includes(".");
+  if (isGetOrHead && lowerPath !== "/404.html" && !SKIP_CANONICAL_PREFIXES.some((p) => lowerPath.startsWith(p))) {
+    if (lowerPath.endsWith("/index.html")) {
       const base = pathname.slice(0, -"/index.html".length) || "/";
-      const target = !STRIP_TRAILING_SLASH && base !== "/" ? `${base}/` : base;
+      const target = formatCanonicalPath(base);
       return canonicalRedirect(`${canonicalOrigin}${target}${url.search}`, 301, isLocal);
     }
-    if (pathname.endsWith(".html")) {
+    if (lowerPath.endsWith(".html")) {
       const base = pathname.slice(0, -".html".length) || "/";
-      const target = !STRIP_TRAILING_SLASH && base !== "/" ? `${base}/` : base;
+      const target = formatCanonicalPath(base);
       return canonicalRedirect(`${canonicalOrigin}${target}${url.search}`, 301, isLocal);
     }
     if (STRIP_TRAILING_SLASH && pathname.length > 1 && pathname.endsWith("/")) {
       const target = pathname.replace(/\/+$/, "") || "/";
       return canonicalRedirect(`${canonicalOrigin}${target}${url.search}`, 301, isLocal);
+    }
+    if (!STRIP_TRAILING_SLASH && isPageRoute && pathname.length > 1 && !pathname.endsWith("/")) {
+      return canonicalRedirect(`${canonicalOrigin}${pathname}/${url.search}`, 301, isLocal);
+    }
+    if (rawPathname !== pathname) {
+      return canonicalRedirect(`${canonicalOrigin}${pathname}${url.search}`, 301, isLocal);
     }
   }
 
@@ -512,19 +570,17 @@ async function handleRequest(request, env, url, isLocal, canonicalOrigin) {
   if (MIME_OVERRIDES[pathname]) {
     const res = await fetchStatic(request, env);
     const headers = new Headers(res.headers);
-    if (res.ok) {
+    if (res.ok || res.status === 304) {
       headers.set("Content-Type", MIME_OVERRIDES[pathname]);
       if (pathname === "/openapi.json") {
         const caps = await getHostCapabilities(request, env, host);
         if (caps.apiCatalog) headers.set("Link", '</.well-known/api-catalog>; rel="api-catalog"');
       }
     }
-    return new Response(res.body, { status: res.status, headers });
+    return new Response(res.status === 304 ? null : res.body, { status: res.status, headers });
   }
 
   // 3. Content negotiation for extensionless page routes
-  const lastSeg = pathname.replace(/\/+$/, "").split("/").pop() || "";
-  const isPageRoute = !lastSeg.includes(".");
   if (isGetOrHead && isPageRoute) {
     const rep = negotiateAccept(request.headers.get("accept"));
     if (rep === "not_acceptable") {
@@ -576,48 +632,50 @@ async function handleRequest(request, env, url, isLocal, canonicalOrigin) {
     const htmlRes = await fetchStatic(request, env);
     const headers = new Headers(htmlRes.headers);
     headers.set("Vary", mergeVary(headers.get("vary"), "Accept"));
-    if (htmlRes.ok) {
-      const mdPath = clean === "/" || clean === "/docs" || clean === "/docs/index" ? "/docs/index.md" : `${clean}.md`;
+    if (htmlRes.status === 404) {
+      headers.set("X-Robots-Tag", "noindex");
+    } else if (htmlRes.ok || htmlRes.status === 304) {
+      const mdPath = clean === "/" || clean === ROUTE_BASE_DOCS || clean === `${ROUTE_BASE_DOCS}/index` ? `${ROUTE_BASE_DOCS}/index.md` : `${clean}.md`;
       const linkHeader = buildLinks(mdPath);
       if (linkHeader) headers.set("Link", linkHeader);
     }
-    return new Response(htmlRes.body, { status: htmlRes.status, headers });
+    return new Response(htmlRes.status === 304 ? null : htmlRes.body, { status: htmlRes.status, headers });
   }
 
   // 4. Keep raw Markdown twins (*.md / *.source.md) out of search indexes with canonical Link
-  if (pathname.endsWith(".md")) {
+  if (lowerPath.endsWith(".md")) {
     const res = await fetchStatic(request, env);
     const headers = new Headers(res.headers);
     headers.set("X-Robots-Tag", "noindex, follow");
-    if (res.ok && pathname !== "/404.md" && !pathname.startsWith("/.well-known/")) {
-      let canonPath;
+    if ((res.ok || res.status === 304) && lowerPath !== "/404.md" && !lowerPath.startsWith("/.well-known/")) {
+      let canonBase;
       if (
-        pathname === "/index.md" ||
-        pathname === "/docs/index.md" ||
-        pathname === "/index.source.md" ||
-        pathname === "/docs/index.source.md"
+        lowerPath === "/index.md" ||
+        lowerPath === `${ROUTE_BASE_DOCS}/index.md` ||
+        lowerPath === "/index.source.md" ||
+        lowerPath === `${ROUTE_BASE_DOCS}/index.source.md`
       ) {
-        canonPath = "/";
-      } else if (pathname.endsWith(".source.md")) {
-        canonPath = pathname.slice(0, -".source.md".length) || "/";
+        canonBase = "/";
+      } else if (lowerPath.endsWith(".source.md")) {
+        canonBase = pathname.slice(0, -".source.md".length) || "/";
       } else {
-        canonPath = pathname.slice(0, -".md".length) || "/";
+        canonBase = pathname.slice(0, -".md".length) || "/";
       }
-      if (!STRIP_TRAILING_SLASH && canonPath !== "/") canonPath = `${canonPath}/`;
-      headers.set("Link", `<${canonicalOrigin}${canonPath}>; rel="canonical"`);
+      headers.set("Link", `<${canonicalOrigin}${formatCanonicalPath(canonBase)}>; rel="canonical"`);
     }
-    return new Response(res.body, { status: res.status, headers });
+    return new Response(res.status === 304 ? null : res.body, { status: res.status, headers });
   }
 
-  // 5. Keep internal JSON/config manifests out of search indexes
+  // 5. Keep internal JSON/config manifests and 404.html out of search indexes
   if (
-    NOINDEX_STATIC_PATHS.has(pathname) ||
-    (pathname.startsWith("/search-index/") && pathname.endsWith(".json"))
+    lowerPath === "/404.html" ||
+    NOINDEX_STATIC_PATHS.has(lowerPath) ||
+    (lowerPath.startsWith("/search-index/") && lowerPath.endsWith(".json"))
   ) {
     const res = await fetchStatic(request, env);
     const headers = new Headers(res.headers);
     headers.set("X-Robots-Tag", "noindex, nofollow");
-    return new Response(res.body, { status: res.status, headers });
+    return new Response(res.status === 304 ? null : res.body, { status: res.status, headers });
   }
 
   return fetchStatic(request, env);
@@ -639,12 +697,17 @@ def write_cloudflare_worker(c: Compiler, output_dir: Path) -> list[str]:
     """Emit ``_worker.js`` for public, indexable docs sites with ``seo.siteUrl``."""
     target = output_dir / WORKER_FILE
     has_auth = docs_access.page_rules(c) is not None
-    if c._site_noindex() or not c._site_url() or has_auth:
+    if c._site_noindex() or not c._site_url() or has_auth or not (output_dir / "search-index.json").is_file():
         target.unlink(missing_ok=True)
         return []
+    import json
+
     strip_slash = "false" if c._trailing_slash() else "true"
-    target.write_text(
-        _WORKER_JS.replace("__AIUI_STRIP_TRAILING_SLASH__", strip_slash),
-        encoding="utf-8",
+    docs_base = (c.config.site.route_base_docs or "/docs").rstrip("/") or "/docs"
+    rendered = (
+        _WORKER_JS
+        .replace("__AIUI_STRIP_TRAILING_SLASH__", strip_slash)
+        .replace("__AIUI_ROUTE_BASE_DOCS__", json.dumps(docs_base))
     )
+    target.write_text(rendered, encoding="utf-8")
     return [WORKER_FILE]

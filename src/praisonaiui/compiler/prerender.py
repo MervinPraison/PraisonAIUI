@@ -260,7 +260,7 @@ def markdown_to_semantic_html(
             i += 1
             continue
 
-        # Heading (enforce single <h1> per document)
+        # Heading (enforce single <h1> per document; support {#custom-id})
         hm = _HEADING_RE.match(stripped)
         if hm:
             flush_para()
@@ -272,7 +272,11 @@ def markdown_to_semantic_html(
                     level = 2
                 else:
                     seen_h1 = True
-            out.append(f"<h{level}>{inline(hm.group(2))}</h{level}>")
+            from praisonaiui.compiler.agent_markdown import heading_id
+
+            htext, hid = heading_id(hm.group(2))
+            id_attr = f' id="{html.escape(hid, quote=True)}"' if hid else ""
+            out.append(f"<h{level}{id_attr}>{inline(htext)}</h{level}>")
             i += 1
             continue
 
@@ -417,7 +421,16 @@ def _render_visual_diagram_html(yaml_text: str) -> str | None:
     try:
         data = yaml.safe_load(yaml_text)
     except yaml.YAMLError:
-        return None
+        # Tolerate unquoted '?' inside YAML flow mappings (e.g. {title: Who publishes this?})
+        fixed = re.sub(
+            r'([{\s,][A-Za-z0-9_-]+:\s*)([^"\',{}]*\?[^"\',{}]*)',
+            lambda m: f'{m.group(1)}"{m.group(2).strip()}"',
+            yaml_text,
+        )
+        try:
+            data = yaml.safe_load(fixed)
+        except yaml.YAMLError:
+            return None
     if not isinstance(data, dict):
         return None
 

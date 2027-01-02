@@ -338,11 +338,14 @@ def build_static_mcp_files(c: Compiler, site_url: str) -> dict[str, dict]:
     }
 
 
-def write_docs_api_files(c: Compiler, output_dir: Path, indent: int | None) -> list[str]:
+def write_docs_api_files(
+    c: Compiler, output_dir: Path, indent: int | None, nav: dict | None = None
+) -> list[str]:
     """Emit built-in Docs API OpenAPI/catalog and static MCP discovery files when applicable."""
     site_url = c._site_url()
     has_auth = docs_access.page_rules(c) is not None
-    if c._site_noindex() or not site_url or has_auth:
+    has_pages = nav is None or any(not p.get("noindex") for p in c._collect_nav_pages(nav))
+    if c._site_noindex() or not site_url or has_auth or not has_pages:
         return []
 
     written: list[str] = []

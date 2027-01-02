@@ -435,8 +435,9 @@ def create_site_app(
 
         if "." in rel.rsplit("/", 1)[-1] or not prefers_markdown(Headers(scope=scope).get("accept", "")):
             return None
-        page = root / (f"{rel}.html" if rel else "index.html")
-        if not (_is_safe_path(page, root) and page.is_file()):
+        candidates = [root / "index.html"] if not rel else [root / f"{rel}.html", root / rel / "index.html"]
+        page = next((p for p in candidates if _is_safe_path(p, root) and p.is_file()), None)
+        if not page:
             return None
         twin = markdown_twin(page.read_text(encoding="utf-8"), base)
         md = root / twin.lstrip("/") if twin else None
@@ -485,6 +486,13 @@ def create_site_app(
         path = scope.get("path", "/")
         method = scope.get("method", "GET")
         rel = path.strip("/")
+        lower_path = path.lower()
+        # Never expose Cloudflare / Pages internal edge control files
+        if lower_path in ("/_worker.js", "/_redirects", "/_headers"):
+            await PlainTextResponse(
+                "Not Found", status_code=404, headers={"X-Robots-Tag": "noindex, nofollow"}
+            )(scope, receive, send)
+            return
         # Public read-only Docs API (/api/v1/search, /api/v1/pages, /api/v1/page)
         if path.startswith("/api/v1/"):
             await _serve_docs_api(scope)(scope, receive, send)
@@ -566,6 +574,11 @@ def create_site_app(
                             "Vary": "Accept",
                             "x-markdown-tokens": str(approx_tokens),
                         }
+                        page_cands = [root / "index.html"] if not rel else [root / f"{rel}.html", root / rel / "index.html"]
+                        page_html = next((p for p in page_cands if _is_safe_path(p, root) and p.is_file()), None)
+                        link = _link_header(scope, page_html) if page_html else ""
+                        if link:
+                            headers["Link"] = link
                         response = FileResponse(
                             str(md), media_type="text/markdown; charset=utf-8", headers=headers
                         )
@@ -606,6 +619,35 @@ def create_site_app(
                 html_404 = root / "404.html"
                 if rel and not has_file(rel) and _is_safe_path(html_404, root) and html_404.is_file():
                     await (await _html_file(scope, html_404, status_code=404))(scope, receive, send)
+                    return
+            # Raw *.md / *.source.md files and internal JSON manifests stay out of search indexes.
+            if lower_path.endswith(".md"):
+                md_target = root / rel
+                if _is_safe_path(md_target, root) and md_target.is_file():
+                    hdrs = {"Cache-Control": "no-cache", "X-Robots-Tag": "noindex, follow"}
+                    if lower_path != "/404.md" and not lower_path.startswith("/.well-known/"):
+                        canon = "/" if lower_path in ("/index.md", "/docs/index.md", "/index.source.md", "/docs/index.source.md") else (
+                            path[: -len(".source.md")] if lower_path.endswith(".source.md") else path[: -len(".md")]
+                        ) or "/"
+                        hdrs["Link"] = f'<{base}{canon}>; rel="canonical"'
+                    response = FileResponse(str(md_target), media_type="text/markdown; charset=utf-8", headers=hdrs)
+                    await (await gzip_file_response(response, scope))(scope, receive, send)
+                    return
+            if (
+                lower_path in (
+                    "/route-manifest.json", "/docs-nav.json", "/ui-config.json",
+                    "/search-index.json", "/plugins/plugins.json", "/aiui-manifest.json",
+                )
+                or (lower_path.startswith("/search-index/") and lower_path.endswith(".json"))
+            ):
+                json_target = root / rel
+                if _is_safe_path(json_target, root) and json_target.is_file():
+                    response = FileResponse(
+                        str(json_target),
+                        media_type="application/json; charset=utf-8",
+                        headers={"Cache-Control": "no-cache", "X-Robots-Tag": "noindex, nofollow"},
+                    )
+                    await (await gzip_file_response(response, scope))(scope, receive, send)
                     return
         try:
             await site(scope, receive, send)

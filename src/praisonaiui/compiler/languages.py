@@ -82,12 +82,14 @@ def apply(nav: dict, navigation, base: str) -> tuple[dict[str, str], set[str]]:
         if item.get("noindex") or is_noindex(seo.get("robots")):
             continue
         alts = {lg.language: find(f"{root}/{s}{rest}" if s else root + rest) for lg, s in langs if not lg.hidden}
-        alts = {c: p for c, p in alts.items() if p and not items[p].get("noindex")}
+        alts = {
+            c: p for c, p in alts.items()
+            if p and not items[p].get("noindex") and not is_noindex((items[p].get("seo") or {}).get("robots"))
+        }
         if len(alts) > 1:
             default = next(lg.language for lg, s in langs if not s)
             extra = {f"{HREFLANG}{c}": p for c, p in alts.items()}
-            if default in alts:
-                extra[f"{HREFLANG}x-default"] = alts[default]
+            extra[f"{HREFLANG}x-default"] = alts[default] if default in alts else next(iter(alts.values()))
             item["seo"] = {**extra, **seo}
     return code, other
 

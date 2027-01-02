@@ -218,7 +218,7 @@ def json_ld(page: dict, site: dict) -> dict:
     }
     if not is_home:
         article["mainEntityOfPage"] = page["url"]
-    for key in ("dateModified", "keywords", "image"):
+    for key in ("dateModified", "datePublished", "inLanguage", "keywords", "image"):
         if page.get(key):
             article[key] = page[key]
     graph = [org, website, article]
