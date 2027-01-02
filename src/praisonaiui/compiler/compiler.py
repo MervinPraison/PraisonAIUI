@@ -179,6 +179,8 @@ class Compiler:
             errors = "; ".join(e.message for e in validation.errors)
             return CompileResult(success=False, files=[], error=f"Validation failed: {errors}")
         self._api, self._api_sources = self._api_reference(validation.api_specs), {}
+        self._lastmod_cache = {}
+        self._has_llms = False
 
         # Install component dependencies if specified
         if self.config.dependencies and self.config.dependencies.shadcn:
@@ -293,6 +295,12 @@ class Compiler:
         # Generate per-route HTML pages (SPA fallback + SEO)
         if self.config.content and self.config.content.docs:
             base, site = self.config.site.route_base_docs, self._site_url() or self.url_base
+            self._has_llms = (
+                bool(self._site_url())
+                and not self._site_noindex()
+                and docs_access.page_rules(self) is None
+                and any(not p.get("noindex") for p in self._collect_nav_pages(nav))
+            )
             files.extend(write_directory_pages(nav, output_dir, base, site))
             files.extend(self._write_feeds(output_dir, nav))
             route_files = self._generate_route_pages(output_dir, nav)
@@ -307,7 +315,7 @@ class Compiler:
             files.extend(self._generate_search_index(output_dir, nav))
             files.extend(docs_access.write(self, output_dir))
             files.extend(self._write_root_agent_files(output_dir))
-            files.extend(cloudflare_worker.write_cloudflare_worker(self, output_dir))
+            files.extend(cloudflare_worker.write_cloudflare_worker(self, output_dir, nav=nav))
             self._patch_homepage_seo(output_dir, nav)
             self._patch_not_found_page(output_dir)
             warnings.extend(self._unlisted_manual_warnings)
@@ -1488,7 +1496,10 @@ class Compiler:
 
             # Add canonical URL, OG tags, and semantic no-JS SSR HTML before </head>
             tags = self._page_tags(path, page_title, page_desc, page)
-            rendered_title = tags.get("og:title") or page_title
+            has_og_title_override = "og:title" in (page.get("seo") or {}) or "og:title" in head.clean(
+                self.config.seo.metatags if self.config.seo else None
+            )
+            rendered_title = page_title if has_og_title_override else (tags.get("og:title") or page_title)
             # Replace <title> (honor seo.titleTemplate consistently with og:title)
             html = html.replace(
                 "<title>Documentation</title>",
@@ -1710,7 +1721,11 @@ class Compiler:
             loc = self._page_url(path)
             canon_override = (page.get("seo") or {}).get("canonical")
             if canon_override:
-                resolved_canon = self._page_url(canon_override) if canon_override.startswith("/") else canon_override
+                resolved_canon = (
+                    self._page_url(canon_override)
+                    if canon_override.startswith("/") and not canon_override.startswith("//")
+                    else canon_override
+                )
                 if resolved_canon != loc:
                     continue  # non-canonical page pointing elsewhere: keep out of sitemap.xml
             lastmod = self._resolve_lastmod(self._resolve_md_source(path), page)
@@ -2083,8 +2098,10 @@ class Compiler:
         tags = head.merge(tags, overrides, self._absolute_url)
         for key in ("canonical", "og:url"):
             ov = overrides.get(key)
-            if isinstance(ov, str) and ov.startswith("/"):
+            if isinstance(ov, str) and ov.startswith("/") and not ov.startswith("//"):
                 tags[key] = self._page_url(ov)
+        if "canonical" in overrides and "og:url" not in overrides and "canonical" in tags:
+            tags["og:url"] = tags["canonical"]
         for key, value in page.get("seo", {}).items():  # translations: URLs as the canonical writes them
             if key.startswith(lang.HREFLANG) and value.startswith("/"):
                 tags[key] = self._page_url(value)
@@ -2130,7 +2147,7 @@ class Compiler:
         """``<link rel="alternate">`` tags for page Markdown and site ``llms.txt``."""
         href = self._escape_html(self._md_url(path))
         tags = f'  <link rel="alternate" type="text/markdown" href="{href}" />'
-        if self._site_url() and not self._site_noindex():
+        if getattr(self, "_has_llms", False):
             llms_href = self._escape_html(self._absolute_url("/llms.txt"))
             tags += f'\n  <link rel="alternate" type="text/plain" href="{llms_href}" title="LLMs index" />'
         return tags

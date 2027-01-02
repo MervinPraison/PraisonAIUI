@@ -32,7 +32,7 @@ const PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const ERROR_TTL_MS = 15 * 1000;
 const STRIP_TRAILING_SLASH = __AIUI_STRIP_TRAILING_SLASH__;
-const ROUTE_BASE_DOCS = __AIUI_ROUTE_BASE_DOCS__;
+const ROUTE_BASE_DOCS = (__AIUI_ROUTE_BASE_DOCS__).toLowerCase();
 const HSTS_HEADER = "max-age=31536000; includeSubDomains";
 const ROOT_ALIASES = new Set([
   ROUTE_BASE_DOCS,
@@ -41,7 +41,7 @@ const ROOT_ALIASES = new Set([
   `${ROUTE_BASE_DOCS}/index/`,
   `${ROUTE_BASE_DOCS}/index.html`,
   "/index.html",
-]);
+].filter((p) => p && p !== "/"));
 const BLOCKED_INTERNAL_PATHS = new Set(["/_worker.js", "/_redirects", "/_headers"]);
 const NOINDEX_STATIC_PATHS = new Set([
   "/route-manifest.json",
@@ -458,7 +458,7 @@ async function handleMcp(request, env, url) {
       if (!res.ok) return jsonRpc({ content: [{ type: "text", text: "No search index available." }], isError: true });
       const hits = searchIndexPages(await res.json(), q, limit);
       const text = hits.length
-        ? hits.map((h, i) => `${i + 1}. ${h.t}\n   path: ${h.p}\n   url: ${origin}${h.p}`).join("\n")
+        ? hits.map((h, i) => `${i + 1}. ${h.t}\n   path: ${h.p}\n   url: ${origin}${formatCanonicalPath(h.p)}`).join("\n")
         : `No pages match ${JSON.stringify(q)}.`;
       return jsonRpc({ content: [{ type: "text", text }], isError: false });
     }
@@ -501,7 +501,7 @@ async function handleRequest(request, env, url, isLocal, canonicalOrigin) {
   const isGetOrHead = request.method === "GET" || request.method === "HEAD";
 
   // Never serve internal Cloudflare / edge control files publicly
-  if (BLOCKED_INTERNAL_PATHS.has(lowerPath)) {
+  if (BLOCKED_INTERNAL_PATHS.has(lowerPath.replace(/\/+$/, ""))) {
     return new Response("Not Found", {
       status: 404,
       headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex, nofollow" },
@@ -705,17 +705,18 @@ export default {
 '''
 
 
-def write_cloudflare_worker(c: Compiler, output_dir: Path) -> list[str]:
+def write_cloudflare_worker(c: Compiler, output_dir: Path, nav: dict | None = None) -> list[str]:
     """Emit ``_worker.js`` for public, indexable docs sites with ``seo.siteUrl``."""
     target = output_dir / WORKER_FILE
     has_auth = docs_access.page_rules(c) is not None
-    if c._site_noindex() or not c._site_url() or has_auth or not (output_dir / "search-index.json").is_file():
+    has_pages = nav is None or any(not p.get("noindex") for p in c._collect_nav_pages(nav))
+    if c._site_noindex() or not c._site_url() or has_auth or not has_pages:
         target.unlink(missing_ok=True)
         return []
     import json
 
     strip_slash = "false" if c._trailing_slash() else "true"
-    docs_base = (c.config.site.route_base_docs or "/docs").rstrip("/") or "/docs"
+    docs_base = (c.config.site.route_base_docs or "/docs").strip().rstrip("/") or "/docs"
     rendered = (
         _WORKER_JS
         .replace("__AIUI_STRIP_TRAILING_SLASH__", strip_slash)

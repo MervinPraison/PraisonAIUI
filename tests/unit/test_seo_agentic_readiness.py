@@ -490,70 +490,41 @@ def test_worker_canonical_headers_diagram_ssr_lede_dedup_and_git_lastmod(
         encoding="utf-8",
     )
 
-    # Simulate a git repo where guide.md has a real commit date and custom.md hits a shallow boundary.
     monkeypatch.setattr(page_meta, "git_root", lambda _start: str(tmp_path))
-    monkeypatch.setattr(
-        page_meta,
-        "git_last_updated",
-        lambda p: "2026-04-15" if p.name == "guide.md" else None,
-    )
+    monkeypatch.setattr(page_meta, "git_last_updated", lambda p: "2026-04-15" if p.name == "guide.md" else None)
 
-    cfg = Config.model_validate({
+    base_cfg = {
         "site": {"title": "Subdomain Docs"},
-        "seo": {"siteUrl": "https://sub.praison.ai"},
         "content": {"docs": {"dir": "docs"}},
         "templates": {"docs": {"layout": "Default", "slots": {}}},
         "routes": [{"match": "/docs/**", "template": "docs"}],
-    })
+    }
     out = tmp_path / "site"
-    res = Compiler(cfg, base_path=tmp_path).compile(out)
-    assert res.success, res.error
-
-    # 1. Worker emits HTTPS/HSTS, canonical redirects, noindex+canonical on .md, and noindex on internal JSONs.
+    assert Compiler(Config.model_validate({**base_cfg, "seo": {"siteUrl": "https://sub.praison.ai"}}), base_path=tmp_path).compile(out).success
     worker = (out / "_worker.js").read_text(encoding="utf-8")
-    assert "const STRIP_TRAILING_SLASH = true;" in worker
-    assert "Strict-Transport-Security" in worker
-    assert "ROOT_ALIASES" in worker
-    assert "NOINDEX_STATIC_PATHS" in worker
-    assert 'headers.set("X-Robots-Tag", "noindex, follow")' in worker
-    assert 'rel="canonical"' in worker
+    for needle in ("const STRIP_TRAILING_SLASH = true;", "Strict-Transport-Security", "ROOT_ALIASES", "NOINDEX_STATIC_PATHS", 'headers.set("X-Robots-Tag", "noindex, follow")', 'rel="canonical"'):
+        assert needle in worker
 
-    # Trailing-slash sites preserve trailing slashes in _worker.js.
-    cfg_ts = Config.model_validate({
-        "site": {"title": "Subdomain Docs"},
-        "seo": {"siteUrl": "https://sub.praison.ai", "trailingSlash": True},
-        "content": {"docs": {"dir": "docs"}},
-        "templates": {"docs": {"layout": "Default", "slots": {}}},
-        "routes": [{"match": "/docs/**", "template": "docs"}],
-    })
+    # Trailing-slash sites preserve trailing slashes AND search.enabled=False still emits _worker.js.
     out_ts = tmp_path / "site_ts"
+    cfg_ts = Config.model_validate({**base_cfg, "seo": {"siteUrl": "https://sub.praison.ai", "trailingSlash": True}, "search": {"enabled": False}})
     assert Compiler(cfg_ts, base_path=tmp_path).compile(out_ts).success
     assert "const STRIP_TRAILING_SLASH = false;" in (out_ts / "_worker.js").read_text(encoding="utf-8")
 
-    # 2. Auto-extracted description duplicating opening paragraph is NOT repeated as blockquote;
-    #    distinct frontmatter description IS preserved.
-    guide_md = (out / "docs" / "guide.md").read_text(encoding="utf-8")
-    assert "> Install the package" not in guide_md
-    custom_md = (out / "docs" / "custom.md").read_text(encoding="utf-8")
-    assert "> Distinct summary for search snippets." in custom_md
+    # Auto-extracted description duplicating opening paragraph is omitted; distinct frontmatter description stays.
+    assert "> Install the package" not in (out / "docs" / "guide.md").read_text(encoding="utf-8")
+    assert "> Distinct summary for search snippets." in (out / "docs" / "custom.md").read_text(encoding="utf-8")
 
     guide_html = (out / "docs" / "guide.html").read_text(encoding="utf-8")
     ssr = guide_html.split("<!--aiui-ssr-start-->", 1)[1].split("<!--aiui-ssr-end-->", 1)[0]
-    assert "<blockquote>" not in ssr
-    # 3. Diagram YAML renders as semantic <figure> in SSR with safe links, while .source.md keeps YAML.
-    assert '<figure class="aiui-ssr-diagram">' in ssr
-    assert "<figcaption>Install Flow</figcaption>" in ssr
-    assert 'href="https://example.com/install"' in ssr
-    assert "javascript:alert" not in ssr
-    assert "language-diagram" not in ssr
+    assert "<blockquote>" not in ssr and '<figure class="aiui-ssr-diagram">' in ssr and "<figcaption>Install Flow</figcaption>" in ssr
+    assert 'href="https://example.com/install"' in ssr and "javascript:alert" not in ssr and "language-diagram" not in ssr
     assert "```diagram" in (out / "docs" / "guide.source.md").read_text(encoding="utf-8")
 
-    # 4. Sitemap uses real git date even with lastUpdated=False, omits shallow-boundary pages, and sets dateModified.
     sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
     assert "<loc>https://sub.praison.ai/docs/guide</loc><lastmod>2026-04-15</lastmod>" in sitemap
     assert "<loc>https://sub.praison.ai/docs/custom</loc></url>" in sitemap
-    guide_graph = _graph(guide_html)
-    assert guide_graph["TechArticle"]["dateModified"] == "2026-04-15"
+    assert _graph(guide_html)["TechArticle"]["dateModified"] == "2026-04-15"
 
 
 def test_mkdocs_blocks_yaml_question_worker_search_key_and_site_app_noindex(tmp_path: Path) -> None:
@@ -590,13 +561,15 @@ def test_mkdocs_blocks_yaml_question_worker_search_key_and_site_app_noindex(tmp_
     # Worker searches section body under `s.x`, blocks internal control files, and uses custom routeBaseDocs.
     worker = (out / "_worker.js").read_text(encoding="utf-8")
     assert "s.x || s.b" in worker
-    assert 'const ROUTE_BASE_DOCS = "/guide";' in worker
-    assert "BLOCKED_INTERNAL_PATHS" in worker
+    assert 'const ROUTE_BASE_DOCS = ("/guide").toLowerCase();' in worker
+    assert "SECURITY_HEADERS" in worker and "BLOCKED_INTERNAL_PATHS" in worker
 
     # MkDocs admonitions/tabs, {#id}, and unquoted '?' YAML flow mappings render cleanly in SSR.
     guide_html = (out / "guide" / "guide.html").read_text(encoding="utf-8")
     ssr = guide_html.split("<!--aiui-ssr-start-->", 1)[1].split("<!--aiui-ssr-end-->", 1)[0]
     assert "<title>Install — Acme Docs</title>" in guide_html
+    assert 'rel="alternate" type="text/plain"' in guide_html and 'href="#main-content"' in ssr
+    assert _graph(guide_html)["TechArticle"]["author"]
     assert 'id="steps-top"' in ssr and "{#steps-top}" not in ssr
     assert "!!! note" not in ssr and '=== "pip"' not in ssr
     assert "Who publishes this site?" in ssr and "language-diagram" not in ssr
@@ -605,12 +578,12 @@ def test_mkdocs_blocks_yaml_question_worker_search_key_and_site_app_noindex(tmp_
     sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
     assert "/guide/alias" not in sitemap
 
-    # site_app parity: blocks /_worker.js and /_headers (404), adds X-Robots-Tag on .md and internal JSONs.
     client = TestClient(create_site_app(out, mode="full"))
-    assert client.get("/_worker.js").status_code == 404
-    assert client.get("/_headers").status_code == 404
+    for blocked in ("/_worker.js", "http://testserver//_worker.js", "/_worker.js/", "/_headers", "http://testserver//_headers"):
+        assert client.get(blocked).status_code == 404
+    assert client.get("/guide/%E6%97%A5%E6%9C%AC.md").status_code == 404
     r_md = client.get("/guide/guide.md")
-    assert r_md.status_code == 200 and "noindex" in r_md.headers.get("x-robots-tag", "")
-    assert 'rel="canonical"' in r_md.headers.get("link", "")
-    r_rm = client.get("/route-manifest.json")
-    assert r_rm.status_code == 200 and "noindex" in r_rm.headers.get("x-robots-tag", "")
+    assert r_md.status_code == 200 and "noindex" in r_md.headers.get("x-robots-tag", "") and 'rel="canonical"' in r_md.headers.get("link", "")
+    for internal in ("/route-manifest.json", "http://testserver//route-manifest.json", "/ui-config.json"):
+        r_int = client.get(internal)
+        assert r_int.status_code == 200 and "noindex" in r_int.headers.get("x-robots-tag", "")

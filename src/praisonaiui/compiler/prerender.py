@@ -370,7 +370,7 @@ def _plain_html_text(fragment: str) -> str:
 
 def _dedup_leading_blockquote(nodes: list[str]) -> list[str]:
     """Drop an opening ``<blockquote><p>X</p></blockquote>`` duplicated by the next ``<p>``."""
-    idx = 1 if nodes and nodes[0].startswith("<h1>") else 0
+    idx = 1 if nodes and re.match(r"<h1[\s>]", nodes[0]) else 0
     if (
         len(nodes) >= idx + 4
         and nodes[idx] == "<blockquote>"
@@ -385,8 +385,8 @@ def _dedup_leading_blockquote(nodes: list[str]) -> list[str]:
     return nodes
 
 
-def _diagram_items_html(items: object) -> str:
-    if not isinstance(items, list):
+def _diagram_items_html(items: object, _depth: int = 0) -> str:
+    if not isinstance(items, list) or _depth > 16:
         return ""
     lis: list[str] = []
     for entry in items:
@@ -408,7 +408,7 @@ def _diagram_items_html(items: object) -> str:
             nested = ""
             for child_key in ("children", "items", "nodes", "steps"):
                 if entry.get(child_key):
-                    nested += _diagram_items_html(entry[child_key])
+                    nested += _diagram_items_html(entry[child_key], _depth + 1)
             if parts or nested:
                 lis.append(f"<li>{' — '.join(parts)}{nested}</li>")
     return f"<ul>{''.join(lis)}</ul>" if lis else ""
@@ -423,7 +423,7 @@ def _render_visual_diagram_html(yaml_text: str) -> str | None:
     except yaml.YAMLError:
         # Tolerate unquoted '?' inside YAML flow mappings (e.g. {title: Who publishes this?})
         fixed = re.sub(
-            r'([{\s,][A-Za-z0-9_-]+:\s*)([^"\',{}]*\?[^"\',{}]*)',
+            r'([{\s,][A-Za-z0-9_-]+:\s*)([^"\',{}\r\n]*\?[^"\',{}\r\n]*)',
             lambda m: f'{m.group(1)}"{m.group(2).strip()}"',
             yaml_text,
         )
@@ -481,7 +481,7 @@ def render_docs_home_html(
     # Plain docs/index.md without `layout: home`: render body directly without duplicating title/description.
     if not docs_home and body_html.strip():
         cleaned = body_html.strip()
-        if "<h1>" in cleaned:
+        if re.search(r"<h1[\s>]", cleaned):
             return cleaned
         lead = f"<h1>{html.escape(site_title)}</h1>"
         if site_desc:
@@ -539,9 +539,9 @@ def render_docs_home_html(
         cleaned = body_html
         # Strip redundant leading <h1>{site_title}</h1> + <blockquote> description injected by agent_markdown.
         if docs_home:
-            cleaned = re.sub(r"^\s*<h1>.*?</h1>\s*(?:<blockquote>\s*<p>.*?</p>\s*</blockquote>\s*)?", "", cleaned, count=1, flags=re.S)
+            cleaned = re.sub(r"^\s*<h1\b[^>]*>.*?</h1>\s*(?:<blockquote>\s*<p>.*?</p>\s*</blockquote>\s*)?", "", cleaned, count=1, flags=re.S)
         # Demote any remaining <h1> to <h2> so the page has strictly one <h1>.
-        cleaned = re.sub(r"<h1>(.*?)</h1>", r"<h2>\1</h2>", cleaned, flags=re.S)
+        cleaned = re.sub(r"<h1(\b[^>]*)>(.*?)</h1>", r"<h2\1>\2</h2>", cleaned, flags=re.S)
         if cleaned.strip():
             parts.append(cleaned.strip())
 
