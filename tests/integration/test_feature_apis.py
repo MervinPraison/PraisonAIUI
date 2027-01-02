@@ -400,6 +400,11 @@ class TestI18nAPI:
         r = client.get("/api/i18n/locale")
         assert r.status_code == 200
 
+    def test_traditional_chinese_strings(self, client):
+        r = client.get("/api/i18n/strings/zh-TW")
+        assert r.status_code == 200
+        assert r.json()["count"] == 36
+
 
 # ===========================================================================
 # Hooks
