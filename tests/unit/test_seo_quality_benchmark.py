@@ -126,16 +126,23 @@ def test_external_cli_output_parsers_normalize_scores() -> None:
     assert parse_external_tool_output("is-agentic", '{"score": 100}') == {
         "tool": "is-agentic", "score": 100, "grade": "A+", "ok": True,
     }
+    assert parse_external_tool_output("seomator", 'log {not json}\n{"overallScore": 98}')["score"] == 98
+    assert parse_external_tool_output("geo-audit", '{"score": true}')["ok"] is False
 
 
 def test_benchmark_input_guards_and_cli_runner(tmp_path: Path) -> None:
     out = _build_benchmark_site(tmp_path)
     with pytest.raises(ValueError, match="escapes output_dir"):
         evaluate_site_build(out, sample_route="../../etc/passwd")
-    with pytest.raises(ValueError, match="http\\(s\\) URL"):
-        run_external_benchmarks("--malicious-flag")
-    with pytest.raises(ValueError, match="http\\(s\\) URL"):
-        run_external_benchmarks("file:///etc/passwd")
+    with pytest.raises(ValueError, match="escapes output_dir"):
+        evaluate_site_build(out, docs_base="../../etc")
+    with pytest.raises(FileNotFoundError, match="sample_route not found"):
+        evaluate_site_build(out, sample_route="/docs/nonexistent")
+    for bad_url in ("--malicious-flag", "file:///etc/passwd", "https://--help", "https://user:pass@example.com", "https://a.com/x y"):
+        with pytest.raises(ValueError, match="http\\(s\\) URL"):
+            run_external_benchmarks(bad_url)
+    with pytest.raises(ValueError, match="Unknown benchmark tool"):
+        run_external_benchmarks("https://ui.praison.ai", tools=("nonexistent-tool",))
 
     repo_root = Path(__file__).resolve().parents[2]
     script = repo_root / "scripts" / "seo_benchmark.py"

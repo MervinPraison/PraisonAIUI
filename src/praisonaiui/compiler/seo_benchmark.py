@@ -11,14 +11,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import subprocess
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Sequence
 from urllib.parse import urlparse
-
-from starlette.testclient import TestClient
 
 from praisonaiui.compiler import boot_data
 from praisonaiui.http_guard import strip_page_content
@@ -86,6 +85,13 @@ def evaluate_site_build(
     docs_base: str = "/docs",
 ) -> dict[str, Any]:
     """Score a compiled PraisonAIUI build directory (0–100) across 5 quality pillars."""
+    try:
+        from starlette.testclient import TestClient
+    except (ImportError, RuntimeError) as exc:
+        raise RuntimeError(
+            "evaluate_site_build requires httpx (`pip install httpx` or `pip install 'aiui[dev]'`)."
+        ) from exc
+
     checks: list[BenchmarkCheck] = []
     root = output_dir.resolve()
 
@@ -94,25 +100,46 @@ def evaluate_site_build(
 
     index_path = output_dir / "index.html"
     home_html = index_path.read_text(encoding="utf-8") if index_path.is_file() else ""
-    docs_dir = output_dir / docs_base.strip("/")
-    inner_files = sorted(
-        p for p in docs_dir.rglob("*.html")
-        if p.name != "index.html" and '<meta http-equiv="refresh"' not in p.read_text(encoding="utf-8")
-    ) if docs_dir.is_dir() else []
+    docs_dir = (root / docs_base.strip("/")).resolve()
+    if not docs_dir.is_relative_to(root):
+        raise ValueError(f"docs_base escapes output_dir: {docs_base!r}")
 
-    if sample_route:
-        candidate = (root / f"{sample_route.lstrip('/')}.html").resolve()
-        if not candidate.is_relative_to(root):
-            raise ValueError(f"sample_route escapes output_dir: {sample_route!r}")
-        sample_file: Path | None = candidate
-    else:
-        sample_file = inner_files[0] if inner_files else None
+    sample_file: Path | None = None
+    if sample_route is not None:
+        rel_route = sample_route.strip("/").removesuffix(".html")
+        candidates = (
+            [root / "index.html"]
+            if not rel_route
+            else [root / f"{rel_route}.html", root / rel_route / "index.html"]
+        )
+        for cand in candidates:
+            resolved = cand.resolve()
+            if not resolved.is_relative_to(root):
+                raise ValueError(f"sample_route escapes output_dir: {sample_route!r}")
+            if resolved.is_file():
+                sample_file = resolved
+                break
+        if sample_file is None:
+            raise FileNotFoundError(f"sample_route not found in build output: {sample_route!r}")
+    elif docs_dir.is_dir():
+        for p in sorted(docs_dir.rglob("*.html")):
+            if p == docs_dir / "index.html":
+                continue
+            if '<meta http-equiv="refresh"' not in p.read_text(encoding="utf-8"):
+                sample_file = p.resolve()
+                break
+
     sample_html = sample_file.read_text(encoding="utf-8") if sample_file and sample_file.is_file() else ""
-    sample_path = (
-        "/" + sample_file.resolve().relative_to(root).as_posix().removesuffix(".html")
-        if sample_file and sample_file.is_file()
-        else None
-    )
+    if sample_file and sample_file.is_file():
+        rel_posix = sample_file.relative_to(root).as_posix()
+        if rel_posix == "index.html":
+            sample_path: str | None = "/"
+        elif rel_posix.endswith("/index.html"):
+            sample_path = "/" + rel_posix.removesuffix("/index.html")
+        else:
+            sample_path = "/" + rel_posix.removesuffix(".html")
+    else:
+        sample_path = None
 
     # ── 1. Technical SEO & Crawlability (25 pts) ──
     home_canon = _CANONICAL_RE.search(home_html)
@@ -130,21 +157,23 @@ def evaluate_site_build(
 
     sitemap_path = output_dir / "sitemap.xml"
     sitemap_xml = sitemap_path.read_text(encoding="utf-8") if sitemap_path.is_file() else ""
+    lastmod_ok = ("<lastmod>" not in sitemap_xml) or bool(re.search(r"<lastmod>\d{4}-\d{2}-\d{2}", sitemap_xml))
     add(
         "seo.sitemap_valid",
         "seo",
         5,
-        "<urlset" in sitemap_xml and "<loc>https://" in sitemap_xml and "<lastmod>" in sitemap_xml,
+        "<urlset" in sitemap_xml and "<loc>https://" in sitemap_xml and lastmod_ok,
         f"bytes={len(sitemap_xml)}",
     )
 
     robots_path = output_dir / "robots.txt"
     robots_txt = robots_path.read_text(encoding="utf-8") if robots_path.is_file() else ""
+    blocks_root = bool(re.search(r"(?m)^Disallow:\s*/\s*$", robots_txt))
     add(
         "seo.robots_ai_allowed",
         "seo",
         5,
-        "Sitemap:" in robots_txt and "Disallow: /\n" not in robots_txt,
+        "Sitemap:" in robots_txt and not blocks_root,
         f"bytes={len(robots_txt)}",
     )
 
@@ -201,6 +230,10 @@ def evaluate_site_build(
         r_404_html = client.get("/__aiui-bench-404__")
 
     vary_tokens = {v.strip().lower() for v in r_md.headers.get("vary", "").split(",")}
+    try:
+        md_tokens = int(r_md.headers.get("x-markdown-tokens", "0"))
+    except ValueError:
+        md_tokens = 0
     add(
         "agentic.markdown_negotiation",
         "agentic",
@@ -208,7 +241,7 @@ def evaluate_site_build(
         r_md.status_code == 200
         and r_md.headers.get("content-type", "").startswith("text/markdown")
         and "accept" in vary_tokens
-        and int(r_md.headers.get("x-markdown-tokens", "0")) > 0,
+        and md_tokens > 0,
         f"status={r_md.status_code}, ct={r_md.headers.get('content-type')}",
     )
     add(
@@ -228,12 +261,14 @@ def evaluate_site_build(
     if skills_idx.is_file():
         try:
             idx_data = json.loads(skills_idx.read_text(encoding="utf-8"))
-            sk = (idx_data.get("skills") or [{}])[0]
-            sk_file = output_dir / ".well-known" / "agent-skills" / str(sk.get("name", "")) / "SKILL.md"
-            if sk_file.is_file():
+            skills = idx_data.get("skills") if isinstance(idx_data, dict) else None
+            sk = skills[0] if isinstance(skills, list) and skills and isinstance(skills[0], dict) else {}
+            sk_name = str(sk.get("name", ""))
+            sk_file = (root / ".well-known" / "agent-skills" / sk_name / "SKILL.md").resolve()
+            if sk_name and sk_file.is_relative_to(root) and sk_file.is_file():
                 digest = "sha256:" + hashlib.sha256(sk_file.read_bytes()).hexdigest()
                 skills_ok = sk.get("digest") == digest
-        except (OSError, ValueError):
+        except (OSError, ValueError, TypeError, AttributeError):
             skills_ok = False
     add("agentic.skills_digest", "agentic", 5, skills_ok, f"verified={skills_ok}")
 
@@ -282,14 +317,26 @@ def evaluate_site_build(
     add("html.safe_links", "html", 5, no_xss, "no javascript: hrefs in SSR HTML")
 
     boot_m = re.search(rf'<script[^>]+id="{boot_data.ID}"[^>]*>(.*?)</script>', home_html, re.S)
-    boot_bytes = len(boot_m.group(1).encode("utf-8")) if boot_m else 0
+    boot_ok = True
+    max_entry_bytes = 0
+    if boot_m:
+        try:
+            boot_payload = json.loads(boot_m.group(1).replace("\\u003c", "<"))
+            if isinstance(boot_payload, dict):
+                for val in boot_payload.values():
+                    entry_len = len(json.dumps(val).encode("utf-8"))
+                    max_entry_bytes = max(max_entry_bytes, entry_len)
+                    if entry_len > boot_data.MAX_BYTES + 2048:
+                        boot_ok = False
+        except ValueError:
+            boot_ok = False
     ratio = _visible_text_ratio(sample_html or home_html)
     add(
         "html.boot_budget_and_ratio",
         "html",
         5,
-        boot_bytes <= boot_data.MAX_BYTES + 2048 and ratio >= 0.05,
-        f"boot_bytes={boot_bytes} (cap={boot_data.MAX_BYTES}), text_ratio={ratio:.1%}",
+        boot_ok and ratio >= 0.05,
+        f"max_entry_bytes={max_entry_bytes} (cap={boot_data.MAX_BYTES}), text_ratio={ratio:.1%}",
     )
 
     earned = sum(c.points for c in checks if c.passed)
@@ -316,14 +363,25 @@ def evaluate_site_build(
 
 
 def _extract_json(raw: str) -> dict[str, Any]:
-    start = raw.find("{")
-    if start < 0:
-        return {}
-    try:
-        data = json.loads(raw[start:])
-        return data if isinstance(data, dict) else {}
-    except ValueError:
-        return {}
+    decoder = json.JSONDecoder()
+    idx = 0
+    while True:
+        start = raw.find("{", idx)
+        if start < 0:
+            return {}
+        try:
+            data, _ = decoder.raw_decode(raw, start)
+            if isinstance(data, dict):
+                return data
+        except ValueError:
+            pass
+        idx = start + 1
+
+
+def _numeric_score(val: Any) -> int | float | None:
+    if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val):
+        return None
+    return val
 
 
 def parse_external_tool_output(tool: str, stdout: str) -> dict[str, Any]:
@@ -332,29 +390,30 @@ def parse_external_tool_output(tool: str, stdout: str) -> dict[str, Any]:
     if not data:
         return {"tool": tool, "score": None, "grade": None, "ok": False}
     if tool == "seomator":
-        score = data.get("overallScore") if data.get("overallScore") is not None else data.get("score")
-        return {"tool": tool, "score": score, "grade": _grade(int(score)) if isinstance(score, (int, float)) else None, "ok": score is not None}
+        score = _numeric_score(data.get("overallScore") if data.get("overallScore") is not None else data.get("score"))
+        return {"tool": tool, "score": score, "grade": _grade(int(score)) if score is not None else None, "ok": score is not None}
     if tool == "squirrelscan":
-        sc = data.get("score") or {}
-        score = sc.get("overall") if isinstance(sc, dict) else sc
+        sc = data.get("score")
+        score = _numeric_score(sc.get("overall") if isinstance(sc, dict) else sc)
         grade = sc.get("grade") if isinstance(sc, dict) else None
         return {"tool": tool, "score": score, "grade": grade, "ok": score is not None}
     if tool == "agentmarkup":
-        sc = data.get("score") or {}
-        score = sc.get("score") if isinstance(sc, dict) else sc
+        sc = data.get("score")
+        score = _numeric_score(sc.get("score") if isinstance(sc, dict) else sc)
         grade = sc.get("grade") if isinstance(sc, dict) else None
         return {"tool": tool, "score": score, "grade": grade, "ok": score is not None}
     if tool == "geo-audit":
-        score = data.get("score")
+        score = _numeric_score(data.get("score"))
         return {"tool": tool, "score": score, "grade": data.get("grade"), "ok": score is not None}
     if tool == "mdn-observatory":
-        scan = data.get("scan") or data
-        score = scan.get("score")
+        scan = data.get("scan") if isinstance(data.get("scan"), dict) else data
+        score = _numeric_score(scan.get("score"))
         return {"tool": tool, "score": score, "grade": scan.get("grade"), "ok": score is not None}
     if tool == "is-agentic":
-        score = data.get("score")
-        return {"tool": tool, "score": score, "grade": _grade(int(score)) if isinstance(score, (int, float)) else None, "ok": score is not None}
-    return {"tool": tool, "score": data.get("score"), "grade": data.get("grade"), "ok": data.get("score") is not None}
+        score = _numeric_score(data.get("score"))
+        return {"tool": tool, "score": score, "grade": _grade(int(score)) if score is not None else None, "ok": score is not None}
+    score = _numeric_score(data.get("score"))
+    return {"tool": tool, "score": score, "grade": data.get("grade"), "ok": score is not None}
 
 
 def run_external_benchmarks(
@@ -366,24 +425,33 @@ def run_external_benchmarks(
 ) -> dict[str, Any]:
     """Run external npx SEO/agentic/security CLIs against ``target_url`` and aggregate scores."""
     url = target_url.strip()
-    parsed_url = urlparse(url)
-    if parsed_url.scheme not in ("http", "https") or not parsed_url.netloc or url.startswith("-"):
+    if any(c.isspace() or ord(c) < 32 for c in url) or url.startswith("-"):
         raise ValueError(f"target_url must be a valid http(s) URL, got: {target_url!r}")
-    host = parsed_url.netloc
+    parsed_url = urlparse(url)
+    hostname = parsed_url.hostname or ""
+    if (
+        parsed_url.scheme not in ("http", "https")
+        or not hostname
+        or hostname.startswith("-")
+        or parsed_url.username is not None
+        or parsed_url.password is not None
+    ):
+        raise ValueError(f"target_url must be a valid http(s) URL without credentials, got: {target_url!r}")
     pages = max(1, int(max_pages))
     commands: dict[str, list[str]] = {
         "seomator": ["npx", "-y", "@seomator/seo-audit", "audit", url, "--max-pages", str(pages), "--format", "json"],
         "squirrelscan": ["npx", "-y", "squirrelscan", "audit", url, "--max-pages", str(pages), "-f", "json"],
         "geo-audit": ["npx", "-y", "llms-txt-geo-audit", url, "--json"],
         "agentmarkup": ["npx", "-y", "@agentmarkup/audit", url, "--score", "--json", "--timeout", "15000"],
-        "mdn-observatory": ["npx", "-y", "@mdn/mdn-http-observatory", host],
+        "mdn-observatory": ["npx", "-y", "@mdn/mdn-http-observatory", hostname],
         "is-agentic": ["npx", "-y", "is-agentic", url, "--json"],
     }
+    unknown = [t for t in tools if t not in commands]
+    if unknown:
+        raise ValueError(f"Unknown benchmark tool(s): {', '.join(unknown)}. Valid: {', '.join(commands)}")
     results: list[dict[str, Any]] = []
     for tool in tools:
-        cmd = commands.get(tool)
-        if not cmd:
-            continue
+        cmd = commands[tool]
         try:
             proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
             parsed = parse_external_tool_output(tool, proc.stdout)
@@ -391,6 +459,7 @@ def run_external_benchmarks(
             results.append(parsed)
         except (OSError, subprocess.TimeoutExpired) as exc:
             results.append({"tool": tool, "score": None, "grade": None, "ok": False, "error": str(exc)})
-    scored = [r["score"] for r in results if isinstance(r.get("score"), (int, float))]
+    scored = [r["score"] for r in results if isinstance(r.get("score"), (int, float)) and not isinstance(r.get("score"), bool)]
     avg = round(sum(min(100, s) for s in scored) / len(scored)) if scored else None
-    return {"target": target_url, "average_score": avg, "results": results}
+    all_ok = bool(results) and all(r.get("ok") for r in results)
+    return {"target": url, "average_score": avg, "all_ok": all_ok, "results": results}

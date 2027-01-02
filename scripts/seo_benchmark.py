@@ -38,8 +38,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", dest="as_json", help="Emit machine-readable JSON output.")
     args = parser.parse_args(argv)
 
-    if not args.build_dir and not args.url:
-        parser.error("Provide --build-dir and/or --url.")
+    if not args.build_dir and not args.external:
+        parser.error("Provide --build-dir and/or --external with --url.")
 
     report: dict[str, object] = {}
     failed = False
@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
         ext = run_external_benchmarks(args.url, tools=tools, max_pages=args.max_pages)
         report["external"] = ext
         avg = ext.get("average_score")
-        if avg is None or avg < args.min_score:
+        if not ext.get("all_ok") or avg is None or avg < args.min_score:
             failed = True
 
     if args.as_json:

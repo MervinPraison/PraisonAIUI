@@ -63,6 +63,7 @@ def test_localhost_sdk_build_passes_external_seo_clis(tmp_path: Path) -> None:
             if server.started:
                 break
             time.sleep(0.1)
+        assert server.started, f"Local benchmark server failed to start on {base_url}"
         report = run_external_benchmarks(base_url, tools=("seomator",), max_pages=5)
         seomator = report["results"][0]
         assert seomator["ok"] and seomator["score"] >= 85, report
