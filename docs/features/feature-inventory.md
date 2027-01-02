@@ -55,7 +55,7 @@ These features are **registered, healthy, and serving API routes** right now.
 | 26 | `marketplace` | Plugin marketplace (browse, search, install, uninstall) | 5 | ❌ | ✅ ok | — | `marketplace.py` |
 | 27 | `code_execution` | Sandboxed code execution (Python, JS, Bash) | 2 | ❌ | ✅ ok | — | `code_execution.py` |
 | 28 | `pwa` | Progressive Web App (manifest, service worker) | 3 | ❌ | ✅ ok | — | `pwa.py` |
-| 29 | `i18n` | Internationalization (en, es, fr locales) | 5 | ❌ | ✅ ok | — | `i18n.py` |
+| 29 | `i18n` | Internationalization (en, es, fr, zh-TW locales) | 5 | ❌ | ✅ ok | — | `i18n.py` |
 | 30 | `device_pairing` | Device pairing via short hex codes | 4 | ❌ | ✅ ok | — | `device_pairing.py` |
 | 31 | `media_analysis` | Image analysis, OCR, object detection | 3 | ❌ | ✅ ok | — | `media_analysis.py` |
 | 32 | `guardrails` | Input/output safety guardrails, violation tracking | 4 | ✅ | ✅ ok | `guardrails.js` | `guardrails.py` |

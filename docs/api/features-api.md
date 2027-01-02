@@ -1040,8 +1040,9 @@ List available locales.
 {"locales": [
     {"code": "en", "name": "English", "native": "English"},
     {"code": "es", "name": "Spanish", "native": "Español"},
-    {"code": "fr", "name": "French", "native": "Français"}
-], "count": 3}
+    {"code": "fr", "name": "French", "native": "Français"},
+    {"code": "zh-TW", "name": "Traditional Chinese", "native": "繁體中文"}
+], "count": 4}
 ```
 
 ### GET /api/i18n/strings/{locale}

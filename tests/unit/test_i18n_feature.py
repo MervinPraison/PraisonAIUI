@@ -1,5 +1,7 @@
 """Tests for i18n feature implementation."""
 
+import re
+
 import pytest
 
 from praisonaiui.features.i18n import I18nFeature, JSONLocaleManager, get_i18n_manager
@@ -114,6 +116,34 @@ class TestJSONLocaleManager:
         assert en_locale is not None
         assert en_locale["name"] == "English"
         assert en_locale["native"] == "English"
+
+
+class TestTraditionalChinese:
+    """Tests for the built-in zh-TW locale."""
+
+    def test_listed(self):
+        codes = [loc["code"] for loc in JSONLocaleManager().list_locales()]
+        assert "zh-TW" in codes
+
+    def test_keys_match_es(self):
+        # Not compared with "en": another test adds a key to the shared table.
+        manager = JSONLocaleManager()
+        assert list(manager.get_strings("zh-TW")) == list(manager.get_strings("es"))
+
+    def test_placeholders_match_en(self):
+        manager = JSONLocaleManager()
+        en = manager.get_strings("en")
+        for key, text in manager.get_strings("zh-TW").items():
+            assert text.strip(), f"empty string: {key}"
+            assert set(re.findall(r"\{[^{}]*\}", text)) == set(
+                re.findall(r"\{[^{}]*\}", en[key])
+            ), f"placeholder mismatch: {key}"
+
+    def test_memory_chip_interpolates_count(self):
+        text = JSONLocaleManager().t("chat.memory.chip", locale="zh-TW", count=3)
+        assert "3" in text
+        assert "{" not in text and "}" not in text
+        assert text == "3 則記憶"  # not the English fallback
 
 
 class TestI18nIntegration:

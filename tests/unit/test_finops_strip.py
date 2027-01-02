@@ -232,7 +232,7 @@ class TestI18nKeys:
 
     def test_all_keys_present_all_locales(self):
         mgr = JSONLocaleManager()
-        for locale in ("en", "es", "fr"):
+        for locale in ("en", "es", "fr", "zh-TW"):
             strings = mgr.get_strings(locale)
             for k in self.KEYS:
                 assert k in strings, f"missing {locale} key: {k}"
