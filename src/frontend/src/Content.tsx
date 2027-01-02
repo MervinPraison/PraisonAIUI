@@ -115,9 +115,22 @@ export function Content({ config, routes, selectedItem, currentPath, nav, onNavi
 
         // The title and description at the top (frontmatter), except on the home hero and the bare modes.
         const item = itemRef.current
-        const head = item && !modeIsBare(item.mode) && !(config.docsHome && sourcePath === DOCS_HOME_PATH)
+        const isDocsHome = !!(config.docsHome && sourcePath === DOCS_HOME_PATH)
+        const head = item && !modeIsBare(item.mode) && !isDocsHome
+        const demoteHomeH1 = (src: string) => {
+            if (!isDocsHome) return src
+            let fence: string | null = null
+            return src.split('\n').map((line) => {
+                const m = /^\s*(`{3,}|~{3,})/.exec(line)
+                if (m) {
+                    fence = fence ? (m[1][0] === fence[0] ? null : fence) : m[1]
+                    return line
+                }
+                return !fence && /^#\s+\S/.test(line) ? `#${line}` : line
+            }).join('\n')
+        }
         const prepare = (text: string) => {
-            const source = prepareDocSource(text, sourcePath)
+            const source = demoteHomeH1(prepareDocSource(text, sourcePath))
             return preprocessMkdocsMarkdown(head ? withPageHead(source, item) : source, custom)
         }
         const show = (result: DocResult, content = result.ok ? prepare(result.text) : '') => {
@@ -137,11 +150,25 @@ export function Content({ config, routes, selectedItem, currentPath, nav, onNavi
             })
         }
 
-        // A page read before (or prefetched) renders at once; the renderer is warm.
+        // A page read before (or inlined in the HTML): wait briefly for the lazy
+        // Markdown chunk if cold so we never flash raw unparsed Markdown (<PlainText>).
         const cached = peekDoc(mdUrl)
         if (cached) {
-            show(cached)
-            return () => cancelIdle()
+            if (!cached.ok) {
+                show(cached)
+                return () => cancelIdle()
+            }
+            const content = prepare(cached.text)
+            Promise.race([
+                Promise.all([preloadMarkdown(), preloadMarkdownPlugins(content), preloadComponentPreview(content)]),
+                new Promise((resolve) => setTimeout(resolve, PAINT_WAIT_MS)),
+            ]).then(() => {
+                if (!controller.signal.aborted) show(cached, content)
+            })
+            return () => {
+                controller.abort()
+                cancelIdle()
+            }
         }
 
         setMarkdown('')

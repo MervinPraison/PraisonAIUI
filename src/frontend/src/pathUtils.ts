@@ -10,7 +10,10 @@ export function normalizeDocHref(href: string): string {
     try {
         const url = new URL(href, window.location.origin)
         if (url.origin !== window.location.origin) return href
-        return normalizeDocPath(url.pathname) + url.search + url.hash
+        let pathname = url.pathname.replace(/\.(?:source\.md|mdx?|html)$/i, '')
+        pathname = normalizeDocPath(pathname)
+        if (pathname === '/docs/index' || pathname === '/docs') pathname = '/'
+        return pathname + url.search + url.hash
     } catch {
         return href
     }

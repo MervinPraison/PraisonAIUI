@@ -45,7 +45,7 @@ export const DocsH3 = docsHeading(3, 'mt-8 mb-2 text-xl font-semibold')
 export const DocsH4 = docsHeading(4, 'mt-6 mb-2 text-lg font-semibold')
 
 export function DocsLink(props: Props<'a'>) {
-    return <PolicyLink {...props} rewrite={docsHref} />
+    return <PolicyLink {...props} rewrite={docsHref} externalRel="noopener noreferrer" />
 }
 
 const FEATURE_GRID =

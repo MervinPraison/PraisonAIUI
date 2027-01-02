@@ -96,10 +96,10 @@ export function DocsImage({ node: _node, nozoom, className, alt, ...rest }: Imag
     // module does not import: it would pull the markdown chunk into the docs boot path.
     return (
         <img
-            {...rest}
-            alt={alt ?? ''}
             loading="lazy"
             decoding="async"
+            {...rest}
+            alt={alt ?? ''}
             className={cx('inline-block h-auto max-w-full rounded-lg align-middle', className)}
             data-theme-only={theme}
             data-nozoom={noZoom}

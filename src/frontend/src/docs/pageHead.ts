@@ -37,9 +37,15 @@ export function withPageHead(md: string, item: Pick<NavItem, 'title' | 'pageTitl
     for (const [i, line] of lines.entries()) {
         const f = FENCE.exec(line)
         if (f) fence = fence ? (f[1][0] === fence[0] ? null : fence) : f[1]
-        else if (!fence && /^#\s+\S/.test(line)) {
-            h1 = i
-            break
+        else if (!fence) {
+            if (/^#\s+\S/.test(line) || /<h1[\s>]/i.test(line)) {
+                h1 = i
+                break
+            }
+            if (i > 0 && /^=+\s*$/.test(line) && lines[i - 1].trim() && !lines[i - 1].trim().startsWith('#')) {
+                h1 = i
+                break
+            }
         }
     }
     const lede = description ? `${plain(description)}\n\n` : ''

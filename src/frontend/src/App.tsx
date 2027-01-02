@@ -17,6 +17,7 @@ import { activeSection, divisionLinks, navSections, type DivisionLink, type NavD
 import { versionAt, versionItems, versionLinks, versionNavigation } from './docs/versions'
 import { autoRoute, languageAt, languageItems, languageLinks, rememberLanguage, storedLanguage } from './docs/languages'
 import { docSearchGroups } from './docs/docNav'
+import { preloadMarkdown } from './markdown/LazyMarkdown'
 import { applyHeadTags, mergeTags, pageUrl, robotsContent } from './docs/seoMeta'
 import { canonicalDocPath, docPathAliases } from './docs/docSource'
 import { findNavItemIgnoringCase } from './docs/navMatch'
@@ -285,7 +286,8 @@ export default function App() {
     if (!clean || clean.toLowerCase() === siteName.toLowerCase()) {
       return siteName
     }
-    if (siteName && clean.toLowerCase().includes(siteName.toLowerCase())) {
+    const escapedSite = siteName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    if (escapedSite.length >= 2 && new RegExp(`\\b${escapedSite}\\b`, 'i').test(clean)) {
       return clean
     }
     if (titleTemplate.includes('%s')) {
@@ -303,21 +305,29 @@ export default function App() {
     path: string,
     description?: string,
     configOverride?: UIConfig,
-    page?: Pick<NavItem, 'noindex' | 'seo'>,
+    page?: Pick<NavItem, 'noindex' | 'seo' | 'lastUpdated'>,
+    preserveMatchingSsr = false,
   ) => {
     const cfg = configOverride ?? config
     const canonicalPath = canonicalDocPath(path)
     // The home page (the site root) is titled by the site name alone, as the built index.html is.
     const formattedTitle = canonicalPath === '/' && cfg.site?.title ? cfg.site.title : formatSeoTitle(title, cfg)
-    const metaDescription = description || `${title} - ${cfg.site?.description || ''}`
+    const siteDesc = cfg.site?.description || ''
+    const metaDescription = description || (siteDesc ? `${title} - ${siteDesc}` : title)
     const siteName = cfg.site?.title || 'Documentation'
     const image = cfg.seo?.defaultImage
+    const resolvedCanonical = pageUrl('', seoUrl(cfg, canonicalPath), cfg.seo)
+    if (preserveMatchingSsr) {
+      const existingCanonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.getAttribute('href')
+      if (existingCanonical && existingCanonical === resolvedCanonical) return
+    }
     document.title = formattedTitle
 
     // The same tags, in the same order of precedence, as compiler/seo.py writes into the built page.
+    const rawOverrides = { ...cfg.seo?.metatags, ...page?.seo }
     const tags = mergeTags(
       {
-        canonical: pageUrl('', seoUrl(cfg, canonicalPath), cfg.seo),
+        canonical: resolvedCanonical,
         description: metaDescription,
         robots: robotsContent(page?.noindex, cfg.seo?.robots),
         'og:title': formattedTitle,
@@ -329,9 +339,14 @@ export default function App() {
         ...(image ? { 'og:image': image.startsWith('http') ? image : seoUrl(cfg, image) } : {}),
         ...(cfg.seo?.twitter?.handle ? { 'twitter:site': cfg.seo.twitter.handle } : {}),
       },
-      { ...cfg.seo?.metatags, ...page?.seo },
+      rawOverrides,
       (p) => seoUrl(cfg, p),
     )
+    for (const [k, v] of Object.entries(rawOverrides)) {
+      if ((k.startsWith('hreflang:') || k === 'canonical' || k === 'og:url') && v.startsWith('/') && !v.startsWith('//')) {
+        tags[k] = pageUrl('', seoUrl(cfg, canonicalDocPath(v)), cfg.seo)
+      }
+    }
     applyHeadTags(document, tags)
 
     // The built page's JSON-LD graph (Organization, breadcrumbs, ...) stays while it is the page shown.
@@ -363,6 +378,8 @@ export default function App() {
           url: tags.canonical,
           mainEntityOfPage: tags.canonical,
           isPartOf: { '@id': `${rootUrl}#website` },
+          ...(page?.lastUpdated ? { dateModified: page.lastUpdated } : {}),
+          ...(tags['og:image'] ? { image: tags['og:image'] } : {}),
         }
     let preserved: unknown[] = []
     try {
@@ -427,8 +444,9 @@ export default function App() {
 
   useEffect(() => {
     async function loadManifests() {
-      // A deep link's page starts loading now, alongside the manifests (one round trip saved).
+      // A deep link's page and markdown renderer start loading now, alongside the manifests.
       prefetchInitialDoc()
+      void preloadMarkdown()
       try {
         // The nav and route manifest `aiui build` inlined in the page, else a request with a
         // time limit per attempt and a fresh request on timeout (docs/docLoader.ts).
@@ -467,30 +485,33 @@ export default function App() {
         document.documentElement.toggleAttribute('data-aiui-code-theme', !!theme?.code)
 
         // Handle initial URL path for SPA routing
-        const initialPath = canonicalDocPath(appPathname())
+        const rawInitial = appPathname()
+        const initialPath = canonicalDocPath(rawInitial)
         setCurrentPath(initialPath)
-        if (initialPath !== appPathname()) {
-          window.history.replaceState(null, '', withBase(initialPath) + window.location.search + window.location.hash)
+        const expectedBrowserPath = configData.seo?.trailingSlash && initialPath !== '/' ? `${initialPath}/` : initialPath
+        if (expectedBrowserPath !== rawInitial) {
+          window.history.replaceState(null, '', withBase(expectedBrowserPath) + window.location.search + window.location.hash)
         }
         if (initialPath !== '/') {
           const found = findNavItemByPath(navData, initialPath)
           if (found) {
             // A URL found under the docs base moves to the page's own path.
             const foundPath = canonicalDocPath(found.path || initialPath)
+            const expectedFound = configData.seo?.trailingSlash && foundPath !== '/' ? `${foundPath}/` : foundPath
             if (foundPath !== initialPath) {
               setCurrentPath(foundPath)
-              window.history.replaceState(null, '', withBase(foundPath) + window.location.search + window.location.hash)
+              window.history.replaceState(null, '', withBase(expectedFound) + window.location.search + window.location.hash)
             }
             setSelectedItem(found)
             setActiveItemPath(found.path || found.title)
-            updateSEO(found.pageTitle ?? found.title, foundPath, found.description, configData, found)
+            updateSEO(found.pageTitle ?? found.title, foundPath, found.description, configData, found, foundPath === initialPath)
           }
         } else {
           const docsHome = findNavItemByPath(navData, '/docs/index')
           if (docsHome) {
             setSelectedItem(docsHome)
             setActiveItemPath(docsHome.path || docsHome.title)
-            updateSEO(docsHome.pageTitle ?? docsHome.title, canonicalDocPath(docsHome.path || '/docs/index'), docsHome.description, configData, docsHome)
+            updateSEO(docsHome.pageTitle ?? docsHome.title, canonicalDocPath(docsHome.path || '/docs/index'), docsHome.description, configData, docsHome, true)
           }
         }
       } catch (err) {
